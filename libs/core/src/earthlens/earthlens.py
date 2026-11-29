@@ -1853,7 +1853,7 @@ class EarthLens:
                 ...     "chc", variables=["precipitation"],
                 ...     start="2020-01-01", end="2020-01-02", aoi=[-75, 4, -74, 5],
                 ... ).load()
-                >>> rasters[0].read_array()  # doctest: +SKIP
+                >>> rasters[0].io.read_array()  # doctest: +SKIP
 
                 ```
         """

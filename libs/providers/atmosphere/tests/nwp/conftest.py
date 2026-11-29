@@ -79,6 +79,11 @@ class _FakeResponse:
 class _FakeDataset:
     """Stand-in for a `pyramids` `Dataset` recording crop / longitude calls."""
 
+    @property
+    def spatial(self) -> _FakeDataset:
+        """0.83 engine accessor: spatial ops (crop / wrap_longitude) resolve here."""
+        return self
+
     def __init__(self, path: str, global_360: bool = True) -> None:
         self.path = path
         self.global_360 = global_360

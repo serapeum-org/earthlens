@@ -478,7 +478,7 @@ class CMEMS(AbstractDataSource):
                 target = out_dir / (
                     f"{nc_path.stem}_{var_name}_{config.freq}_{window}.tif"
                 )
-                array_to_raster(arr[i], var.geotransform, epsg=var.epsg).to_file(
+                array_to_raster(arr[i], var.geotransform, epsg=var.epsg).io.to_file(
                     str(target)
                 )
                 written.append(target)

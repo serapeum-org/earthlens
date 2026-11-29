@@ -35,6 +35,16 @@ class _FakeWcsDataset:
         Path(path).write_bytes(b"II*\x00stub-geotiff")
         self._recorder.setdefault("written", []).append(path)
 
+    @property
+    def io(self):
+        """0.83 engine accessor: I/O methods (`to_file`) resolve here."""
+        return self
+
+    @property
+    def spatial(self):
+        """0.83 engine accessor: spatial ops (`crop`) resolve here."""
+        return self
+
 
 @pytest.fixture
 def fake_from_wcs(monkeypatch: pytest.MonkeyPatch) -> dict:

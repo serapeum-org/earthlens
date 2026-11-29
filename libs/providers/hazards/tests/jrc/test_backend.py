@@ -28,12 +28,22 @@ class _FakeCropped:
         Path(path).write_bytes(b"II*\x00stub")
         self._recorder.setdefault("written", []).append(path)
 
+    @property
+    def io(self):
+        """0.83 engine accessor: `to_file` resolves here."""
+        return self
+
     def close(self) -> None:
         """No-op."""
 
 
 class _FakeSource:
     """Stand-in for a lazily-opened pyramids Dataset over the EFHM."""
+
+    @property
+    def spatial(self):
+        """0.83 engine accessor: `crop` resolves here."""
+        return self
 
     def __init__(
         self, geo, columns: int, rows: int, no_data_value=(-9999.0,), recorder=None
@@ -212,6 +222,10 @@ class TestFetch:
             def to_file(self, path: str) -> None:
                 raise RuntimeError("disk full")
 
+            @property
+            def io(self):
+                return self
+
             def close(self) -> None:
                 pass
 
@@ -251,7 +265,7 @@ def _write_efhm_geotiff(
         arr,
         no_data_value=no_data_value,
         geo_ref=GeoReference(top_left_corner=(4.0, 53.0), cell_size=0.01, epsg=4326),
-    ).to_file(str(path))
+    ).io.to_file(str(path))
 
 
 class TestFetchReal:
@@ -297,7 +311,7 @@ class TestFetchReal:
         ).download()
         assert out[0].exists(), "an all-no-data AOI still writes a file"
         result = Dataset.read_file(str(out[0]))
-        assert bool((result.read_array() == -9999.0).all()), "written all-no-data"
+        assert bool((result.io.read_array() == -9999.0).all()), "written all-no-data"
 
     def test_point_aoi_succeeds(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
         """A degenerate point AOI writes a small crop instead of raising (review H1)."""

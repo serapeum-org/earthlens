@@ -6,7 +6,7 @@ These are the two operations a classified raster needs after the fact.
 classification readable.
 
 Both delegate. pyramids carries the primitives already, under one name that is
-easy to miss: `Dataset.cluster(lower_bound, upper_bound)` is not k-means, it is
+easy to miss: `Dataset.vector.cluster(lower_bound, upper_bound)` is not k-means, it is
 "group all the connected values between two bounds", which is exactly
 connected-component labelling. `Dataset.sieve` wraps `gdal.SieveFilter`.
 """
@@ -55,7 +55,7 @@ class ConnectedComponents(RasterOperation):
             ...     geo_ref=GeoReference(top_left_corner=(31.0, 30.0), cell_size=0.01, epsg=4326),
             ...     no_data_value=-1,
             ... )
-            >>> labels = np.asarray(ConnectedComponents()(raster).read_array())
+            >>> labels = np.asarray(ConnectedComponents()(raster).io.read_array())
             >>> int(labels.max()), int(labels[0, 0]), int(labels[4, 4])
             (2, 1, 2)
 
@@ -105,9 +105,9 @@ class ConnectedComponents(RasterOperation):
         # unconditionally also costs nothing on a one-band raster: the array
         # and the declared no-data are the ones it already had.
         source = PyramidsDataset.dataset_like(
-            ds, np.asarray(ds.read_array(band=self.band))
+            ds, np.asarray(ds.io.read_array(band=self.band))
         )
-        labels, _next_label, _coordinates, _values = source.cluster(
+        labels, _next_label, _coordinates, _values = source.vector.cluster(
             self.lower_bound, self.upper_bound
         )
         return PyramidsDataset.dataset_like(ds, np.asarray(labels).astype(self.dtype))
@@ -134,7 +134,7 @@ class Sieve(RasterOperation):
             ...     geo_ref=GeoReference(top_left_corner=(31.0, 30.0), cell_size=0.01, epsg=4326),
             ...     no_data_value=-1,
             ... )
-            >>> kept = np.asarray(Sieve(min_patch_cells=2)(raster).read_array())
+            >>> kept = np.asarray(Sieve(min_patch_cells=2)(raster).io.read_array())
             >>> int(kept[0, 0]), int(kept[4, 4])
             (1, 0)
 
@@ -173,6 +173,6 @@ class Sieve(RasterOperation):
             A new raster in which every surviving patch is at least
             `min_patch_cells` cells.
         """
-        return ds.sieve(
+        return ds.analysis.sieve(
             self.min_patch_cells, band=self.band, connectedness=self.connectedness
         )

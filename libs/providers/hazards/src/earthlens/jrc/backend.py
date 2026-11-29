@@ -649,7 +649,7 @@ class JRC(AbstractDataSource):
             )
             staged = target.with_name(f"{target.stem}.part{target.suffix}")
             try:
-                cropped.to_file(str(staged))
+                cropped.io.to_file(str(staged))
                 close_quietly(cropped)
                 staged.replace(target)
             except BaseException:
@@ -802,7 +802,7 @@ class JRC(AbstractDataSource):
                         f"JRC {self._dataset.id}: {len(band_names)} band labels for "
                         f"{written_bands} written bands; leaving them unnamed."
                     )
-                cropped.to_file(str(staged))
+                cropped.io.to_file(str(staged))
                 close_quietly(cropped)
                 staged.replace(target)
             except BaseException:

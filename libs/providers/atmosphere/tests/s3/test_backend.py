@@ -463,7 +463,7 @@ def test_goes_geostationary_preserves_north_south_orientation(tmp_path, tiny_goe
         id="C13", href="x.nc", metadata={"bucket": "noaa-goes16", "variable": "C13"}
     )
     warped = source._geostationary_to_wgs84(tiny_goes_nc, product)
-    arr = np.asarray(warped.read_array(), dtype="float64")
+    arr = np.asarray(warped.io.read_array(), dtype="float64")
     if arr.ndim == 3:
         arr = arr[0]
     # The fixture increases north->south (row 0 = north = 0), so a correctly

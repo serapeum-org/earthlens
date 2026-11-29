@@ -57,7 +57,7 @@ class NormalizedDifference(RasterOperation):
             ...     no_data_value=np.nan,
             ... )
             >>> index = NormalizedDifference(a=0, b=1)(raster)
-            >>> float(np.asarray(index.read_array())[0, 0])
+            >>> float(np.asarray(index.io.read_array())[0, 0])
             0.5
 
             ```

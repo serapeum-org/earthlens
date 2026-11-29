@@ -875,7 +875,7 @@ class TestNodataOnRealPyramids:
             no_data_value=1,
         )
         source = str(tmp_path / "tile.tif")
-        tile.to_file(source)
+        tile.io.to_file(source)
         tile.close()
         stac = _build_stac(
             tmp_path, endpoint="deafrica", variables={"deafrica/wofs_ls": ["water"]}
@@ -889,7 +889,7 @@ class TestNodataOnRealPyramids:
             stacked, stac.space, bbox=[28.0, -26.5, 28.5, -26.0], touch=True
         )
 
-        values = np.asarray(cropped.read_array())
+        values = np.asarray(cropped.io.read_array())
         assert values.size > 0, "the crop came back empty"
         assert (values == 0).any(), "dry-land zeros were dropped as no-data"
 

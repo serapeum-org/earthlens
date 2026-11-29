@@ -486,7 +486,7 @@ def flt_to_geotiff(flt_path: Path, dest: Path) -> Path:
         SHAKEMAP_EPSG: The CRS assigned during the conversion.
     """
     dest.parent.mkdir(parents=True, exist_ok=True)
-    # Written to a sibling and renamed on success. `Dataset.to_file` writes
+    # Written to a sibling and renamed on success. `Dataset.io.to_file` writes
     # straight to the path it is given, so without this a run interrupted
     # mid-write (Ctrl-C, a full disk) would leave a non-empty but unreadable
     # `.tif` — and the caller's skip-if-present check, which can only ask
@@ -503,8 +503,8 @@ def flt_to_geotiff(flt_path: Path, dest: Path) -> Path:
         # refuses to unlink the file and the caller's scratch directory survives
         # inside the user's output. `__exit__` closes it on both paths.
         with Dataset.read_file(str(flt_path), read_only=False) as dataset:
-            dataset.set_crs(epsg=SHAKEMAP_EPSG)
-            dataset.to_file(str(staged))
+            dataset.spatial.set_crs(epsg=SHAKEMAP_EPSG)
+            dataset.io.to_file(str(staged))
         if not staged.is_file():
             raise RuntimeError(
                 f"converting {flt_path.name} produced no output at {staged} — "

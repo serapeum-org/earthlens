@@ -392,6 +392,11 @@ class _FakeCropDataset:
         self.call = None
         self.no_data_value = no_data_value
 
+    @property
+    def spatial(self) -> _FakeCropDataset:
+        """0.83 engine accessor: `crop` resolves here (Dataset.spatial.crop)."""
+        return self
+
     def crop(self, mask=None, touch=True, *, bbox=None, epsg=None):
         self.call = {"mask": mask, "bbox": bbox, "epsg": epsg, "touch": touch}
         return self

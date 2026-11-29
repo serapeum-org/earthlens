@@ -658,6 +658,8 @@ class Earthdata(AbstractDataSource):
             return self._reduce_stack([path], config)
         how = "mean" if config.op == "auto" else config.op
         reduced = nc.reduce("time", how=how)
+        # NOTE: `reduced` is a pyramids NetCDF (NetCDF.reduce -> NetCDF); its
+        # `to_file` is native (not deprecated), so it stays flat.
         target = path.with_name(f"{path.stem}_{config.freq}_agg.nc")
         reduced.to_file(str(target))
         return [target]

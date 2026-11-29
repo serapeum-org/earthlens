@@ -38,7 +38,7 @@ class _AddOne(RasterOperation):
 
     def apply(self, ds: Dataset) -> Dataset:
         """Return a new raster with `amount` added to every cell."""
-        return _raster(np.asarray(ds.read_array(), dtype="float32") + self.amount)
+        return _raster(np.asarray(ds.io.read_array(), dtype="float32") + self.amount)
 
 
 class _Record(RasterOperation):
@@ -86,9 +86,9 @@ class TestTheContract:
     def test_applying_does_not_mutate_the_source(self):
         """The caller's raster stays usable after an operation runs."""
         source = _raster()
-        before = np.asarray(source.read_array(), dtype="float32").copy()
+        before = np.asarray(source.io.read_array(), dtype="float32").copy()
         _AddOne(amount=5.0).apply(source)
-        after = np.asarray(source.read_array(), dtype="float32")
+        after = np.asarray(source.io.read_array(), dtype="float32")
         assert np.array_equal(before, after)
 
 
@@ -151,7 +151,7 @@ class TestComposition:
         """Two adds compose arithmetically, which is the fold doing its job."""
         chain = _AddOne(amount=2.0) >> _AddOne(amount=3.0)
         result = chain.apply(_raster(np.zeros((4, 4), dtype="float32")))
-        assert float(np.asarray(result.read_array(), dtype="float32").max()) == 5.0
+        assert float(np.asarray(result.io.read_array(), dtype="float32").max()) == 5.0
 
 
 class TestTheModelProtocol:

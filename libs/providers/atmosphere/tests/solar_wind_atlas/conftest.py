@@ -34,6 +34,11 @@ class FakeWindow:
         self._recorder["written"] = path
         Path(path).write_bytes(b"TIF")
 
+    @property
+    def io(self) -> FakeWindow:
+        """pyramids 0.83 routes the write through `ds.io.to_file`; delegate to self."""
+        return self
+
 
 class FakeDataset:
     """Stand-in for `pyramids.dataset.Dataset` capturing the windowed crop.
@@ -71,6 +76,11 @@ class FakeDataset:
         """Record the windowed bbox crop and return a writable fake window."""
         type(self).recorder.setdefault("crop", []).append({"bbox": bbox, "epsg": epsg})
         return FakeWindow(type(self).recorder)
+
+    @property
+    def spatial(self) -> FakeDataset:
+        """pyramids 0.83 routes the crop through `ds.spatial.crop`; delegate to self."""
+        return self
 
 
 @pytest.fixture

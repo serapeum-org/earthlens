@@ -27,7 +27,7 @@ def _two_band(first: float, second: float, shape: tuple[int, int] = (2, 2)) -> D
 
 def _values(ds: Dataset) -> np.ndarray:
     """Read a raster's first band as float64."""
-    return np.asarray(ds.read_array(), dtype="float64")
+    return np.asarray(ds.io.read_array(), dtype="float64")
 
 
 class TestNormalizedDifference:
@@ -72,9 +72,11 @@ class TestNormalizedDifference:
     def test_the_source_is_left_alone(self):
         """Computing an index does not touch the raster it read."""
         source = _two_band(0.6, 0.2)
-        before = np.asarray(source.read_array(), dtype="float64").copy()
+        before = np.asarray(source.io.read_array(), dtype="float64").copy()
         NormalizedDifference().apply(source)
-        assert np.array_equal(np.asarray(source.read_array(), dtype="float64"), before)
+        assert np.array_equal(
+            np.asarray(source.io.read_array(), dtype="float64"), before
+        )
 
 
 class TestTheNamedPresets:

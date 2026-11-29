@@ -52,7 +52,7 @@ class Cluster(RasterOperation):
             ...     geo_ref=GeoReference(top_left_corner=(31.0, 30.0), cell_size=0.01, epsg=4326),
             ...     no_data_value=-9999.0,
             ... )
-            >>> labels = np.asarray(Cluster(n_clusters=2)(raster).read_array())
+            >>> labels = np.asarray(Cluster(n_clusters=2)(raster).io.read_array())
             >>> int(labels[0, 0]) == int(labels[0, 1])
             True
             >>> int(labels[0, 0]) == int(labels[0, 3])

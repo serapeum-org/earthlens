@@ -774,7 +774,7 @@ class WorldPop(AbstractDataSource):
                 target = Path(self.path) / f"{product}{tag}_{cfg.freq}_{label}_{op}.tif"
                 Dataset.from_array(
                     arr=array, geo_ref=GeoReference(geo=geo, epsg=epsg)
-                ).to_file(str(target))
+                ).io.to_file(str(target))
                 out.append(target)
         return out
 
@@ -897,7 +897,7 @@ class WorldPop(AbstractDataSource):
         cohort = cohort_of(rp.href)
         tag = f"_{cohort[0]}_{cohort[1]}" if cohort else ""
         target = Path(self.path) / f"{product}_{year}{tag}_{self._resolution}.tif"
-        cropped.to_file(str(target))
+        cropped.io.to_file(str(target))
         # Best-effort cleanup of the intermediate mosaic; on Windows the GDAL
         # handle may still hold it open, in which case it stays in the raw
         # cache dir (harmless — a distinct name per group).
@@ -1066,9 +1066,9 @@ class WorldPop(AbstractDataSource):
         dataset = Dataset.read_file(str(tif))
         cropped = crop_to_aoi(dataset, self.space, bbox=bbox, touch=True)
         if self._output_epsg != 4326:
-            cropped = cropped.to_crs(self._output_epsg)
+            cropped = cropped.spatial.to_crs(self._output_epsg)
         target = Path(self.path) / f"{product}_{tif.stem}_{self._resolution}.tif"
-        cropped.to_file(str(target))
+        cropped.io.to_file(str(target))
         return target
 
 
@@ -1081,7 +1081,7 @@ def _masked_array(dataset) -> np.ndarray:
     Returns:
         np.ndarray: The 2-D float array, no-data cells set to `NaN`.
     """
-    arr = np.asarray(dataset.read_array(), dtype="float64")
+    arr = np.asarray(dataset.io.read_array(), dtype="float64")
     if arr.ndim == 3:
         arr = arr[0]
     nodata = dataset.no_data_value

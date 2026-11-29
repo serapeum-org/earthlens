@@ -25,6 +25,11 @@ class _FakeCropped:
         Path(path).write_bytes(b"II*\x00stub-geotiff")
         self._recorder.setdefault("written", []).append(path)
 
+    @property
+    def io(self):
+        """0.83 engine accessor: `to_file` resolves here."""
+        return self
+
     def close(self) -> None:
         """No-op — the fake holds no GDAL handle."""
 
@@ -301,6 +306,10 @@ class TestDownload:
         class _Raising:
             def to_file(self, path: str) -> None:
                 raise RuntimeError("disk full")
+
+            @property
+            def io(self):
+                return self
 
             def close(self) -> None:
                 pass

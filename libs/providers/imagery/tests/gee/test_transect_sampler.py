@@ -26,6 +26,11 @@ class _FakeDataset:
     def __init__(self):
         self.calls: list = []
 
+    @property
+    def analysis(self):
+        """0.83 routes `transect` through the `analysis` engine accessor."""
+        return self
+
     def transect(self, line, *, n, band):
         self.calls.append({"line": line, "n": n, "band": band})
         return ("transect_fc", n, band)

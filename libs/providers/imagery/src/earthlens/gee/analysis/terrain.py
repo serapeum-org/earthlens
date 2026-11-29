@@ -72,7 +72,7 @@ class Slope(RasterOperation):
             ...     arr=np.tile(np.arange(5, dtype="float32"), (5, 1)), geo_ref=metric
             ... )
             >>> def centre(op):
-            ...     return float(np.asarray(op(ramp).read_array())[2, 2])
+            ...     return float(np.asarray(op(ramp).io.read_array())[2, 2])
             >>> round(centre(Slope()), 6)
             45.0
             >>> round(centre(Slope(units="radians")), 6) == round(math.pi / 4, 6)
@@ -87,7 +87,7 @@ class Slope(RasterOperation):
             ...     arr=np.full((4, 4), 100.0, dtype="float32"),
             ...     geo_ref=GeoReference(top_left_corner=(31.0, 30.0), cell_size=0.01, epsg=4326),
             ... )
-            >>> float(np.asarray(Slope()(flat).read_array()).max())
+            >>> float(np.asarray(Slope()(flat).io.read_array()).max())
             0.0
 
             ```
@@ -112,12 +112,12 @@ class Slope(RasterOperation):
             # not equal to the sentinel, so a masked read would see it as a
             # real slope. On a masked read the void is NaN, which `tan`
             # propagates, and `result_like` declares a NaN sentinel.
-            radians_ds = _like(ds, ds.slope(band=self.band, units="radians"))
+            radians_ds = _like(ds, ds.terrain.slope(band=self.band, units="radians"))
             radians = read_masked(radians_ds, 0)
             return result_like(
                 ds, np.tan(radians) * 100.0, dtype="float32", no_data=float("nan")
             )
-        return _like(ds, ds.slope(band=self.band, units=self.units))
+        return _like(ds, ds.terrain.slope(band=self.band, units=self.units))
 
 
 class Aspect(RasterOperation):
@@ -134,7 +134,7 @@ class Aspect(RasterOperation):
         Returns:
             A new raster of aspect values, clockwise from north.
         """
-        return _like(ds, ds.aspect(band=self.band))
+        return _like(ds, ds.terrain.aspect(band=self.band))
 
 
 class Hillshade(RasterOperation):
@@ -160,5 +160,7 @@ class Hillshade(RasterOperation):
         """
         return _like(
             ds,
-            ds.hillshade(band=self.band, azimuth=self.azimuth, altitude=self.altitude),
+            ds.terrain.hillshade(
+                band=self.band, azimuth=self.azimuth, altitude=self.altitude
+            ),
         )

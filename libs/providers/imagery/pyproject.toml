@@ -67,24 +67,22 @@ dependencies = [
     # pyramids-core is imported directly here (earthlens.gee.reducers /
     # backend.py: `DatasetCollection`, `Dataset`, `merge_rasters`,
     # `reduce_time`), so it is a declared direct dependency, not left to arrive
-    # transitively. Floor 0.75.0 (the latest release); 0.73.0 was the first
-    # whose `DatasetCollection.reduce_time` / `.data` work on an in-memory
-    # (`datasets=`-backed) collection, not only a file-backed one
-    # (pyramids-core #1349 / #1412). The GEE EEDAI client-side composite reduces
-    # exactly such an in-memory stack; below 0.73.0 it had to spill the
-    # scenes to COGs first (#1336).
-    #
-    # Upper cap <0.81.0 is a TEMPORARY workaround for serapeum-org/pyramids-core#1655:
-    # 0.81+ routed every reduce path through a lazy-backend hook
-    # (`read_raster_array_lazy`) that no released `pyramids-lazy` provides, so a
-    # clean install (wheel-test, or any `pip install earthlens`) resolving 0.81+
-    # cannot run `reduce_time`. 0.80.x reduces on numpy with no lazy backend. Lift
-    # the cap once a `pyramids-lazy` compatible with 0.81+ is published.
-    "pyramids-core >=0.80.0,<0.81.0",
+    # transitively. Floor 0.83.0: 0.73.0 was the first whose
+    # `DatasetCollection.reduce_time` / `.data` work on an in-memory
+    # (`datasets=`-backed) collection (pyramids-core #1349 / #1412), and 0.83.0
+    # makes the engine accessors the sole public Dataset API. From 0.81 the
+    # reduce surface requires the `pyramids-lazy` backend (declared on the extras
+    # whose reductions actually run - `[earthdata]` and `[eedai]` - so a bare
+    # `[gee]` install stays lean).
+    "pyramids-core >=0.83.0",
 ]
 
 [project.optional-dependencies]
-earthdata = ["earthaccess >=0.18.0; python_version >= '3.12'"]
+# pyramids-lazy backs the earthdata temporal composite's reduce
+# (`DatasetCollection.groupby` / `NetCDF.reduce`), which pyramids-core 0.81+
+# routes through the `pyramids.compute_backend` plugin; 0.3.0 is the first
+# release implementing the `read_raster_array_lazy` capability 0.81+ calls.
+earthdata = ["earthaccess >=0.18.0; python_version >= '3.12'", "pyramids-lazy >=0.3.0"]
 asf = ["asf_search >=12.2.2", "earthlens-imagery[earthdata]"]
 # pyramids-eo (the EEDAI reader) is now a base dependency, so this extra no
 # longer carries it alone. What it adds is `pyramids-lazy`: the EEDAI
@@ -97,7 +95,7 @@ asf = ["asf_search >=12.2.2", "earthlens-imagery[earthdata]"]
 # `earthlens-imagery[eedai]`; a bare `[gee]` install stays lean and a client-side
 # reduce there raises pyramids-core's `OptionalPackageDoesNotExist` naming the
 # missing lazy backend.
-eedai = ["pyramids-eo >=0.12.1", "pyramids-lazy >=0.1.1"]
+eedai = ["pyramids-eo >=0.12.1", "pyramids-lazy >=0.3.0"]
 eumetsat = ["eumdac >=3.1"]
 # scikit-learn drives the two client-side learning operations in
 # `earthlens.gee.analysis` (k-means clustering and the supervised classifier).
@@ -108,7 +106,7 @@ gee = ["earthengine-api >=1.7.26", "google-api-python-client >=2.0", "google-clo
 jaxa = ["jaxa.earth >=0.1.6,<0.2", "gportal >=0.4,<0.5", "paramiko >=3.1,<4"]
 openeo = ["openeo >=0.54"]
 sentinel-hub = ["sentinelhub >=3.11.5"]
-stac = ["pyramids-core[stac] >=0.80.0,<0.81.0"]  # <0.81.0: pyramids-core#1655
+stac = ["pyramids-core[stac] >=0.83.0"]
 # digitalearth is the visualization ORCHESTRATOR for the whole stack: it reads
 # pyramids objects and composes the render across its four backend tiers
 # (matplotlib / HoloViz / PyVista / MapLibre), delegating the drawing itself to

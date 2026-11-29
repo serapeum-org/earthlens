@@ -43,7 +43,7 @@ class Proximity(RasterOperation):
             ...     geo_ref=GeoReference(top_left_corner=(31.0, 30.0), cell_size=0.01, epsg=4326),
             ...     no_data_value=-1,
             ... )
-            >>> out = np.asarray(Proximity(distance_units="PIXEL")(raster).read_array())
+            >>> out = np.asarray(Proximity(distance_units="PIXEL")(raster).io.read_array())
             >>> float(out[1, 1]), float(out[0, 1])
             (0.0, 1.0)
 
@@ -100,7 +100,7 @@ class Proximity(RasterOperation):
         Returns:
             A new raster of distances in the configured units.
         """
-        return ds.proximity(
+        return ds.analysis.proximity(
             band=self.band,
             # pyramids takes a list; the field is a tuple so the operation can
             # stay frozen and hashable.

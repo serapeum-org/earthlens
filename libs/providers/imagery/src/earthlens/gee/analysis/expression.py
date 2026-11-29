@@ -401,7 +401,7 @@ class BandExpression(RasterOperation):
             ...     no_data_value=np.nan,
             ... )
             >>> out = BandExpression(formula="(b0 - b1) / (b0 + b1)")(raster)
-            >>> float(np.asarray(out.read_array())[0, 0])
+            >>> float(np.asarray(out.io.read_array())[0, 0])
             0.5
 
             ```

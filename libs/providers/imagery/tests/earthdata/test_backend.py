@@ -30,6 +30,11 @@ class _FakeReduced:
 
     written: list[str] = []
 
+    @property
+    def io(self):
+        """0.83 routes writes through `ds.io.to_file`; the io accessor is self here."""
+        return self
+
     def to_file(self, target):
         """Write a placeholder file and record its path."""
         Path(target).write_text("x")

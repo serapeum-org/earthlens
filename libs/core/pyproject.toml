@@ -34,13 +34,16 @@ requires-python = ">=3.11.5,<4"
 # unconditionally-registered console script. No provider SDK belongs here —
 # those live in the thematic provider distributions' own dependencies.
 dependencies = [
-    # Capped below 0.81.0: pyramids-core 0.81+ moved its lazy/dask backend out
-    # into a separate `pyramids-lazy` package, and no released pyramids-lazy yet
-    # implements the API 0.81/0.82 call (the gee reducers and worldpop's
-    # cross-year aggregate raise OptionalPackageDoesNotExist). Lift the cap once
-    # a compatible pyramids-lazy ships and earthlens declares it. Tracked
-    # upstream in serapeum-org/pyramids-core#1655.
-    "pyramids-core >=0.80.0,<0.81.0",
+    # Floor 0.83.0: pyramids-core 0.81 moved its lazy/dask backend out into a
+    # separate `pyramids-lazy` plugin (discovered through the
+    # `pyramids.compute_backend` entry point) and made it mandatory for every
+    # reduction (`DatasetCollection` reductions, `read_array(chunks=)`,
+    # `map_blocks`, lazy focal filters); 0.83.0 made the engine accessors the
+    # sole public Dataset API and ships the compatible lazy backend
+    # (pyramids-lazy >=0.3.0). The providers whose reductions run under a plain
+    # install (worldpop, nwp, earthdata) therefore declare `pyramids-lazy`
+    # directly; see each provider's pyproject.
+    "pyramids-core >=0.83.0",
     "geopandas >=1.0.0",
     "joblib >=1.5.0",
     "loguru >=0.7.3",

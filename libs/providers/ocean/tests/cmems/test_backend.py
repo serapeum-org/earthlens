@@ -140,6 +140,11 @@ class _FakeDatasetWriter:
     def __init__(self, target_seen: list):
         self._seen = target_seen
 
+    @property
+    def io(self):
+        """0.83 engine accessor: `to_file` resolves here."""
+        return self
+
     def to_file(self, path: str) -> None:
         Path(path).write_bytes(b"GTIFF")
 
@@ -674,9 +679,9 @@ def _write_packed_nc(path: Path) -> tuple[np.ndarray, np.ndarray]:
             geo_ref=GeoReference(top_left_corner=(0.0, 2.0), cell_size=1.0, epsg=4326),
             no_data_value=-32768,
         )
-        raster.scale = [_PACK_SCALE]
-        raster.offset = [_PACK_OFFSET]
-        raster.to_file(str(frames / f"thetao_{day:%Y.%m.%d}.tif"))
+        raster.bands.scale = [_PACK_SCALE]
+        raster.bands.offset = [_PACK_OFFSET]
+        raster.io.to_file(str(frames / f"thetao_{day:%Y.%m.%d}.tif"))
         del raster
     gc.collect()
     collection = DatasetCollection.from_files(
@@ -708,7 +713,7 @@ class TestAggregateOnAPackedNetCDF:
         ):
             raster = Dataset.read_file(str(tif))
             try:
-                got = np.squeeze(np.asarray(raster.read_array()))
+                got = np.squeeze(np.asarray(raster.io.read_array()))
             finally:
                 raster.close()
             np.testing.assert_allclose(

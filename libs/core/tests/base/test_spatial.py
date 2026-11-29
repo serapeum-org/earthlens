@@ -68,10 +68,10 @@ class TestEnsureNoData:
     def test_stamps_default_when_absent(self):
         """A dataset with no no-data gets the default stamped (pixels unchanged)."""
         ds = _dataset(no_data_value=None)
-        before = ds.read_array().tolist()
+        before = ds.io.read_array().tolist()
         result = ensure_no_data(ds, -9999.0)
         assert result.no_data_value[0] == -9999.0, result.no_data_value
-        assert result.read_array().tolist() == before, "pixels must be untouched"
+        assert result.io.read_array().tolist() == before, "pixels must be untouched"
 
     def test_keeps_existing_no_data(self):
         """A dataset that already declares a no-data keeps it (no override)."""
@@ -128,7 +128,9 @@ class TestWindowedBboxCrop:
     def test_all_nodata_window_does_not_raise(self):
         """An entirely-no-data window returns an all-no-data crop, not a raise."""
         crop = windowed_bbox_crop(self._raster(all_nodata=True), [2.0, -6.0, 5.0, -3.0])
-        assert bool((crop.read_array() == -9999.0).all()), "all-no-data crop returned"
+        assert bool((crop.io.read_array() == -9999.0).all()), (
+            "all-no-data crop returned"
+        )
 
 
 pytestmark = pytest.mark.unit

@@ -194,7 +194,7 @@ class Classify(RasterOperation):
             >>> training = TrainingExtractor().extract(raster, label_raster)
             >>> len(training)
             2
-            >>> out = np.asarray(Classify(training=training)(raster).read_array())
+            >>> out = np.asarray(Classify(training=training)(raster).io.read_array())
             >>> int(out[2, 0]), int(out[2, 3])
             (7, 9)
 

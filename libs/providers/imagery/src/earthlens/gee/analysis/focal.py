@@ -53,7 +53,7 @@ def _focal(
 
     with np.errstate(all="ignore"), warnings.catch_warnings():
         warnings.simplefilter("ignore", RuntimeWarning)
-        reduced = ds.focal_apply(func, radius=radius, band=band)
+        reduced = ds.analysis.focal_apply(func, radius=radius, band=band)
     return PyramidsDataset.dataset_like(ds, reduced)
 
 
@@ -88,7 +88,7 @@ class FocalMean(_Window):
             ...     arr=np.full((5, 5), 7.0, dtype="float32"),
             ...     geo_ref=GeoReference(top_left_corner=(31.0, 30.0), cell_size=0.01, epsg=4326),
             ... )
-            >>> float(np.asarray(FocalMean()(flat).read_array())[2, 2])
+            >>> float(np.asarray(FocalMean()(flat).io.read_array())[2, 2])
             7.0
 
             ```

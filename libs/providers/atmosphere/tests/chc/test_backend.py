@@ -68,7 +68,7 @@ def _write_per_date_rasters(chirps, ds_key, values):
             np.full((2, 2), float(value)),
             no_data_value=-9999.0,
             geo_ref=GeoReference(geo=geo, epsg=4326),
-        ).to_file(str(target))
+        ).io.to_file(str(target))
         paths.append(target)
     return dataset, var, paths
 
@@ -90,7 +90,7 @@ class TestAggregate:
             AggregationConfig(freq="1MS", op="auto"),
         )
         assert len(out) == 1
-        assert np.allclose(Dataset.read_file(str(out[0])).read_array(), 6.0)
+        assert np.allclose(Dataset.read_file(str(out[0])).io.read_array(), 6.0)
 
     def test_download_writes_window_rasters_to_aggregated_dir(
         self, tmp_path, monkeypatch
@@ -109,7 +109,7 @@ class TestAggregate:
         assert len(out) == 1
         assert out[0].parent == chirps.root_dir / "aggregated"
         assert out[0].name == "global-daily_precipitation_mean_1MS_20200101.tif"
-        assert np.allclose(Dataset.read_file(str(out[0])).read_array(), 20.0)
+        assert np.allclose(Dataset.read_file(str(out[0])).io.read_array(), 20.0)
 
     def test_explicit_op_overrides_auto(self, tmp_path):
         """An explicit op is used verbatim, not the flux default."""
@@ -120,7 +120,7 @@ class TestAggregate:
         out = chirps._aggregate_pair(
             "global-daily", dataset, var, paths, AggregationConfig(freq="1MS", op="max")
         )
-        assert np.allclose(Dataset.read_file(str(out[0])).read_array(), 5.0)
+        assert np.allclose(Dataset.read_file(str(out[0])).io.read_array(), 5.0)
 
     def test_honours_explicit_out_dir(self, tmp_path):
         """config.out_dir wins over the aggregated/ default."""
@@ -168,7 +168,7 @@ class TestAggregate:
                 np.ones(shape),
                 no_data_value=-9999.0,
                 geo_ref=GeoReference(geo=geo, epsg=4326),
-            ).to_file(str(target))
+            ).io.to_file(str(target))
             paths.append(target)
         config = AggregationConfig(freq="1MS")
         with pytest.raises(ValueError, match="differ in shape"):
@@ -209,7 +209,7 @@ class TestAggregate:
         )
         assert len(out) == 3
         values = [
-            float(Dataset.read_file(str(path)).read_array()[0, 0]) for path in out
+            float(Dataset.read_file(str(path)).io.read_array()[0, 0]) for path in out
         ]
         assert values == [1.0, 2.0, 3.0]
 
@@ -226,7 +226,7 @@ class TestAggregate:
             paths,
             AggregationConfig(freq="1MS", op="sum", min_count=1),
         )
-        assert np.allclose(Dataset.read_file(str(out[0])).read_array(), -9999.0)
+        assert np.allclose(Dataset.read_file(str(out[0])).io.read_array(), -9999.0)
 
     def test_window_filename_stamps_time_only_for_subdaily_freq(self):
         """A sub-daily freq widens the stamp to HHMM; daily-or-coarser does not."""

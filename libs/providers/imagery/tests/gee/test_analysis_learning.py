@@ -28,7 +28,7 @@ def _raster(values: np.ndarray, no_data: float = -9999.0) -> Dataset:
 
 def _labels(ds: Dataset) -> np.ndarray:
     """Read a raster's first band as int64."""
-    return np.asarray(ds.read_array()).astype("int64")
+    return np.asarray(ds.io.read_array()).astype("int64")
 
 
 def _marks() -> Dataset:

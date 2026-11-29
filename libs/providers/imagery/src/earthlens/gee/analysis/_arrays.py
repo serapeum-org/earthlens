@@ -48,7 +48,7 @@ def read_masked(ds: Dataset, band: int = 0) -> np.ndarray:
         raise IndexError(
             f"band {band} was requested of a raster with {ds.band_count} band(s)"
         )
-    masked = ds.read_array(band=band, masked=True)
+    masked = ds.io.read_array(band=band, masked=True)
     return np.ma.filled(np.ma.masked_invalid(masked), np.nan).astype("float64")
 
 

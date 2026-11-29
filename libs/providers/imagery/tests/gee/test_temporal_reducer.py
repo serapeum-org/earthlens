@@ -416,25 +416,25 @@ class TestReduceStack:
         """The median of [1, 5, 9] per pixel is 5."""
         stack = _stack(tmp_path, [1.0, 5.0, 9.0])
         reduced = temporal_reducer_for("median").reduce_stack(stack, _TIMES)
-        assert np.asarray(reduced.read_array()).ravel()[0] == pytest.approx(5.0)
+        assert np.asarray(reduced.io.read_array()).ravel()[0] == pytest.approx(5.0)
 
     def test_percentile_over_the_stack(self, tmp_path):
         """The 90th percentile of [1, 5, 9] per pixel is 8.2."""
         stack = _stack(tmp_path, [1.0, 5.0, 9.0])
         reduced = temporal_reducer_for("p90").reduce_stack(stack, _TIMES)
-        assert np.asarray(reduced.read_array()).ravel()[0] == pytest.approx(8.2)
+        assert np.asarray(reduced.io.read_array()).ravel()[0] == pytest.approx(8.2)
 
     def test_trend_over_the_stack(self, tmp_path):
         """A rising stack has a positive per-pixel slope."""
         stack = _stack(tmp_path, [1.0, 5.0, 9.0])
         reduced = temporal_reducer_for("trend").reduce_stack(stack, _TIMES)
-        assert np.asarray(reduced.read_array()).ravel()[0] > 0
+        assert np.asarray(reduced.io.read_array()).ravel()[0] > 0
 
     def test_sens_slope_over_the_stack(self, tmp_path):
         """A rising stack has a positive per-pixel Theil-Sen slope."""
         stack = _stack(tmp_path, [1.0, 5.0, 9.0])
         reduced = temporal_reducer_for("sens_slope").reduce_stack(stack, _TIMES)
-        assert np.asarray(reduced.read_array()).ravel()[0] > 0
+        assert np.asarray(reduced.io.read_array()).ravel()[0] > 0
 
     def test_sens_slope_matches_pyramids_reduce_time(self, tmp_path):
         """`reduce_stack` routes to pyramids' `op="sens_slope"` over one window."""
@@ -454,14 +454,14 @@ class TestReduceStack:
             times, freq=f"{span_days}D", op="sens_slope", q=None
         )[0][1]
         np.testing.assert_allclose(
-            np.asarray(reduced.read_array()), np.asarray(expected.read_array())
+            np.asarray(reduced.io.read_array()), np.asarray(expected.io.read_array())
         )
 
     def test_single_timestep_stack(self, tmp_path):
         """A one-scene stack still reduces to one whole-window dataset."""
         stack = _stack(tmp_path, [7.0])
         reduced = temporal_reducer_for("mean").reduce_stack(stack, ["2020-01-01"])
-        assert np.asarray(reduced.read_array()).ravel()[0] == pytest.approx(7.0)
+        assert np.asarray(reduced.io.read_array()).ravel()[0] == pytest.approx(7.0)
 
     def test_mixed_precision_timestamps_reduce(self, tmp_path):
         """A stack whose timestamps mix fractional and whole seconds still reduces."""
@@ -472,7 +472,7 @@ class TestReduceStack:
             "2020/03/01 10:01:00.500000+00",
         ]
         reduced = temporal_reducer_for("median").reduce_stack(stack, times)
-        assert np.asarray(reduced.read_array()).ravel()[0] == pytest.approx(5.0)
+        assert np.asarray(reduced.io.read_array()).ravel()[0] == pytest.approx(5.0)
 
     def test_mixed_precision_collapses_to_one_window(self, tmp_path):
         """Mixed-precision timestamps spanning months collapse into a single window."""
@@ -484,7 +484,7 @@ class TestReduceStack:
             "2020/09/30 11:11:11+00",
         ]
         reduced = temporal_reducer_for("mean").reduce_stack(stack, times)
-        assert np.asarray(reduced.read_array()).ravel()[0] == pytest.approx(28.0)
+        assert np.asarray(reduced.io.read_array()).ravel()[0] == pytest.approx(28.0)
 
     def test_single_fractional_second_timestep(self, tmp_path):
         """A one-scene stack whose only timestamp carries fractional seconds reduces."""
@@ -492,14 +492,14 @@ class TestReduceStack:
         reduced = temporal_reducer_for("mean").reduce_stack(
             stack, ["2020/06/15 09:41:12.345000+00"]
         )
-        assert np.asarray(reduced.read_array()).ravel()[0] == pytest.approx(7.0)
+        assert np.asarray(reduced.io.read_array()).ravel()[0] == pytest.approx(7.0)
 
     def test_window_straddling_epoch_boundary_keeps_all_scenes(self, tmp_path):
         """Scenes whose span straddles an epoch-anchored day bin still reduce as one window."""
         stack = _stack(tmp_path, [2.0, 8.0])
         times = ["2020-01-01 20:00:00+00", "2020-01-04 05:00:00+00"]
         reduced = temporal_reducer_for("mean").reduce_stack(stack, times)
-        assert np.asarray(reduced.read_array()).ravel()[0] == pytest.approx(5.0)
+        assert np.asarray(reduced.io.read_array()).ravel()[0] == pytest.approx(5.0)
 
     def test_three_scene_multiday_straddle_keeps_all(self, tmp_path):
         """Three scenes spanning a multi-day epoch-anchored boundary all land in one window."""
@@ -510,7 +510,7 @@ class TestReduceStack:
             "2021-04-05 06:00:00+00",
         ]
         reduced = temporal_reducer_for("mean").reduce_stack(stack, times)
-        assert np.asarray(reduced.read_array()).ravel()[0] == pytest.approx(6.0)
+        assert np.asarray(reduced.io.read_array()).ravel()[0] == pytest.approx(6.0)
 
     def test_mixed_offsets_do_not_raise(self, tmp_path):
         """A stack whose timestamps carry different UTC offsets parses without raising."""
@@ -521,7 +521,7 @@ class TestReduceStack:
             "2020/03/01 10:01:00.500000+00",
         ]
         reduced = temporal_reducer_for("median").reduce_stack(stack, times)
-        assert np.asarray(reduced.read_array()).ravel()[0] == pytest.approx(5.0)
+        assert np.asarray(reduced.io.read_array()).ravel()[0] == pytest.approx(5.0)
 
     def test_mixed_precision_trend_recovers_the_slope(self, tmp_path):
         """A trend over mixed-precision, mixed-offset timestamps recovers the true per-day slope."""
@@ -533,7 +533,7 @@ class TestReduceStack:
             "2020/07/01 00:00:00+00",
         ]
         reduced = temporal_reducer_for("trend").reduce_stack(stack, times)
-        assert np.asarray(reduced.read_array()).ravel()[0] == pytest.approx(
+        assert np.asarray(reduced.io.read_array()).ravel()[0] == pytest.approx(
             0.2, abs=1e-4
         )
 

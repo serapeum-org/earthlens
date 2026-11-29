@@ -144,6 +144,11 @@ class FakeContainer:
         self.last_subset = FakeSubset()
         return self.last_subset
 
+    @property
+    def selection(self) -> FakeContainer:
+        """pyramids 0.83 routes `nc.subset` through `nc.selection.subset`; delegate to self."""
+        return self
+
     def close(self) -> None:
         """Mark the handle closed."""
         self.closed = True

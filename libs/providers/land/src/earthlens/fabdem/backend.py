@@ -369,7 +369,7 @@ class FABDEM(AbstractDataSource):
         # kept — pyramids picks its driver from the extension.
         staged = target.with_name(f"{target.stem}.part{target.suffix}")
         try:
-            cropped.to_file(str(staged))
+            cropped.io.to_file(str(staged))
             # pyramids keeps the written dataset's GDAL handle open, which holds a
             # Windows lock and blocks the rename; release it first.
             close_quietly(cropped)

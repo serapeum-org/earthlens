@@ -361,7 +361,7 @@ class Bathymetry(AbstractDataSource):
                 f"coverage or too large for the server (shrink it)."
             ) from exc
         dataset = mask_to_geometry(dataset, self.space)
-        dataset.to_file(str(tif_path))
+        dataset.io.to_file(str(tif_path))
 
     def _guard_wcs_domain(
         self, row: Dataset, bbox: tuple[float, float, float, float]

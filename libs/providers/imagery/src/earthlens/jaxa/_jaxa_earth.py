@@ -205,6 +205,6 @@ def fetch_jaxa_earth(
 
         ds_out = PyrDataset.from_array(arr_2d, geo_ref=GeoReference(geo=geo, epsg=4326))
         target = out_dir / f"{dataset.key}_{band}.tif"
-        ds_out.to_file(str(target))
+        ds_out.io.to_file(str(target))
         written.append(target)
     return written

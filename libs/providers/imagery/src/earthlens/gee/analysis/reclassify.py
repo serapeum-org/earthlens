@@ -56,14 +56,14 @@ class Reclassify(RasterOperation):
             >>> flat_to_steep = Reclassify(
             ...     bins=((0.0, 10.0, 1), (10.0, 30.0, 2), (30.0, float("inf"), 3)),
             ... )
-            >>> np.asarray(flat_to_steep(raster).read_array()).tolist()
+            >>> np.asarray(flat_to_steep(raster).io.read_array()).tolist()
             [[1.0, 1.0, 2.0, 3.0]]
 
             ```
         - A value no bin covers becomes no-data rather than a guessed class:
             ```python
             >>> only_high = Reclassify(bins=((30.0, float("inf"), 9),))
-            >>> out = np.asarray(only_high(raster).read_array())
+            >>> out = np.asarray(only_high(raster).io.read_array())
             >>> float(out[0, 3]), bool(np.isnan(out[0, 0]))
             (9.0, True)
 
@@ -233,11 +233,11 @@ class ConvertUnits(RasterOperation):
             ...     arr=np.array([[300.0, 310.0]], dtype="float64"),
             ...     geo_ref=GeoReference(top_left_corner=(31.0, 30.0), cell_size=0.01, epsg=4326),
             ... )
-            >>> raster.band_units = ["K"]
+            >>> raster.bands.band_units = ["K"]
             >>> result = ConvertUnits(target="celsius")(raster)
-            >>> np.asarray(result.read_array()).round(2).tolist()
+            >>> np.asarray(result.io.read_array()).round(2).tolist()
             [[26.85, 36.85]]
-            >>> result.band_units
+            >>> result.bands.band_units
             ['celsius']
 
             ```
@@ -275,7 +275,7 @@ class ConvertUnits(RasterOperation):
                 f"{ds.band_count} band(s)"
             )
         selected = range(ds.band_count) if self.band is None else [self.band]
-        units = list(ds.band_units)
+        units = list(ds.bands.band_units)
         sentinels = list(ds.no_data_value)
         layers: list[np.ndarray] = []
         for index in range(ds.band_count):
@@ -299,5 +299,5 @@ class ConvertUnits(RasterOperation):
             geo_ref=GeoReference(geo=ds.geotransform, epsg=ds.epsg),
             no_data_value=list(sentinels),
         )
-        result.band_units = units
+        result.bands.band_units = units
         return result

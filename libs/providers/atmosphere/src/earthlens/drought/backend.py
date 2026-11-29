@@ -525,7 +525,7 @@ class Drought(AbstractDataSource):
         `spei48.nc`), each carrying a monthly `time` axis from 1901-01.
         Every period requested by `_search` lives in the **same file**, so
         the NetCDF is downloaded once and a per-month TIFF is sliced out
-        via `pyramids.netcdf.NetCDF.subset`.
+        via `pyramids.netcdf.NetCDF.selection.subset`.
 
         Args:
             products: One product per snapped month.
@@ -589,7 +589,7 @@ class Drought(AbstractDataSource):
                         f"{last_year}-{last_month:02d}). Bump the catalog "
                         "row's `endpoint` to a newer SPEIbase release."
                     )
-                subset = nc.subset(
+                subset = nc.selection.subset(
                     "spei",
                     time=idx,
                     bbox=bbox,
@@ -679,10 +679,10 @@ class Drought(AbstractDataSource):
             # silently ignores `Long`, returning a full -180..180 strip
             # (re-verified live 2026-07-17: a Long(-10,5) request still
             # comes back spanning -25..51), and tags the GeoTIFF with no
-            # embedded SRS — so `Dataset.crop`'s cutline path is a no-op.
+            # embedded SRS — so `Dataset.spatial.crop`'s cutline path is a no-op.
             # Window-crop to the requested bbox by hand so the output
             # honours the documented extent, mirroring the USDM (`gdf.cx`)
-            # and SPEIbase (`NetCDF.subset`) transports.
+            # and SPEIbase (`NetCDF.selection.subset`) transports.
             clipped = self._clip_wcs_raster(dataset, bbox)
             if clipped is None:
                 logger.warning(
@@ -691,7 +691,7 @@ class Drought(AbstractDataSource):
                     f"writing {out_path} unclipped (full server-returned "
                     f"extent)."
                 )
-            (dataset if clipped is None else clipped).to_file(str(tmp_path))
+            (dataset if clipped is None else clipped).io.to_file(str(tmp_path))
         except BaseException:
             tmp_path.unlink(missing_ok=True)
             raise
@@ -781,7 +781,7 @@ class Drought(AbstractDataSource):
 
         The Copernicus EDO/GDO `GetCoverage` endpoint honours the latitude
         subset but ignores longitude, returning a full -180..180 strip, and
-        the GeoTIFF carries no embedded SRS so `pyramids.Dataset.crop`'s
+        the GeoTIFF carries no embedded SRS so `pyramids.Dataset.spatial.crop`'s
         cutline path is a no-op. We therefore compute the pixel window from
         the raster's own bounding box and rebuild the trimmed raster with
         `Dataset.from_array` — a purely local operation that honours
@@ -805,7 +805,7 @@ class Drought(AbstractDataSource):
         from pyramids.dataset import GeoReference
 
         west, south, east, north = bbox
-        arr = dataset.read_array()
+        arr = dataset.io.read_array()
         if arr.ndim == 3:
             arr = arr[0]
         x_min, y_min, x_max, y_max = dataset.total_bounds

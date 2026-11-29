@@ -455,6 +455,10 @@ def test_operational_gridded_interleaved_layer_var_rejected(
         def read_file(cls, path, **kw):
             return cls()
 
+        @property
+        def selection(self):
+            return self
+
         def subset(self, *a, **k):
             raise ValueError(
                 "the y dimension 'soil_layers_stag' has no 1-D coordinate variable"
@@ -618,6 +622,10 @@ def test_gridded_other_value_error_propagates(make_nwm, monkeypatch, seed_nwm):
         @classmethod
         def read_file(cls, path, **kw):
             return cls()
+
+        @property
+        def selection(self):
+            return self
 
         def subset(self, *a, **k):
             raise ValueError("something else entirely")

@@ -73,7 +73,7 @@ def _two_band_with_void() -> Dataset:
 
 def _mask_of(ds: Dataset) -> np.ndarray:
     """The mask a reader gets from a masked read, which is what honours no-data."""
-    return np.ma.getmaskarray(ds.read_array(masked=True))
+    return np.ma.getmaskarray(ds.io.read_array(masked=True))
 
 
 class TestTheOutputDeclaresItsOwnNoData:
@@ -97,7 +97,7 @@ class TestTheOutputDeclaresItsOwnNoData:
         result = Reclassify(
             bins=((30.0, float("inf"), 9),), dtype="uint8", no_data=255
         ).apply(source)
-        values = np.asarray(result.read_array())
+        values = np.asarray(result.io.read_array())
         assert values.ravel().tolist() == [255, 9]
         assert _mask_of(result).ravel().tolist() == [True, False]
 
@@ -139,21 +139,21 @@ class TestTheInputHonoursTheDeclaredNoData:
     def test_a_void_does_not_change_texture_elsewhere(self):
         """One void must not flatten the quantisation range of the whole band."""
         clean = float(
-            np.asarray(Texture(measure="contrast").apply(_clean_ramp()).read_array())[
-                3, 3
-            ]
+            np.asarray(
+                Texture(measure="contrast").apply(_clean_ramp()).io.read_array()
+            )[3, 3]
         )
         voided = float(
-            np.asarray(Texture(measure="contrast").apply(_voided_ramp()).read_array())[
-                3, 3
-            ]
+            np.asarray(
+                Texture(measure="contrast").apply(_voided_ramp()).io.read_array()
+            )[3, 3]
         )
         assert voided == pytest.approx(clean)
 
     def test_an_index_over_a_void_is_undefined_not_zero(self):
         """`(-9999 - -9999) / (-9999 + -9999)` is -0.0, a plausible index."""
         values = np.asarray(
-            NormalizedDifference().apply(_two_band_with_void()).read_array()
+            NormalizedDifference().apply(_two_band_with_void()).io.read_array()
         )
         assert np.isnan(values[0, 1])
 
@@ -162,7 +162,7 @@ class TestTheInputHonoursTheDeclaredNoData:
         result = BandExpression(formula="(b0 - b1) / (b0 + b1)").apply(
             _two_band_with_void()
         )
-        assert np.isnan(np.asarray(result.read_array())[0, 1])
+        assert np.isnan(np.asarray(result.io.read_array())[0, 1])
 
     def test_reclassify_leaves_a_void_unmatched_even_with_an_open_bin(self):
         """An open lower bound must not sweep the sentinel into the lowest class."""
@@ -176,7 +176,7 @@ class TestTheInputHonoursTheDeclaredNoData:
         """So `b0 > 0` cannot be true for a void just because -9999 < 0."""
         source = _raster(np.array([[5.0, SENTINEL]], dtype="float32"))
         result = BandExpression(formula="b0 * 2").apply(source)
-        assert np.isnan(np.asarray(result.read_array())[0, 1])
+        assert np.isnan(np.asarray(result.io.read_array())[0, 1])
 
 
 class TestTheArraySeam:
@@ -242,7 +242,7 @@ class TestTheTerrainContractAtVoids:
     def test_a_terrain_derivative_masks_the_void(self, operation):
         """Every terrain path must leave a void masked, percent included."""
         result = operation.apply(self._ramp_with_a_void())
-        masked = result.read_array(masked=True)
+        masked = result.io.read_array(masked=True)
         assert bool(np.ma.getmaskarray(masked)[3, 3]), (
             f"{operation.name} reports a real value at a void cell"
         )
@@ -250,7 +250,7 @@ class TestTheTerrainContractAtVoids:
     def test_percent_does_not_report_the_sentinel_as_a_slope(self):
         """The specific corruption: 82.44 where the DEM had no data."""
         result = Slope(units="percent").apply(self._ramp_with_a_void())
-        void = float(np.asarray(result.read_array())[3, 3])
+        void = float(np.asarray(result.io.read_array())[3, 3])
         assert void != pytest.approx(np.tan(SENTINEL) * 100.0), (
             "the percent path computed tan(-9999)*100 over the sentinel"
         )

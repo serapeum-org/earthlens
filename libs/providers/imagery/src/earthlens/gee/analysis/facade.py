@@ -120,7 +120,7 @@ class RasterAnalysis(OperationChain):
             ...     Ndvi(nir=0, red=1),
             ...     Reclassify(bins=((0.3, 1.0, 1),)),
             ... )
-            >>> float(np.asarray(analysis.run(raster).read_array())[0, 0])
+            >>> float(np.asarray(analysis.run(raster).io.read_array())[0, 0])
             1.0
             >>> analysis.name
             'Ndvi >> Reclassify'
@@ -251,7 +251,7 @@ class RasterAnalysis(OperationChain):
                     f"{target} already exists; pass overwrite=True to replace "
                     "it, or write into a fresh directory"
                 )
-            dataset.to_file(target)
+            dataset.io.to_file(target)
             written.append(target)
         return written
 

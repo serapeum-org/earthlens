@@ -24,7 +24,7 @@ def _raster(values: np.ndarray, no_data: float | None = None) -> Dataset:
 
 def _values(ds: Dataset) -> np.ndarray:
     """Read a raster's first band as float64."""
-    return np.asarray(ds.read_array(), dtype="float64")
+    return np.asarray(ds.io.read_array(), dtype="float64")
 
 
 def _spike() -> np.ndarray:

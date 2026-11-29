@@ -840,7 +840,7 @@ class CHIRPS(AbstractDataSource):
                 geo_ref=GeoReference(geo=geo, epsg=epsg),
             )
             target = out_dir / self._window_filename(ds_key, var, op, config, label)
-            written.to_file(str(target))
+            written.io.to_file(str(target))
             close_quietly(written)
             out.append(target)
         return out
@@ -1010,7 +1010,7 @@ class CHIRPS(AbstractDataSource):
             numpy.ndarray: The 2-D band as float64, nodata filled with NaN.
         """
         array: np.ndarray = np.ma.filled(
-            ds.read_array(masked=True).astype("float64"), np.nan
+            ds.io.read_array(masked=True).astype("float64"), np.nan
         )
         return array[0] if array.ndim == 3 else array
 
@@ -1261,7 +1261,7 @@ class CHIRPS(AbstractDataSource):
                 negative pixels (a signed variable such as an anomaly).
         """
         raster = Dataset.read_file(str(path))
-        self._clip_and_normalise(raster, signed=signed).to_file(str(path))
+        self._clip_and_normalise(raster, signed=signed).io.to_file(str(path))
 
     def _api(
         self,
@@ -1475,7 +1475,7 @@ class CHIRPS(AbstractDataSource):
 
         raster = Dataset.read_file(str(local_path))
         out_path = self.root_dir / self._output_filename(ds_key, dataset, var, date)
-        self._clip_and_normalise(raster, signed=var.signed).to_file(str(out_path))
+        self._clip_and_normalise(raster, signed=var.signed).io.to_file(str(out_path))
 
         try:
             local_path.unlink(missing_ok=True)
@@ -1524,7 +1524,7 @@ class CHIRPS(AbstractDataSource):
             -9999 as its no-data value. The bbox path is a superset of the
             request: partially-covered edge cells are kept.
         """
-        data = raster.read_array()
+        data = raster.io.read_array()
         _reject_unsigned_for_nodata_sentinel(data.dtype)
         self._check_bbox_overlaps(data, raster.geotransform)
         nodata_sentinel: float = -9999.0
@@ -1562,7 +1562,7 @@ class CHIRPS(AbstractDataSource):
             raster.geotransform,
         )
         cropped = crop_to_aoi(raster, self.space, bbox=bbox, touch=False)
-        window = cropped.read_array()
+        window = cropped.io.read_array()
         if not signed:
             window = np.where(window < 0, nodata_sentinel, window).astype(
                 window.dtype, copy=False

@@ -47,7 +47,7 @@ def _valid_stats(path: Path) -> tuple[float, float]:
     from pyramids.dataset import Dataset
 
     dataset = Dataset.read_file(str(path))
-    array = np.asarray(dataset.read_array(), dtype="float64")
+    array = np.asarray(dataset.io.read_array(), dtype="float64")
     valid = array[np.isfinite(array) & (array != _NO_DATA)]
     return float(valid.min()), float(valid.max())
 

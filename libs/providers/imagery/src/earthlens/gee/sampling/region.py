@@ -214,7 +214,7 @@ class RegionSampler(Sampler):
                     "pass dataset=... (from a materialised download)"
                 )
             self._validate_geometry(geometry, self._POLYGON_GEOM_TYPES)
-            result = dataset.zonal_stats(
+            result = dataset.analysis.zonal_stats(
                 FeatureCollection(geometry), stats=list(self.stats), band=0
             )
         else:

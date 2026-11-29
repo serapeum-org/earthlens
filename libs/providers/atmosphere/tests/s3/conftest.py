@@ -129,7 +129,7 @@ def tiny_cog(tmp_path_factory) -> Path:
         arr=arr,
         geo_ref=GeoReference(top_left_corner=(6.0, 1.0), cell_size=0.1, epsg=4326),
     )
-    ds.to_file(str(path))
+    ds.io.to_file(str(path))
     return path
 
 

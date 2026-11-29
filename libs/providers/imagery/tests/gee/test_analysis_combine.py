@@ -78,9 +78,9 @@ class TestPanSharpen:
     def test_it_does_not_mutate_the_source(self):
         """apply returns a new raster; the multispectral input is unchanged."""
         ms = _multispectral()
-        before = ms.read_array().copy()
+        before = ms.io.read_array().copy()
         PanSharpen(pan=_pan()).apply(ms)
-        assert np.array_equal(ms.read_array(), before)
+        assert np.array_equal(ms.io.read_array(), before)
 
 
 class TestMatchHistogram:
@@ -91,7 +91,7 @@ class TestMatchHistogram:
         matched = MatchHistogram(reference=_band(200, 30, seed=2)).apply(
             _band(50, 10, seed=1)
         )
-        assert float(np.asarray(matched.read_array()).mean()) > 150.0
+        assert float(np.asarray(matched.io.read_array()).mean()) > 150.0
 
     def test_no_data_is_preserved_not_matched(self):
         """A void stays no-data rather than being remapped onto the reference."""
@@ -99,7 +99,7 @@ class TestMatchHistogram:
         arr[0, 0] = -9999.0
         src = Dataset.from_array(arr=arr, geo_ref=GEO, no_data_value=-9999.0)
         matched = MatchHistogram(reference=_band(200, 30, seed=4)).apply(src)
-        void = float(np.asarray(matched.read_array())[0, 0])
+        void = float(np.asarray(matched.io.read_array())[0, 0])
         assert np.isnan(void), f"void should stay no-data, not be remapped, got {void}"
         assert np.isnan(matched.no_data_value[0]), (
             f"match_histogram now declares NaN no-data, got {matched.no_data_value[0]}"
@@ -109,8 +109,8 @@ class TestMatchHistogram:
         """A band matched to its own distribution barely moves."""
         source = _band(100, 20, seed=5)
         matched = MatchHistogram(reference=source).apply(source)
-        assert np.asarray(matched.read_array()) == pytest.approx(
-            np.asarray(source.read_array()), abs=1.0
+        assert np.asarray(matched.io.read_array()) == pytest.approx(
+            np.asarray(source.io.read_array()), abs=1.0
         )
 
     def test_it_is_frozen_despite_holding_a_raster(self):

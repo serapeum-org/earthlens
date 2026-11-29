@@ -30,6 +30,11 @@ class _FakeDataset:
     def __init__(self):
         self.band: int | None = None
 
+    @property
+    def vector(self):
+        """0.83 routes `to_polygons` through the `vector` engine accessor."""
+        return self
+
     def to_polygons(self, band):
         self.band = band
         return gpd.GeoDataFrame({"label": [1], "geometry": [_SQUARE]}, crs=4326)
