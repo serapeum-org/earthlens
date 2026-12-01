@@ -27243,7 +27243,7 @@ holds the concrete backend that <code>download</code> routes to.</p>
 <a id="__codelineno-0-1853" name="__codelineno-0-1853"></a><span class="sd">                ...     &quot;chc&quot;, variables=[&quot;precipitation&quot;],</span>
 <a id="__codelineno-0-1854" name="__codelineno-0-1854"></a><span class="sd">                ...     start=&quot;2020-01-01&quot;, end=&quot;2020-01-02&quot;, aoi=[-75, 4, -74, 5],</span>
 <a id="__codelineno-0-1855" name="__codelineno-0-1855"></a><span class="sd">                ... ).load()</span>
-<a id="__codelineno-0-1856" name="__codelineno-0-1856"></a><span class="sd">                &gt;&gt;&gt; rasters[0].read_array()  # doctest: +SKIP</span>
+<a id="__codelineno-0-1856" name="__codelineno-0-1856"></a><span class="sd">                &gt;&gt;&gt; rasters[0].io.read_array()  # doctest: +SKIP</span>
 <a id="__codelineno-0-1857" name="__codelineno-0-1857"></a>
 <a id="__codelineno-0-1858" name="__codelineno-0-1858"></a><span class="sd">                ```</span>
 <a id="__codelineno-0-1859" name="__codelineno-0-1859"></a><span class="sd">        &quot;&quot;&quot;</span>
@@ -31043,7 +31043,7 @@ xarray dependency.</p>
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="o">...</span>     <span class="s2">&quot;chc&quot;</span><span class="p">,</span> <span class="n">variables</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;precipitation&quot;</span><span class="p">],</span>
 <a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="o">...</span>     <span class="n">start</span><span class="o">=</span><span class="s2">&quot;2020-01-01&quot;</span><span class="p">,</span> <span class="n">end</span><span class="o">=</span><span class="s2">&quot;2020-01-02&quot;</span><span class="p">,</span> <span class="n">aoi</span><span class="o">=</span><span class="p">[</span><span class="o">-</span><span class="mi">75</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="o">-</span><span class="mi">74</span><span class="p">,</span> <span class="mi">5</span><span class="p">],</span>
 <a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="o">...</span> <span class="p">)</span><span class="o">.</span><span class="n">load</span><span class="p">()</span>
-<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="o">&gt;&gt;&gt;</span> <span class="n">rasters</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">read_array</span><span class="p">()</span>  <span class="c1"># doctest: +SKIP</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="o">&gt;&gt;&gt;</span> <span class="n">rasters</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_array</span><span class="p">()</span>  <span class="c1"># doctest: +SKIP</span>
 </code></pre></div></li>
 </ul>
 
@@ -31155,7 +31155,7 @@ xarray dependency.</p>
 <a id="__codelineno-0-1853" name="__codelineno-0-1853"></a><span class="sd">            ...     &quot;chc&quot;, variables=[&quot;precipitation&quot;],</span>
 <a id="__codelineno-0-1854" name="__codelineno-0-1854"></a><span class="sd">            ...     start=&quot;2020-01-01&quot;, end=&quot;2020-01-02&quot;, aoi=[-75, 4, -74, 5],</span>
 <a id="__codelineno-0-1855" name="__codelineno-0-1855"></a><span class="sd">            ... ).load()</span>
-<a id="__codelineno-0-1856" name="__codelineno-0-1856"></a><span class="sd">            &gt;&gt;&gt; rasters[0].read_array()  # doctest: +SKIP</span>
+<a id="__codelineno-0-1856" name="__codelineno-0-1856"></a><span class="sd">            &gt;&gt;&gt; rasters[0].io.read_array()  # doctest: +SKIP</span>
 <a id="__codelineno-0-1857" name="__codelineno-0-1857"></a>
 <a id="__codelineno-0-1858" name="__codelineno-0-1858"></a><span class="sd">            ```</span>
 <a id="__codelineno-0-1859" name="__codelineno-0-1859"></a><span class="sd">    &quot;&quot;&quot;</span>

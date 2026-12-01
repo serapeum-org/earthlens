@@ -26844,7 +26844,7 @@ cannot span processes.</p>
 <a id="__codelineno-0-1366" name="__codelineno-0-1366"></a>            <span class="c1"># spatial predicate. Advising `Dataset.crop` to a FeatureCollection</span>
 <a id="__codelineno-0-1367" name="__codelineno-0-1367"></a>            <span class="c1"># backend would be useless advice.</span>
 <a id="__codelineno-0-1368" name="__codelineno-0-1368"></a>            <span class="k">if</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">&quot;OUTPUT_KIND&quot;</span><span class="p">,</span> <span class="s2">&quot;raster&quot;</span><span class="p">)</span> <span class="ow">in</span> <span class="p">{</span><span class="s2">&quot;raster&quot;</span><span class="p">,</span> <span class="s2">&quot;mixed&quot;</span><span class="p">}:</span>
-<a id="__codelineno-0-1369" name="__codelineno-0-1369"></a>                <span class="n">remedy</span> <span class="o">=</span> <span class="s2">&quot;Post-clip the result with `pyramids.Dataset.crop(mask=...)`&quot;</span>
+<a id="__codelineno-0-1369" name="__codelineno-0-1369"></a>                <span class="n">remedy</span> <span class="o">=</span> <span class="s2">&quot;Post-clip the result with `pyramids.Dataset.spatial.crop(mask=...)`&quot;</span>
 <a id="__codelineno-0-1370" name="__codelineno-0-1370"></a>            <span class="k">else</span><span class="p">:</span>
 <a id="__codelineno-0-1371" name="__codelineno-0-1371"></a>                <span class="n">remedy</span> <span class="o">=</span> <span class="p">(</span>
 <a id="__codelineno-0-1372" name="__codelineno-0-1372"></a>                    <span class="s2">&quot;Filter the returned rows to the polygon (e.g. &quot;</span>

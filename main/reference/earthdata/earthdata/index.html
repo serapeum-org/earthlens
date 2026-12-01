@@ -27436,7 +27436,9 @@ value to gate <code>aggregate=</code>.</p>
 <span class="normal"><a href="#__codelineno-0-691">691</a></span>
 <span class="normal"><a href="#__codelineno-0-692">692</a></span>
 <span class="normal"><a href="#__codelineno-0-693">693</a></span>
-<span class="normal"><a href="#__codelineno-0-694">694</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-71" name="__codelineno-0-71"></a><span class="k">class</span><span class="w"> </span><span class="nc">Earthdata</span><span class="p">(</span><span class="n">AbstractDataSource</span><span class="p">):</span>
+<span class="normal"><a href="#__codelineno-0-694">694</a></span>
+<span class="normal"><a href="#__codelineno-0-695">695</a></span>
+<span class="normal"><a href="#__codelineno-0-696">696</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-71" name="__codelineno-0-71"></a><span class="k">class</span><span class="w"> </span><span class="nc">Earthdata</span><span class="p">(</span><span class="n">AbstractDataSource</span><span class="p">):</span>
 <a id="__codelineno-0-72" name="__codelineno-0-72"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;NASA Earthdata backend (per-dataset output kind).</span>
 <a id="__codelineno-0-73" name="__codelineno-0-73"></a>
 <a id="__codelineno-0-74" name="__codelineno-0-74"></a><span class="sd">    Wraps `earthaccess` + CMR so a user can search a curated NASA</span>
@@ -28026,40 +28028,42 @@ value to gate <code>aggregate=</code>.</p>
 <a id="__codelineno-0-658" name="__codelineno-0-658"></a>            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_reduce_stack</span><span class="p">([</span><span class="n">path</span><span class="p">],</span> <span class="n">config</span><span class="p">)</span>
 <a id="__codelineno-0-659" name="__codelineno-0-659"></a>        <span class="n">how</span> <span class="o">=</span> <span class="s2">&quot;mean&quot;</span> <span class="k">if</span> <span class="n">config</span><span class="o">.</span><span class="n">op</span> <span class="o">==</span> <span class="s2">&quot;auto&quot;</span> <span class="k">else</span> <span class="n">config</span><span class="o">.</span><span class="n">op</span>
 <a id="__codelineno-0-660" name="__codelineno-0-660"></a>        <span class="n">reduced</span> <span class="o">=</span> <span class="n">nc</span><span class="o">.</span><span class="n">reduce</span><span class="p">(</span><span class="s2">&quot;time&quot;</span><span class="p">,</span> <span class="n">how</span><span class="o">=</span><span class="n">how</span><span class="p">)</span>
-<a id="__codelineno-0-661" name="__codelineno-0-661"></a>        <span class="n">target</span> <span class="o">=</span> <span class="n">path</span><span class="o">.</span><span class="n">with_name</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">path</span><span class="o">.</span><span class="n">stem</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">config</span><span class="o">.</span><span class="n">freq</span><span class="si">}</span><span class="s2">_agg.nc&quot;</span><span class="p">)</span>
-<a id="__codelineno-0-662" name="__codelineno-0-662"></a>        <span class="n">reduced</span><span class="o">.</span><span class="n">to_file</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">target</span><span class="p">))</span>
-<a id="__codelineno-0-663" name="__codelineno-0-663"></a>        <span class="k">return</span> <span class="p">[</span><span class="n">target</span><span class="p">]</span>
-<a id="__codelineno-0-664" name="__codelineno-0-664"></a>
-<a id="__codelineno-0-665" name="__codelineno-0-665"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">_reduce_stack</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">paths</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Path</span><span class="p">],</span> <span class="n">config</span><span class="p">:</span> <span class="n">AggregationConfig</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Path</span><span class="p">]:</span>
-<a id="__codelineno-0-666" name="__codelineno-0-666"></a><span class="w">        </span><span class="sd">&quot;&quot;&quot;Window a stack of single-timestep granules via `groupby`.</span>
-<a id="__codelineno-0-667" name="__codelineno-0-667"></a>
-<a id="__codelineno-0-668" name="__codelineno-0-668"></a><span class="sd">        The common Earthdata aggregation case: many granules, each one</span>
-<a id="__codelineno-0-669" name="__codelineno-0-669"></a><span class="sd">        timestep, windowed by `config.freq` into one reduced raster per</span>
-<a id="__codelineno-0-670" name="__codelineno-0-670"></a><span class="sd">        window. Handles a NetCDF stack and a COG stack alike (the choice</span>
-<a id="__codelineno-0-671" name="__codelineno-0-671"></a><span class="sd">        is the granule layout, not the format).</span>
-<a id="__codelineno-0-672" name="__codelineno-0-672"></a>
-<a id="__codelineno-0-673" name="__codelineno-0-673"></a><span class="sd">        Args:</span>
-<a id="__codelineno-0-674" name="__codelineno-0-674"></a><span class="sd">            paths: The fetched granule paths (a temporal stack).</span>
-<a id="__codelineno-0-675" name="__codelineno-0-675"></a><span class="sd">            config: The aggregation request (provides `freq`).</span>
-<a id="__codelineno-0-676" name="__codelineno-0-676"></a>
-<a id="__codelineno-0-677" name="__codelineno-0-677"></a><span class="sd">        Returns:</span>
-<a id="__codelineno-0-678" name="__codelineno-0-678"></a><span class="sd">            list[Path]: The per-window reduced raster paths.</span>
-<a id="__codelineno-0-679" name="__codelineno-0-679"></a>
-<a id="__codelineno-0-680" name="__codelineno-0-680"></a><span class="sd">        Raises:</span>
-<a id="__codelineno-0-681" name="__codelineno-0-681"></a><span class="sd">            NotImplementedError: When the installed pyramids has no</span>
-<a id="__codelineno-0-682" name="__codelineno-0-682"></a><span class="sd">                `DatasetCollection.groupby`.</span>
-<a id="__codelineno-0-683" name="__codelineno-0-683"></a><span class="sd">        &quot;&quot;&quot;</span>
-<a id="__codelineno-0-684" name="__codelineno-0-684"></a>        <span class="kn">from</span><span class="w"> </span><span class="nn">pyramids.dataset</span><span class="w"> </span><span class="kn">import</span> <span class="n">DatasetCollection</span>
-<a id="__codelineno-0-685" name="__codelineno-0-685"></a>
-<a id="__codelineno-0-686" name="__codelineno-0-686"></a>        <span class="k">if</span> <span class="ow">not</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">DatasetCollection</span><span class="p">,</span> <span class="s2">&quot;groupby&quot;</span><span class="p">):</span>
-<a id="__codelineno-0-687" name="__codelineno-0-687"></a>            <span class="k">raise</span> <span class="ne">NotImplementedError</span><span class="p">(</span>
-<a id="__codelineno-0-688" name="__codelineno-0-688"></a>                <span class="s2">&quot;Earthdata.download(aggregate=...) for a granule stack needs &quot;</span>
-<a id="__codelineno-0-689" name="__codelineno-0-689"></a>                <span class="s2">&quot;pyramids&#39; DatasetCollection.groupby, which the installed &quot;</span>
-<a id="__codelineno-0-690" name="__codelineno-0-690"></a>                <span class="s2">&quot;pyramids build does not provide.&quot;</span>
-<a id="__codelineno-0-691" name="__codelineno-0-691"></a>            <span class="p">)</span>
-<a id="__codelineno-0-692" name="__codelineno-0-692"></a>        <span class="n">collection</span> <span class="o">=</span> <span class="n">DatasetCollection</span><span class="o">.</span><span class="n">from_files</span><span class="p">([</span><span class="nb">str</span><span class="p">(</span><span class="n">p</span><span class="p">)</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">paths</span><span class="p">])</span>
-<a id="__codelineno-0-693" name="__codelineno-0-693"></a>        <span class="n">grouped</span> <span class="o">=</span> <span class="n">collection</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="n">config</span><span class="o">.</span><span class="n">freq</span><span class="p">)</span>
-<a id="__codelineno-0-694" name="__codelineno-0-694"></a>        <span class="k">return</span> <span class="p">[</span><span class="n">Path</span><span class="p">(</span><span class="n">p</span><span class="p">)</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">grouped</span><span class="o">.</span><span class="n">to_file</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">root_dir</span><span class="p">))]</span>
+<a id="__codelineno-0-661" name="__codelineno-0-661"></a>        <span class="c1"># NOTE: `reduced` is a pyramids NetCDF (NetCDF.reduce -&gt; NetCDF); its</span>
+<a id="__codelineno-0-662" name="__codelineno-0-662"></a>        <span class="c1"># `to_file` is native (not deprecated), so it stays flat.</span>
+<a id="__codelineno-0-663" name="__codelineno-0-663"></a>        <span class="n">target</span> <span class="o">=</span> <span class="n">path</span><span class="o">.</span><span class="n">with_name</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">path</span><span class="o">.</span><span class="n">stem</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">config</span><span class="o">.</span><span class="n">freq</span><span class="si">}</span><span class="s2">_agg.nc&quot;</span><span class="p">)</span>
+<a id="__codelineno-0-664" name="__codelineno-0-664"></a>        <span class="n">reduced</span><span class="o">.</span><span class="n">to_file</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">target</span><span class="p">))</span>
+<a id="__codelineno-0-665" name="__codelineno-0-665"></a>        <span class="k">return</span> <span class="p">[</span><span class="n">target</span><span class="p">]</span>
+<a id="__codelineno-0-666" name="__codelineno-0-666"></a>
+<a id="__codelineno-0-667" name="__codelineno-0-667"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">_reduce_stack</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">paths</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Path</span><span class="p">],</span> <span class="n">config</span><span class="p">:</span> <span class="n">AggregationConfig</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Path</span><span class="p">]:</span>
+<a id="__codelineno-0-668" name="__codelineno-0-668"></a><span class="w">        </span><span class="sd">&quot;&quot;&quot;Window a stack of single-timestep granules via `groupby`.</span>
+<a id="__codelineno-0-669" name="__codelineno-0-669"></a>
+<a id="__codelineno-0-670" name="__codelineno-0-670"></a><span class="sd">        The common Earthdata aggregation case: many granules, each one</span>
+<a id="__codelineno-0-671" name="__codelineno-0-671"></a><span class="sd">        timestep, windowed by `config.freq` into one reduced raster per</span>
+<a id="__codelineno-0-672" name="__codelineno-0-672"></a><span class="sd">        window. Handles a NetCDF stack and a COG stack alike (the choice</span>
+<a id="__codelineno-0-673" name="__codelineno-0-673"></a><span class="sd">        is the granule layout, not the format).</span>
+<a id="__codelineno-0-674" name="__codelineno-0-674"></a>
+<a id="__codelineno-0-675" name="__codelineno-0-675"></a><span class="sd">        Args:</span>
+<a id="__codelineno-0-676" name="__codelineno-0-676"></a><span class="sd">            paths: The fetched granule paths (a temporal stack).</span>
+<a id="__codelineno-0-677" name="__codelineno-0-677"></a><span class="sd">            config: The aggregation request (provides `freq`).</span>
+<a id="__codelineno-0-678" name="__codelineno-0-678"></a>
+<a id="__codelineno-0-679" name="__codelineno-0-679"></a><span class="sd">        Returns:</span>
+<a id="__codelineno-0-680" name="__codelineno-0-680"></a><span class="sd">            list[Path]: The per-window reduced raster paths.</span>
+<a id="__codelineno-0-681" name="__codelineno-0-681"></a>
+<a id="__codelineno-0-682" name="__codelineno-0-682"></a><span class="sd">        Raises:</span>
+<a id="__codelineno-0-683" name="__codelineno-0-683"></a><span class="sd">            NotImplementedError: When the installed pyramids has no</span>
+<a id="__codelineno-0-684" name="__codelineno-0-684"></a><span class="sd">                `DatasetCollection.groupby`.</span>
+<a id="__codelineno-0-685" name="__codelineno-0-685"></a><span class="sd">        &quot;&quot;&quot;</span>
+<a id="__codelineno-0-686" name="__codelineno-0-686"></a>        <span class="kn">from</span><span class="w"> </span><span class="nn">pyramids.dataset</span><span class="w"> </span><span class="kn">import</span> <span class="n">DatasetCollection</span>
+<a id="__codelineno-0-687" name="__codelineno-0-687"></a>
+<a id="__codelineno-0-688" name="__codelineno-0-688"></a>        <span class="k">if</span> <span class="ow">not</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">DatasetCollection</span><span class="p">,</span> <span class="s2">&quot;groupby&quot;</span><span class="p">):</span>
+<a id="__codelineno-0-689" name="__codelineno-0-689"></a>            <span class="k">raise</span> <span class="ne">NotImplementedError</span><span class="p">(</span>
+<a id="__codelineno-0-690" name="__codelineno-0-690"></a>                <span class="s2">&quot;Earthdata.download(aggregate=...) for a granule stack needs &quot;</span>
+<a id="__codelineno-0-691" name="__codelineno-0-691"></a>                <span class="s2">&quot;pyramids&#39; DatasetCollection.groupby, which the installed &quot;</span>
+<a id="__codelineno-0-692" name="__codelineno-0-692"></a>                <span class="s2">&quot;pyramids build does not provide.&quot;</span>
+<a id="__codelineno-0-693" name="__codelineno-0-693"></a>            <span class="p">)</span>
+<a id="__codelineno-0-694" name="__codelineno-0-694"></a>        <span class="n">collection</span> <span class="o">=</span> <span class="n">DatasetCollection</span><span class="o">.</span><span class="n">from_files</span><span class="p">([</span><span class="nb">str</span><span class="p">(</span><span class="n">p</span><span class="p">)</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">paths</span><span class="p">])</span>
+<a id="__codelineno-0-695" name="__codelineno-0-695"></a>        <span class="n">grouped</span> <span class="o">=</span> <span class="n">collection</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="n">config</span><span class="o">.</span><span class="n">freq</span><span class="p">)</span>
+<a id="__codelineno-0-696" name="__codelineno-0-696"></a>        <span class="k">return</span> <span class="p">[</span><span class="n">Path</span><span class="p">(</span><span class="n">p</span><span class="p">)</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">grouped</span><span class="o">.</span><span class="n">to_file</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">root_dir</span><span class="p">))]</span>
 </code></pre></div></td></tr></table></div>
               </details>
 
@@ -31612,7 +31616,9 @@ value to gate <code>aggregate=</code>.</p>
 <span class="normal"><a href="#__codelineno-0-691">691</a></span>
 <span class="normal"><a href="#__codelineno-0-692">692</a></span>
 <span class="normal"><a href="#__codelineno-0-693">693</a></span>
-<span class="normal"><a href="#__codelineno-0-694">694</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-71" name="__codelineno-0-71"></a><span class="k">class</span><span class="w"> </span><span class="nc">Earthdata</span><span class="p">(</span><span class="n">AbstractDataSource</span><span class="p">):</span>
+<span class="normal"><a href="#__codelineno-0-694">694</a></span>
+<span class="normal"><a href="#__codelineno-0-695">695</a></span>
+<span class="normal"><a href="#__codelineno-0-696">696</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-71" name="__codelineno-0-71"></a><span class="k">class</span><span class="w"> </span><span class="nc">Earthdata</span><span class="p">(</span><span class="n">AbstractDataSource</span><span class="p">):</span>
 <a id="__codelineno-0-72" name="__codelineno-0-72"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;NASA Earthdata backend (per-dataset output kind).</span>
 <a id="__codelineno-0-73" name="__codelineno-0-73"></a>
 <a id="__codelineno-0-74" name="__codelineno-0-74"></a><span class="sd">    Wraps `earthaccess` + CMR so a user can search a curated NASA</span>
@@ -32202,40 +32208,42 @@ value to gate <code>aggregate=</code>.</p>
 <a id="__codelineno-0-658" name="__codelineno-0-658"></a>            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_reduce_stack</span><span class="p">([</span><span class="n">path</span><span class="p">],</span> <span class="n">config</span><span class="p">)</span>
 <a id="__codelineno-0-659" name="__codelineno-0-659"></a>        <span class="n">how</span> <span class="o">=</span> <span class="s2">&quot;mean&quot;</span> <span class="k">if</span> <span class="n">config</span><span class="o">.</span><span class="n">op</span> <span class="o">==</span> <span class="s2">&quot;auto&quot;</span> <span class="k">else</span> <span class="n">config</span><span class="o">.</span><span class="n">op</span>
 <a id="__codelineno-0-660" name="__codelineno-0-660"></a>        <span class="n">reduced</span> <span class="o">=</span> <span class="n">nc</span><span class="o">.</span><span class="n">reduce</span><span class="p">(</span><span class="s2">&quot;time&quot;</span><span class="p">,</span> <span class="n">how</span><span class="o">=</span><span class="n">how</span><span class="p">)</span>
-<a id="__codelineno-0-661" name="__codelineno-0-661"></a>        <span class="n">target</span> <span class="o">=</span> <span class="n">path</span><span class="o">.</span><span class="n">with_name</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">path</span><span class="o">.</span><span class="n">stem</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">config</span><span class="o">.</span><span class="n">freq</span><span class="si">}</span><span class="s2">_agg.nc&quot;</span><span class="p">)</span>
-<a id="__codelineno-0-662" name="__codelineno-0-662"></a>        <span class="n">reduced</span><span class="o">.</span><span class="n">to_file</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">target</span><span class="p">))</span>
-<a id="__codelineno-0-663" name="__codelineno-0-663"></a>        <span class="k">return</span> <span class="p">[</span><span class="n">target</span><span class="p">]</span>
-<a id="__codelineno-0-664" name="__codelineno-0-664"></a>
-<a id="__codelineno-0-665" name="__codelineno-0-665"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">_reduce_stack</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">paths</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Path</span><span class="p">],</span> <span class="n">config</span><span class="p">:</span> <span class="n">AggregationConfig</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Path</span><span class="p">]:</span>
-<a id="__codelineno-0-666" name="__codelineno-0-666"></a><span class="w">        </span><span class="sd">&quot;&quot;&quot;Window a stack of single-timestep granules via `groupby`.</span>
-<a id="__codelineno-0-667" name="__codelineno-0-667"></a>
-<a id="__codelineno-0-668" name="__codelineno-0-668"></a><span class="sd">        The common Earthdata aggregation case: many granules, each one</span>
-<a id="__codelineno-0-669" name="__codelineno-0-669"></a><span class="sd">        timestep, windowed by `config.freq` into one reduced raster per</span>
-<a id="__codelineno-0-670" name="__codelineno-0-670"></a><span class="sd">        window. Handles a NetCDF stack and a COG stack alike (the choice</span>
-<a id="__codelineno-0-671" name="__codelineno-0-671"></a><span class="sd">        is the granule layout, not the format).</span>
-<a id="__codelineno-0-672" name="__codelineno-0-672"></a>
-<a id="__codelineno-0-673" name="__codelineno-0-673"></a><span class="sd">        Args:</span>
-<a id="__codelineno-0-674" name="__codelineno-0-674"></a><span class="sd">            paths: The fetched granule paths (a temporal stack).</span>
-<a id="__codelineno-0-675" name="__codelineno-0-675"></a><span class="sd">            config: The aggregation request (provides `freq`).</span>
-<a id="__codelineno-0-676" name="__codelineno-0-676"></a>
-<a id="__codelineno-0-677" name="__codelineno-0-677"></a><span class="sd">        Returns:</span>
-<a id="__codelineno-0-678" name="__codelineno-0-678"></a><span class="sd">            list[Path]: The per-window reduced raster paths.</span>
-<a id="__codelineno-0-679" name="__codelineno-0-679"></a>
-<a id="__codelineno-0-680" name="__codelineno-0-680"></a><span class="sd">        Raises:</span>
-<a id="__codelineno-0-681" name="__codelineno-0-681"></a><span class="sd">            NotImplementedError: When the installed pyramids has no</span>
-<a id="__codelineno-0-682" name="__codelineno-0-682"></a><span class="sd">                `DatasetCollection.groupby`.</span>
-<a id="__codelineno-0-683" name="__codelineno-0-683"></a><span class="sd">        &quot;&quot;&quot;</span>
-<a id="__codelineno-0-684" name="__codelineno-0-684"></a>        <span class="kn">from</span><span class="w"> </span><span class="nn">pyramids.dataset</span><span class="w"> </span><span class="kn">import</span> <span class="n">DatasetCollection</span>
-<a id="__codelineno-0-685" name="__codelineno-0-685"></a>
-<a id="__codelineno-0-686" name="__codelineno-0-686"></a>        <span class="k">if</span> <span class="ow">not</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">DatasetCollection</span><span class="p">,</span> <span class="s2">&quot;groupby&quot;</span><span class="p">):</span>
-<a id="__codelineno-0-687" name="__codelineno-0-687"></a>            <span class="k">raise</span> <span class="ne">NotImplementedError</span><span class="p">(</span>
-<a id="__codelineno-0-688" name="__codelineno-0-688"></a>                <span class="s2">&quot;Earthdata.download(aggregate=...) for a granule stack needs &quot;</span>
-<a id="__codelineno-0-689" name="__codelineno-0-689"></a>                <span class="s2">&quot;pyramids&#39; DatasetCollection.groupby, which the installed &quot;</span>
-<a id="__codelineno-0-690" name="__codelineno-0-690"></a>                <span class="s2">&quot;pyramids build does not provide.&quot;</span>
-<a id="__codelineno-0-691" name="__codelineno-0-691"></a>            <span class="p">)</span>
-<a id="__codelineno-0-692" name="__codelineno-0-692"></a>        <span class="n">collection</span> <span class="o">=</span> <span class="n">DatasetCollection</span><span class="o">.</span><span class="n">from_files</span><span class="p">([</span><span class="nb">str</span><span class="p">(</span><span class="n">p</span><span class="p">)</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">paths</span><span class="p">])</span>
-<a id="__codelineno-0-693" name="__codelineno-0-693"></a>        <span class="n">grouped</span> <span class="o">=</span> <span class="n">collection</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="n">config</span><span class="o">.</span><span class="n">freq</span><span class="p">)</span>
-<a id="__codelineno-0-694" name="__codelineno-0-694"></a>        <span class="k">return</span> <span class="p">[</span><span class="n">Path</span><span class="p">(</span><span class="n">p</span><span class="p">)</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">grouped</span><span class="o">.</span><span class="n">to_file</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">root_dir</span><span class="p">))]</span>
+<a id="__codelineno-0-661" name="__codelineno-0-661"></a>        <span class="c1"># NOTE: `reduced` is a pyramids NetCDF (NetCDF.reduce -&gt; NetCDF); its</span>
+<a id="__codelineno-0-662" name="__codelineno-0-662"></a>        <span class="c1"># `to_file` is native (not deprecated), so it stays flat.</span>
+<a id="__codelineno-0-663" name="__codelineno-0-663"></a>        <span class="n">target</span> <span class="o">=</span> <span class="n">path</span><span class="o">.</span><span class="n">with_name</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">path</span><span class="o">.</span><span class="n">stem</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">config</span><span class="o">.</span><span class="n">freq</span><span class="si">}</span><span class="s2">_agg.nc&quot;</span><span class="p">)</span>
+<a id="__codelineno-0-664" name="__codelineno-0-664"></a>        <span class="n">reduced</span><span class="o">.</span><span class="n">to_file</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">target</span><span class="p">))</span>
+<a id="__codelineno-0-665" name="__codelineno-0-665"></a>        <span class="k">return</span> <span class="p">[</span><span class="n">target</span><span class="p">]</span>
+<a id="__codelineno-0-666" name="__codelineno-0-666"></a>
+<a id="__codelineno-0-667" name="__codelineno-0-667"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">_reduce_stack</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">paths</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Path</span><span class="p">],</span> <span class="n">config</span><span class="p">:</span> <span class="n">AggregationConfig</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Path</span><span class="p">]:</span>
+<a id="__codelineno-0-668" name="__codelineno-0-668"></a><span class="w">        </span><span class="sd">&quot;&quot;&quot;Window a stack of single-timestep granules via `groupby`.</span>
+<a id="__codelineno-0-669" name="__codelineno-0-669"></a>
+<a id="__codelineno-0-670" name="__codelineno-0-670"></a><span class="sd">        The common Earthdata aggregation case: many granules, each one</span>
+<a id="__codelineno-0-671" name="__codelineno-0-671"></a><span class="sd">        timestep, windowed by `config.freq` into one reduced raster per</span>
+<a id="__codelineno-0-672" name="__codelineno-0-672"></a><span class="sd">        window. Handles a NetCDF stack and a COG stack alike (the choice</span>
+<a id="__codelineno-0-673" name="__codelineno-0-673"></a><span class="sd">        is the granule layout, not the format).</span>
+<a id="__codelineno-0-674" name="__codelineno-0-674"></a>
+<a id="__codelineno-0-675" name="__codelineno-0-675"></a><span class="sd">        Args:</span>
+<a id="__codelineno-0-676" name="__codelineno-0-676"></a><span class="sd">            paths: The fetched granule paths (a temporal stack).</span>
+<a id="__codelineno-0-677" name="__codelineno-0-677"></a><span class="sd">            config: The aggregation request (provides `freq`).</span>
+<a id="__codelineno-0-678" name="__codelineno-0-678"></a>
+<a id="__codelineno-0-679" name="__codelineno-0-679"></a><span class="sd">        Returns:</span>
+<a id="__codelineno-0-680" name="__codelineno-0-680"></a><span class="sd">            list[Path]: The per-window reduced raster paths.</span>
+<a id="__codelineno-0-681" name="__codelineno-0-681"></a>
+<a id="__codelineno-0-682" name="__codelineno-0-682"></a><span class="sd">        Raises:</span>
+<a id="__codelineno-0-683" name="__codelineno-0-683"></a><span class="sd">            NotImplementedError: When the installed pyramids has no</span>
+<a id="__codelineno-0-684" name="__codelineno-0-684"></a><span class="sd">                `DatasetCollection.groupby`.</span>
+<a id="__codelineno-0-685" name="__codelineno-0-685"></a><span class="sd">        &quot;&quot;&quot;</span>
+<a id="__codelineno-0-686" name="__codelineno-0-686"></a>        <span class="kn">from</span><span class="w"> </span><span class="nn">pyramids.dataset</span><span class="w"> </span><span class="kn">import</span> <span class="n">DatasetCollection</span>
+<a id="__codelineno-0-687" name="__codelineno-0-687"></a>
+<a id="__codelineno-0-688" name="__codelineno-0-688"></a>        <span class="k">if</span> <span class="ow">not</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">DatasetCollection</span><span class="p">,</span> <span class="s2">&quot;groupby&quot;</span><span class="p">):</span>
+<a id="__codelineno-0-689" name="__codelineno-0-689"></a>            <span class="k">raise</span> <span class="ne">NotImplementedError</span><span class="p">(</span>
+<a id="__codelineno-0-690" name="__codelineno-0-690"></a>                <span class="s2">&quot;Earthdata.download(aggregate=...) for a granule stack needs &quot;</span>
+<a id="__codelineno-0-691" name="__codelineno-0-691"></a>                <span class="s2">&quot;pyramids&#39; DatasetCollection.groupby, which the installed &quot;</span>
+<a id="__codelineno-0-692" name="__codelineno-0-692"></a>                <span class="s2">&quot;pyramids build does not provide.&quot;</span>
+<a id="__codelineno-0-693" name="__codelineno-0-693"></a>            <span class="p">)</span>
+<a id="__codelineno-0-694" name="__codelineno-0-694"></a>        <span class="n">collection</span> <span class="o">=</span> <span class="n">DatasetCollection</span><span class="o">.</span><span class="n">from_files</span><span class="p">([</span><span class="nb">str</span><span class="p">(</span><span class="n">p</span><span class="p">)</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">paths</span><span class="p">])</span>
+<a id="__codelineno-0-695" name="__codelineno-0-695"></a>        <span class="n">grouped</span> <span class="o">=</span> <span class="n">collection</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="n">config</span><span class="o">.</span><span class="n">freq</span><span class="p">)</span>
+<a id="__codelineno-0-696" name="__codelineno-0-696"></a>        <span class="k">return</span> <span class="p">[</span><span class="n">Path</span><span class="p">(</span><span class="n">p</span><span class="p">)</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">grouped</span><span class="o">.</span><span class="n">to_file</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">root_dir</span><span class="p">))]</span>
 </code></pre></div></td></tr></table></div>
               </details>
 

@@ -25624,7 +25624,7 @@ one); defaults to the bundled catalog.</p>
 <a id="__codelineno-0-82" name="__codelineno-0-82"></a>
 <a id="__codelineno-0-83" name="__codelineno-0-83"></a>    <span class="n">OUTPUT_KIND</span> <span class="o">=</span> <span class="s2">&quot;raster&quot;</span>
 <a id="__codelineno-0-84" name="__codelineno-0-84"></a>
-<a id="__codelineno-0-85" name="__codelineno-0-85"></a>    <span class="n">AGGREGATE_REFUSAL_REASON</span> <span class="o">=</span> <span class="s2">&quot;a DEM tile is time-invariant. Mosaic / crop the downloaded tiles with pyramids downstream (`pyramids.Dataset.read_file` + `.crop`, `pyramids.dataset.merge.merge_rasters` for a multi-tile mosaic)&quot;</span>
+<a id="__codelineno-0-85" name="__codelineno-0-85"></a>    <span class="n">AGGREGATE_REFUSAL_REASON</span> <span class="o">=</span> <span class="s2">&quot;a DEM tile is time-invariant. Mosaic / crop the downloaded tiles with pyramids downstream (`pyramids.Dataset.read_file` + `.spatial.crop`, `pyramids.dataset.merge.merge_rasters` for a multi-tile mosaic)&quot;</span>
 <a id="__codelineno-0-86" name="__codelineno-0-86"></a>
 <a id="__codelineno-0-87" name="__codelineno-0-87"></a>    <span class="c1">#: Elevation is time-invariant, so a missing `start` / `end` is legal here.</span>
 <a id="__codelineno-0-88" name="__codelineno-0-88"></a>    <span class="n">REQUIRES_TIME_WINDOW</span> <span class="o">=</span> <span class="kc">False</span>
@@ -27420,7 +27420,7 @@ one); defaults to the bundled catalog.</p>
 <a id="__codelineno-0-82" name="__codelineno-0-82"></a>
 <a id="__codelineno-0-83" name="__codelineno-0-83"></a>    <span class="n">OUTPUT_KIND</span> <span class="o">=</span> <span class="s2">&quot;raster&quot;</span>
 <a id="__codelineno-0-84" name="__codelineno-0-84"></a>
-<a id="__codelineno-0-85" name="__codelineno-0-85"></a>    <span class="n">AGGREGATE_REFUSAL_REASON</span> <span class="o">=</span> <span class="s2">&quot;a DEM tile is time-invariant. Mosaic / crop the downloaded tiles with pyramids downstream (`pyramids.Dataset.read_file` + `.crop`, `pyramids.dataset.merge.merge_rasters` for a multi-tile mosaic)&quot;</span>
+<a id="__codelineno-0-85" name="__codelineno-0-85"></a>    <span class="n">AGGREGATE_REFUSAL_REASON</span> <span class="o">=</span> <span class="s2">&quot;a DEM tile is time-invariant. Mosaic / crop the downloaded tiles with pyramids downstream (`pyramids.Dataset.read_file` + `.spatial.crop`, `pyramids.dataset.merge.merge_rasters` for a multi-tile mosaic)&quot;</span>
 <a id="__codelineno-0-86" name="__codelineno-0-86"></a>
 <a id="__codelineno-0-87" name="__codelineno-0-87"></a>    <span class="c1">#: Elevation is time-invariant, so a missing `start` / `end` is legal here.</span>
 <a id="__codelineno-0-88" name="__codelineno-0-88"></a>    <span class="n">REQUIRES_TIME_WINDOW</span> <span class="o">=</span> <span class="kc">False</span>

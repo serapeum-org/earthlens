@@ -27015,7 +27015,7 @@ The facade reads the instance value to gate <code>aggregate=</code>.</p>
 <a id="__codelineno-0-525" name="__codelineno-0-525"></a><span class="sd">        `spei48.nc`), each carrying a monthly `time` axis from 1901-01.</span>
 <a id="__codelineno-0-526" name="__codelineno-0-526"></a><span class="sd">        Every period requested by `_search` lives in the **same file**, so</span>
 <a id="__codelineno-0-527" name="__codelineno-0-527"></a><span class="sd">        the NetCDF is downloaded once and a per-month TIFF is sliced out</span>
-<a id="__codelineno-0-528" name="__codelineno-0-528"></a><span class="sd">        via `pyramids.netcdf.NetCDF.subset`.</span>
+<a id="__codelineno-0-528" name="__codelineno-0-528"></a><span class="sd">        via `pyramids.netcdf.NetCDF.selection.subset`.</span>
 <a id="__codelineno-0-529" name="__codelineno-0-529"></a>
 <a id="__codelineno-0-530" name="__codelineno-0-530"></a><span class="sd">        Args:</span>
 <a id="__codelineno-0-531" name="__codelineno-0-531"></a><span class="sd">            products: One product per snapped month.</span>
@@ -27079,7 +27079,7 @@ The facade reads the instance value to gate <code>aggregate=</code>.</p>
 <a id="__codelineno-0-589" name="__codelineno-0-589"></a>                        <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">last_year</span><span class="si">}</span><span class="s2">-</span><span class="si">{</span><span class="n">last_month</span><span class="si">:</span><span class="s2">02d</span><span class="si">}</span><span class="s2">). Bump the catalog &quot;</span>
 <a id="__codelineno-0-590" name="__codelineno-0-590"></a>                        <span class="s2">&quot;row&#39;s `endpoint` to a newer SPEIbase release.&quot;</span>
 <a id="__codelineno-0-591" name="__codelineno-0-591"></a>                    <span class="p">)</span>
-<a id="__codelineno-0-592" name="__codelineno-0-592"></a>                <span class="n">subset</span> <span class="o">=</span> <span class="n">nc</span><span class="o">.</span><span class="n">subset</span><span class="p">(</span>
+<a id="__codelineno-0-592" name="__codelineno-0-592"></a>                <span class="n">subset</span> <span class="o">=</span> <span class="n">nc</span><span class="o">.</span><span class="n">selection</span><span class="o">.</span><span class="n">subset</span><span class="p">(</span>
 <a id="__codelineno-0-593" name="__codelineno-0-593"></a>                    <span class="s2">&quot;spei&quot;</span><span class="p">,</span>
 <a id="__codelineno-0-594" name="__codelineno-0-594"></a>                    <span class="n">time</span><span class="o">=</span><span class="n">idx</span><span class="p">,</span>
 <a id="__codelineno-0-595" name="__codelineno-0-595"></a>                    <span class="n">bbox</span><span class="o">=</span><span class="n">bbox</span><span class="p">,</span>
@@ -27169,10 +27169,10 @@ The facade reads the instance value to gate <code>aggregate=</code>.</p>
 <a id="__codelineno-0-679" name="__codelineno-0-679"></a>            <span class="c1"># silently ignores `Long`, returning a full -180..180 strip</span>
 <a id="__codelineno-0-680" name="__codelineno-0-680"></a>            <span class="c1"># (re-verified live 2026-07-17: a Long(-10,5) request still</span>
 <a id="__codelineno-0-681" name="__codelineno-0-681"></a>            <span class="c1"># comes back spanning -25..51), and tags the GeoTIFF with no</span>
-<a id="__codelineno-0-682" name="__codelineno-0-682"></a>            <span class="c1"># embedded SRS — so `Dataset.crop`&#39;s cutline path is a no-op.</span>
+<a id="__codelineno-0-682" name="__codelineno-0-682"></a>            <span class="c1"># embedded SRS — so `Dataset.spatial.crop`&#39;s cutline path is a no-op.</span>
 <a id="__codelineno-0-683" name="__codelineno-0-683"></a>            <span class="c1"># Window-crop to the requested bbox by hand so the output</span>
 <a id="__codelineno-0-684" name="__codelineno-0-684"></a>            <span class="c1"># honours the documented extent, mirroring the USDM (`gdf.cx`)</span>
-<a id="__codelineno-0-685" name="__codelineno-0-685"></a>            <span class="c1"># and SPEIbase (`NetCDF.subset`) transports.</span>
+<a id="__codelineno-0-685" name="__codelineno-0-685"></a>            <span class="c1"># and SPEIbase (`NetCDF.selection.subset`) transports.</span>
 <a id="__codelineno-0-686" name="__codelineno-0-686"></a>            <span class="n">clipped</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_clip_wcs_raster</span><span class="p">(</span><span class="n">dataset</span><span class="p">,</span> <span class="n">bbox</span><span class="p">)</span>
 <a id="__codelineno-0-687" name="__codelineno-0-687"></a>            <span class="k">if</span> <span class="n">clipped</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
 <a id="__codelineno-0-688" name="__codelineno-0-688"></a>                <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
@@ -27181,7 +27181,7 @@ The facade reads the instance value to gate <code>aggregate=</code>.</p>
 <a id="__codelineno-0-691" name="__codelineno-0-691"></a>                    <span class="sa">f</span><span class="s2">&quot;writing </span><span class="si">{</span><span class="n">out_path</span><span class="si">}</span><span class="s2"> unclipped (full server-returned &quot;</span>
 <a id="__codelineno-0-692" name="__codelineno-0-692"></a>                    <span class="sa">f</span><span class="s2">&quot;extent).&quot;</span>
 <a id="__codelineno-0-693" name="__codelineno-0-693"></a>                <span class="p">)</span>
-<a id="__codelineno-0-694" name="__codelineno-0-694"></a>            <span class="p">(</span><span class="n">dataset</span> <span class="k">if</span> <span class="n">clipped</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">clipped</span><span class="p">)</span><span class="o">.</span><span class="n">to_file</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">tmp_path</span><span class="p">))</span>
+<a id="__codelineno-0-694" name="__codelineno-0-694"></a>            <span class="p">(</span><span class="n">dataset</span> <span class="k">if</span> <span class="n">clipped</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">clipped</span><span class="p">)</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">to_file</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">tmp_path</span><span class="p">))</span>
 <a id="__codelineno-0-695" name="__codelineno-0-695"></a>        <span class="k">except</span> <span class="ne">BaseException</span><span class="p">:</span>
 <a id="__codelineno-0-696" name="__codelineno-0-696"></a>            <span class="n">tmp_path</span><span class="o">.</span><span class="n">unlink</span><span class="p">(</span><span class="n">missing_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <a id="__codelineno-0-697" name="__codelineno-0-697"></a>            <span class="k">raise</span>
@@ -27271,7 +27271,7 @@ The facade reads the instance value to gate <code>aggregate=</code>.</p>
 <a id="__codelineno-0-781" name="__codelineno-0-781"></a>
 <a id="__codelineno-0-782" name="__codelineno-0-782"></a><span class="sd">        The Copernicus EDO/GDO `GetCoverage` endpoint honours the latitude</span>
 <a id="__codelineno-0-783" name="__codelineno-0-783"></a><span class="sd">        subset but ignores longitude, returning a full -180..180 strip, and</span>
-<a id="__codelineno-0-784" name="__codelineno-0-784"></a><span class="sd">        the GeoTIFF carries no embedded SRS so `pyramids.Dataset.crop`&#39;s</span>
+<a id="__codelineno-0-784" name="__codelineno-0-784"></a><span class="sd">        the GeoTIFF carries no embedded SRS so `pyramids.Dataset.spatial.crop`&#39;s</span>
 <a id="__codelineno-0-785" name="__codelineno-0-785"></a><span class="sd">        cutline path is a no-op. We therefore compute the pixel window from</span>
 <a id="__codelineno-0-786" name="__codelineno-0-786"></a><span class="sd">        the raster&#39;s own bounding box and rebuild the trimmed raster with</span>
 <a id="__codelineno-0-787" name="__codelineno-0-787"></a><span class="sd">        `Dataset.from_array` — a purely local operation that honours</span>
@@ -27295,7 +27295,7 @@ The facade reads the instance value to gate <code>aggregate=</code>.</p>
 <a id="__codelineno-0-805" name="__codelineno-0-805"></a>        <span class="kn">from</span><span class="w"> </span><span class="nn">pyramids.dataset</span><span class="w"> </span><span class="kn">import</span> <span class="n">GeoReference</span>
 <a id="__codelineno-0-806" name="__codelineno-0-806"></a>
 <a id="__codelineno-0-807" name="__codelineno-0-807"></a>        <span class="n">west</span><span class="p">,</span> <span class="n">south</span><span class="p">,</span> <span class="n">east</span><span class="p">,</span> <span class="n">north</span> <span class="o">=</span> <span class="n">bbox</span>
-<a id="__codelineno-0-808" name="__codelineno-0-808"></a>        <span class="n">arr</span> <span class="o">=</span> <span class="n">dataset</span><span class="o">.</span><span class="n">read_array</span><span class="p">()</span>
+<a id="__codelineno-0-808" name="__codelineno-0-808"></a>        <span class="n">arr</span> <span class="o">=</span> <span class="n">dataset</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_array</span><span class="p">()</span>
 <a id="__codelineno-0-809" name="__codelineno-0-809"></a>        <span class="k">if</span> <span class="n">arr</span><span class="o">.</span><span class="n">ndim</span> <span class="o">==</span> <span class="mi">3</span><span class="p">:</span>
 <a id="__codelineno-0-810" name="__codelineno-0-810"></a>            <span class="n">arr</span> <span class="o">=</span> <span class="n">arr</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
 <a id="__codelineno-0-811" name="__codelineno-0-811"></a>        <span class="n">x_min</span><span class="p">,</span> <span class="n">y_min</span><span class="p">,</span> <span class="n">x_max</span><span class="p">,</span> <span class="n">y_max</span> <span class="o">=</span> <span class="n">dataset</span><span class="o">.</span><span class="n">total_bounds</span>
@@ -29730,7 +29730,7 @@ The facade reads the instance value to gate <code>aggregate=</code>.</p>
 <a id="__codelineno-0-525" name="__codelineno-0-525"></a><span class="sd">        `spei48.nc`), each carrying a monthly `time` axis from 1901-01.</span>
 <a id="__codelineno-0-526" name="__codelineno-0-526"></a><span class="sd">        Every period requested by `_search` lives in the **same file**, so</span>
 <a id="__codelineno-0-527" name="__codelineno-0-527"></a><span class="sd">        the NetCDF is downloaded once and a per-month TIFF is sliced out</span>
-<a id="__codelineno-0-528" name="__codelineno-0-528"></a><span class="sd">        via `pyramids.netcdf.NetCDF.subset`.</span>
+<a id="__codelineno-0-528" name="__codelineno-0-528"></a><span class="sd">        via `pyramids.netcdf.NetCDF.selection.subset`.</span>
 <a id="__codelineno-0-529" name="__codelineno-0-529"></a>
 <a id="__codelineno-0-530" name="__codelineno-0-530"></a><span class="sd">        Args:</span>
 <a id="__codelineno-0-531" name="__codelineno-0-531"></a><span class="sd">            products: One product per snapped month.</span>
@@ -29794,7 +29794,7 @@ The facade reads the instance value to gate <code>aggregate=</code>.</p>
 <a id="__codelineno-0-589" name="__codelineno-0-589"></a>                        <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">last_year</span><span class="si">}</span><span class="s2">-</span><span class="si">{</span><span class="n">last_month</span><span class="si">:</span><span class="s2">02d</span><span class="si">}</span><span class="s2">). Bump the catalog &quot;</span>
 <a id="__codelineno-0-590" name="__codelineno-0-590"></a>                        <span class="s2">&quot;row&#39;s `endpoint` to a newer SPEIbase release.&quot;</span>
 <a id="__codelineno-0-591" name="__codelineno-0-591"></a>                    <span class="p">)</span>
-<a id="__codelineno-0-592" name="__codelineno-0-592"></a>                <span class="n">subset</span> <span class="o">=</span> <span class="n">nc</span><span class="o">.</span><span class="n">subset</span><span class="p">(</span>
+<a id="__codelineno-0-592" name="__codelineno-0-592"></a>                <span class="n">subset</span> <span class="o">=</span> <span class="n">nc</span><span class="o">.</span><span class="n">selection</span><span class="o">.</span><span class="n">subset</span><span class="p">(</span>
 <a id="__codelineno-0-593" name="__codelineno-0-593"></a>                    <span class="s2">&quot;spei&quot;</span><span class="p">,</span>
 <a id="__codelineno-0-594" name="__codelineno-0-594"></a>                    <span class="n">time</span><span class="o">=</span><span class="n">idx</span><span class="p">,</span>
 <a id="__codelineno-0-595" name="__codelineno-0-595"></a>                    <span class="n">bbox</span><span class="o">=</span><span class="n">bbox</span><span class="p">,</span>
@@ -29884,10 +29884,10 @@ The facade reads the instance value to gate <code>aggregate=</code>.</p>
 <a id="__codelineno-0-679" name="__codelineno-0-679"></a>            <span class="c1"># silently ignores `Long`, returning a full -180..180 strip</span>
 <a id="__codelineno-0-680" name="__codelineno-0-680"></a>            <span class="c1"># (re-verified live 2026-07-17: a Long(-10,5) request still</span>
 <a id="__codelineno-0-681" name="__codelineno-0-681"></a>            <span class="c1"># comes back spanning -25..51), and tags the GeoTIFF with no</span>
-<a id="__codelineno-0-682" name="__codelineno-0-682"></a>            <span class="c1"># embedded SRS — so `Dataset.crop`&#39;s cutline path is a no-op.</span>
+<a id="__codelineno-0-682" name="__codelineno-0-682"></a>            <span class="c1"># embedded SRS — so `Dataset.spatial.crop`&#39;s cutline path is a no-op.</span>
 <a id="__codelineno-0-683" name="__codelineno-0-683"></a>            <span class="c1"># Window-crop to the requested bbox by hand so the output</span>
 <a id="__codelineno-0-684" name="__codelineno-0-684"></a>            <span class="c1"># honours the documented extent, mirroring the USDM (`gdf.cx`)</span>
-<a id="__codelineno-0-685" name="__codelineno-0-685"></a>            <span class="c1"># and SPEIbase (`NetCDF.subset`) transports.</span>
+<a id="__codelineno-0-685" name="__codelineno-0-685"></a>            <span class="c1"># and SPEIbase (`NetCDF.selection.subset`) transports.</span>
 <a id="__codelineno-0-686" name="__codelineno-0-686"></a>            <span class="n">clipped</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_clip_wcs_raster</span><span class="p">(</span><span class="n">dataset</span><span class="p">,</span> <span class="n">bbox</span><span class="p">)</span>
 <a id="__codelineno-0-687" name="__codelineno-0-687"></a>            <span class="k">if</span> <span class="n">clipped</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
 <a id="__codelineno-0-688" name="__codelineno-0-688"></a>                <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
@@ -29896,7 +29896,7 @@ The facade reads the instance value to gate <code>aggregate=</code>.</p>
 <a id="__codelineno-0-691" name="__codelineno-0-691"></a>                    <span class="sa">f</span><span class="s2">&quot;writing </span><span class="si">{</span><span class="n">out_path</span><span class="si">}</span><span class="s2"> unclipped (full server-returned &quot;</span>
 <a id="__codelineno-0-692" name="__codelineno-0-692"></a>                    <span class="sa">f</span><span class="s2">&quot;extent).&quot;</span>
 <a id="__codelineno-0-693" name="__codelineno-0-693"></a>                <span class="p">)</span>
-<a id="__codelineno-0-694" name="__codelineno-0-694"></a>            <span class="p">(</span><span class="n">dataset</span> <span class="k">if</span> <span class="n">clipped</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">clipped</span><span class="p">)</span><span class="o">.</span><span class="n">to_file</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">tmp_path</span><span class="p">))</span>
+<a id="__codelineno-0-694" name="__codelineno-0-694"></a>            <span class="p">(</span><span class="n">dataset</span> <span class="k">if</span> <span class="n">clipped</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">clipped</span><span class="p">)</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">to_file</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">tmp_path</span><span class="p">))</span>
 <a id="__codelineno-0-695" name="__codelineno-0-695"></a>        <span class="k">except</span> <span class="ne">BaseException</span><span class="p">:</span>
 <a id="__codelineno-0-696" name="__codelineno-0-696"></a>            <span class="n">tmp_path</span><span class="o">.</span><span class="n">unlink</span><span class="p">(</span><span class="n">missing_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <a id="__codelineno-0-697" name="__codelineno-0-697"></a>            <span class="k">raise</span>
@@ -29986,7 +29986,7 @@ The facade reads the instance value to gate <code>aggregate=</code>.</p>
 <a id="__codelineno-0-781" name="__codelineno-0-781"></a>
 <a id="__codelineno-0-782" name="__codelineno-0-782"></a><span class="sd">        The Copernicus EDO/GDO `GetCoverage` endpoint honours the latitude</span>
 <a id="__codelineno-0-783" name="__codelineno-0-783"></a><span class="sd">        subset but ignores longitude, returning a full -180..180 strip, and</span>
-<a id="__codelineno-0-784" name="__codelineno-0-784"></a><span class="sd">        the GeoTIFF carries no embedded SRS so `pyramids.Dataset.crop`&#39;s</span>
+<a id="__codelineno-0-784" name="__codelineno-0-784"></a><span class="sd">        the GeoTIFF carries no embedded SRS so `pyramids.Dataset.spatial.crop`&#39;s</span>
 <a id="__codelineno-0-785" name="__codelineno-0-785"></a><span class="sd">        cutline path is a no-op. We therefore compute the pixel window from</span>
 <a id="__codelineno-0-786" name="__codelineno-0-786"></a><span class="sd">        the raster&#39;s own bounding box and rebuild the trimmed raster with</span>
 <a id="__codelineno-0-787" name="__codelineno-0-787"></a><span class="sd">        `Dataset.from_array` — a purely local operation that honours</span>
@@ -30010,7 +30010,7 @@ The facade reads the instance value to gate <code>aggregate=</code>.</p>
 <a id="__codelineno-0-805" name="__codelineno-0-805"></a>        <span class="kn">from</span><span class="w"> </span><span class="nn">pyramids.dataset</span><span class="w"> </span><span class="kn">import</span> <span class="n">GeoReference</span>
 <a id="__codelineno-0-806" name="__codelineno-0-806"></a>
 <a id="__codelineno-0-807" name="__codelineno-0-807"></a>        <span class="n">west</span><span class="p">,</span> <span class="n">south</span><span class="p">,</span> <span class="n">east</span><span class="p">,</span> <span class="n">north</span> <span class="o">=</span> <span class="n">bbox</span>
-<a id="__codelineno-0-808" name="__codelineno-0-808"></a>        <span class="n">arr</span> <span class="o">=</span> <span class="n">dataset</span><span class="o">.</span><span class="n">read_array</span><span class="p">()</span>
+<a id="__codelineno-0-808" name="__codelineno-0-808"></a>        <span class="n">arr</span> <span class="o">=</span> <span class="n">dataset</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_array</span><span class="p">()</span>
 <a id="__codelineno-0-809" name="__codelineno-0-809"></a>        <span class="k">if</span> <span class="n">arr</span><span class="o">.</span><span class="n">ndim</span> <span class="o">==</span> <span class="mi">3</span><span class="p">:</span>
 <a id="__codelineno-0-810" name="__codelineno-0-810"></a>            <span class="n">arr</span> <span class="o">=</span> <span class="n">arr</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
 <a id="__codelineno-0-811" name="__codelineno-0-811"></a>        <span class="n">x_min</span><span class="p">,</span> <span class="n">y_min</span><span class="p">,</span> <span class="n">x_max</span><span class="p">,</span> <span class="n">y_max</span> <span class="o">=</span> <span class="n">dataset</span><span class="o">.</span><span class="n">total_bounds</span>

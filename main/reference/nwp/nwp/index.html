@@ -26366,7 +26366,7 @@ output, so the facade always forwards <code>aggregate=</code>.</p>
 <a id="__codelineno-0-566" name="__codelineno-0-566"></a>        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">space</span><span class="o">.</span><span class="n">west</span> <span class="o">&gt;=</span> <span class="mi">0</span><span class="p">:</span>
 <a id="__codelineno-0-567" name="__codelineno-0-567"></a>            <span class="k">return</span> <span class="n">dataset</span>
 <a id="__codelineno-0-568" name="__codelineno-0-568"></a>        <span class="k">try</span><span class="p">:</span>
-<a id="__codelineno-0-569" name="__codelineno-0-569"></a>            <span class="k">return</span> <span class="n">dataset</span><span class="o">.</span><span class="n">wrap_longitude</span><span class="p">()</span>
+<a id="__codelineno-0-569" name="__codelineno-0-569"></a>            <span class="k">return</span> <span class="n">dataset</span><span class="o">.</span><span class="n">spatial</span><span class="o">.</span><span class="n">wrap_longitude</span><span class="p">()</span>
 <a id="__codelineno-0-570" name="__codelineno-0-570"></a>        <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
 <a id="__codelineno-0-571" name="__codelineno-0-571"></a>            <span class="c1"># Not a 0–360 global raster (e.g. a regional model already in</span>
 <a id="__codelineno-0-572" name="__codelineno-0-572"></a>            <span class="c1"># −180..180); the bbox is already in the dataset&#39;s CRS.</span>
@@ -29296,7 +29296,7 @@ output, so the facade always forwards <code>aggregate=</code>.</p>
 <a id="__codelineno-0-566" name="__codelineno-0-566"></a>        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">space</span><span class="o">.</span><span class="n">west</span> <span class="o">&gt;=</span> <span class="mi">0</span><span class="p">:</span>
 <a id="__codelineno-0-567" name="__codelineno-0-567"></a>            <span class="k">return</span> <span class="n">dataset</span>
 <a id="__codelineno-0-568" name="__codelineno-0-568"></a>        <span class="k">try</span><span class="p">:</span>
-<a id="__codelineno-0-569" name="__codelineno-0-569"></a>            <span class="k">return</span> <span class="n">dataset</span><span class="o">.</span><span class="n">wrap_longitude</span><span class="p">()</span>
+<a id="__codelineno-0-569" name="__codelineno-0-569"></a>            <span class="k">return</span> <span class="n">dataset</span><span class="o">.</span><span class="n">spatial</span><span class="o">.</span><span class="n">wrap_longitude</span><span class="p">()</span>
 <a id="__codelineno-0-570" name="__codelineno-0-570"></a>        <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
 <a id="__codelineno-0-571" name="__codelineno-0-571"></a>            <span class="c1"># Not a 0–360 global raster (e.g. a regional model already in</span>
 <a id="__codelineno-0-572" name="__codelineno-0-572"></a>            <span class="c1"># −180..180); the bbox is already in the dataset&#39;s CRS.</span>
