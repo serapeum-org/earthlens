@@ -1149,7 +1149,9 @@ class TestShakemapConversionFailure:
         archive.write_bytes(_make_archive(layers=("mmi_mean",)))
         extracted = _helpers.extract_layers(archive, ["mmi_mean"], tmp_path / "in")
         monkeypatch.setattr(
-            "pyramids.dataset.engines.io._IO.to_file", _to_file_writes_nothing, raising=True
+            "pyramids.dataset.engines.io._IO.to_file",
+            _to_file_writes_nothing,
+            raising=True,
         )
 
         with pytest.raises(RuntimeError, match="produced no output"):
