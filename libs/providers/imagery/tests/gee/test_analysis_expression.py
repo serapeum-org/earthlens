@@ -38,7 +38,7 @@ def _signed_two_band() -> Dataset:
 
 def _first(ds: Dataset) -> float:
     """Read the top-left cell of a raster's first band."""
-    return float(np.asarray(ds.read_array(), dtype="float64")[0, 0])
+    return float(np.asarray(ds.io.read_array(), dtype="float64")[0, 0])
 
 
 #: One working call per allowed function, so the allow-list cannot grow an
@@ -117,7 +117,7 @@ class TestWhatCompiles:
         result = BandExpression(formula="b0 > 0.5", dtype="uint8", no_data=255).apply(
             _two_band()
         )
-        assert np.asarray(result.read_array()).dtype == np.uint8
+        assert np.asarray(result.io.read_array()).dtype == np.uint8
 
     def test_an_integer_dtype_needs_an_explicit_sentinel(self):
         """NaN cast to an integer band is 0, which collides with a real value."""

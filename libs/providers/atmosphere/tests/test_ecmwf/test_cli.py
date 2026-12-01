@@ -121,6 +121,11 @@ class _FakeGridVariable:
         self.band_units = [units] if units else []
         self.global_attributes = {"long_name": long_name} if long_name else {}
 
+    @property
+    def bands(self):
+        """0.83 engine accessor: `band_units` resolves here."""
+        return self
+
 
 class _FakeAttribute:
     """One GDAL attribute on an MDArray."""
@@ -921,7 +926,8 @@ class TestDeepProber:
 
             def get_variable(self, name):
                 return SimpleNamespace(
-                    band_units=["K"], global_attributes={"long_name": "temperature"}
+                    bands=SimpleNamespace(band_units=["K"]),
+                    global_attributes={"long_name": "temperature"},
                 )
 
             def close(self):

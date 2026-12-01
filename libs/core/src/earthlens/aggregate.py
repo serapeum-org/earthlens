@@ -1121,7 +1121,7 @@ def iter_aggregate_netcdf(
             target: Path | None = None
             if out_dir is not None:
                 target = out_dir / (f"{stem}_{config.freq}_{window_label:%Y%m%d}.tif")
-                Dataset.from_array(arr=reduced, geo_ref=geo_ref).to_file(str(target))
+                Dataset.from_array(arr=reduced, geo_ref=geo_ref).io.to_file(str(target))
 
             keep = config.keep_arrays or target is None
             yield AggregatedWindow(

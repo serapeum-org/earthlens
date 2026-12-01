@@ -58,6 +58,11 @@ class _FakeDataset:
     def __init__(self):
         self.calls = []
 
+    @property
+    def analysis(self):
+        """0.83 routes `zonal_stats` through the `analysis` engine accessor."""
+        return self
+
     def zonal_stats(self, features, stats, band):
         self.calls.append({"stats": stats, "band": band})
         return "client-result"

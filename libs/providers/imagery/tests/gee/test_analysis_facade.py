@@ -59,7 +59,7 @@ def _result(*objects: Dataset, paths: tuple[str, ...] = ()) -> DownloadResult:
 
 def _first(ds: Dataset) -> float:
     """Read the top-left cell of a raster's first band."""
-    return float(np.asarray(ds.read_array(), dtype="float64")[0, 0])
+    return float(np.asarray(ds.io.read_array(), dtype="float64")[0, 0])
 
 
 #: How `GEE.analyze` asked for its download, recorded by the stand-in below.

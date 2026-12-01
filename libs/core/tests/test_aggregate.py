@@ -1255,6 +1255,11 @@ def _patch_geotiff_write(monkeypatch):
         def to_file(self, path):
             writes.append((self.arr.shape, self.geo, self.epsg, path))
 
+        @property
+        def io(self):
+            """0.83 routes writes through the `Dataset.io` engine accessor."""
+            return self
+
     monkeypatch.setattr(
         RealDataset,
         "from_array",
@@ -2326,7 +2331,7 @@ def _write_real_nc(path, *, periods=6, rows=2, cols=3, nan_at=None):
             arr=values[index],
             geo_ref=GeoReference(top_left_corner=(0.0, 2.0), cell_size=1.0, epsg=4326),
         )
-        raster.to_file(str(frames / f"t2m_{day:%Y.%m.%d}.tif"))
+        raster.io.to_file(str(frames / f"t2m_{day:%Y.%m.%d}.tif"))
         del raster
     gc.collect()
     collection = DatasetCollection.from_files(
@@ -2622,7 +2627,7 @@ class TestAggregateAgainstARealNetCDF:
         )
         written = [p for _, _, p in result if p is not None]
         assert len(written) == 2
-        first = np.asarray(Dataset.read_file(str(written[0])).read_array())
+        first = np.asarray(Dataset.read_file(str(written[0])).io.read_array())
         np.testing.assert_allclose(np.squeeze(first), data[0:3].mean(axis=0), rtol=1e-5)
 
 
@@ -2651,9 +2656,9 @@ def _write_packed_nc(path, *, periods=6, rows=2, cols=3):
             geo_ref=GeoReference(top_left_corner=(0.0, 2.0), cell_size=1.0, epsg=4326),
             no_data_value=-32768,
         )
-        raster.scale = [_PACK_SCALE]
-        raster.offset = [_PACK_OFFSET]
-        raster.to_file(str(frames / f"t2m_{day:%Y.%m.%d}.tif"))
+        raster.bands.scale = [_PACK_SCALE]
+        raster.bands.offset = [_PACK_OFFSET]
+        raster.io.to_file(str(frames / f"t2m_{day:%Y.%m.%d}.tif"))
         del raster
     gc.collect()
     collection = DatasetCollection.from_files(

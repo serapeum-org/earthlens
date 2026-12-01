@@ -472,7 +472,7 @@ class GHSL(AbstractDataSource):
             epochs = [epoch for epoch, _, _ in items]
             resolution = items[0][1]
             datasets = [Dataset.read_file(str(path)) for _, _, path in items]
-            bands = [self._first_band(ds.read_array()) for ds in datasets]
+            bands = [self._first_band(ds.io.read_array()) for ds in datasets]
             shapes = {epoch: band.shape for epoch, band in zip(epochs, bands)}
             if len(set(shapes.values())) > 1:
                 raise ValueError(
@@ -502,7 +502,7 @@ class GHSL(AbstractDataSource):
                     f"{code}_{op}_{label.strftime('%Y')}_{resolution}"
                     f"_epsg{self._output_epsg}.tif"
                 )
-                result.to_file(str(target))
+                result.io.to_file(str(target))
                 close_quietly(result)
                 out.append(target)
             for ds in datasets:
@@ -729,7 +729,7 @@ class GHSL(AbstractDataSource):
 
         The pyramids-consuming core: `merge_rasters` mosaics the tiles **and**
         reprojects them to the output CRS in one call (skipped when the source
-        already matches the output CRS), then `Dataset.crop` clips to the AOI
+        already matches the output CRS), then `Dataset.spatial.crop` clips to the AOI
         bbox. `no_data_value` is passed explicitly as the first tile's own
         marker (JRC uses `-200`, or `65535` on the uint16 products), so it
         carries over onto the mosaic. A tile that declares nothing passes
@@ -811,7 +811,7 @@ class GHSL(AbstractDataSource):
             # optional viz extra to write one. The legend always survives via
             # the {target}.legend.json sidecar written below.
             try:
-                cropped.color_table = self._catalog.get(
+                cropped.bands.color_table = self._catalog.get(
                     rp.metadata["product"]
                 ).color_table()
             except Exception as exc:  # noqa: BLE001 - optional colour-table dep
@@ -827,7 +827,7 @@ class GHSL(AbstractDataSource):
         # extension, and a bare `.part` matches none.
         staged = target.with_name(f"{target.stem}.part{target.suffix}")
         try:
-            cropped.to_file(str(staged))
+            cropped.io.to_file(str(staged))
             # pyramids keeps the written dataset's GDAL handle open, which
             # holds a Windows lock and blocks the rename; release it first.
             close_quietly(cropped)

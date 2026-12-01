@@ -127,7 +127,7 @@ def _write_geotiff(
         arr,
         no_data_value=no_data_value,
         geo_ref=GeoReference(top_left_corner=(0.0, 0.0), cell_size=0.1, epsg=4326),
-    ).to_file(str(path))
+    ).io.to_file(str(path))
 
 
 class TestReadPartToGeotiffReal:
@@ -165,7 +165,7 @@ class TestReadPartToGeotiffReal:
         out = tmp_path / "empty.tif"
         _helpers.read_part_to_geotiff(str(src), [0.2, -0.6, 0.6, -0.2], out)
         result = Dataset.read_file(str(out))
-        assert bool((result.read_array() == -9999.0).all()), "written all-no-data"
+        assert bool((result.io.read_array() == -9999.0).all()), "written all-no-data"
 
 
 def test_download_cache_crop_downloads_then_windows(

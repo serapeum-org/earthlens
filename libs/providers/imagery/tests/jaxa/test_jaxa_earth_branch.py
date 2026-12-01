@@ -133,7 +133,7 @@ def test_jaxa_earth_writes_a_cog(tmp_path, fake_jaxa_earth, extents) -> None:
     geo = cog.geotransform
     assert geo[0] == pytest.approx(138.0)
     assert geo[3] == pytest.approx(36.0)
-    arr = cog.read_array()
+    arr = cog.io.read_array()
     assert arr.shape == (2, 3)
     np.testing.assert_array_equal(
         arr.astype(np.float32),

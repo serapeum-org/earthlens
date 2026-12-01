@@ -179,7 +179,7 @@ def _open_raster(path):
     from pyramids.dataset import Dataset
 
     raster = Dataset.read_file(str(path))
-    values = np.asarray(raster.read_array(), dtype="float64")
+    values = np.asarray(raster.io.read_array(), dtype="float64")
     if values.ndim == 2:
         # A single-band read comes back as (rows, cols); normalise so callers
         # can index bands/rows/cols uniformly.
@@ -649,7 +649,7 @@ def test_live_nodata_reaches_the_pixels_and_the_declaration(tmp_path):
     raster = Dataset.read_file(str(written))
     try:
         declared = raster.no_data_value
-        values = np.asarray(raster.read_array(), dtype="float64")
+        values = np.asarray(raster.io.read_array(), dtype="float64")
     finally:
         raster.close()
     assert declared[0] == -9999, f"the raster declares {declared}, not -9999"

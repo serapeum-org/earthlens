@@ -106,7 +106,7 @@ class TestReducerStackParity:
         stack = _write_stack(tmp_path, arrays)
         reduced = temporal_reducer_for(spec).reduce_stack(stack, _TIMES)
         expected = expected_fn(np.stack(arrays, axis=0))
-        np.testing.assert_allclose(np.asarray(reduced.read_array()), expected)
+        np.testing.assert_allclose(np.asarray(reduced.io.read_array()), expected)
 
     def test_p90_matches_numpy_percentile(self, tmp_path):
         """A `p90` composite equals `np.nanpercentile(stack, 90)` per pixel."""
@@ -115,7 +115,7 @@ class TestReducerStackParity:
         reduced = temporal_reducer_for("p90").reduce_stack(stack, _TIMES)
         expected = np.nanpercentile(np.stack(arrays, axis=0), 90, axis=0)
         np.testing.assert_allclose(
-            np.asarray(reduced.read_array()), expected, equal_nan=True
+            np.asarray(reduced.io.read_array()), expected, equal_nan=True
         )
 
     def test_percentile_spec_and_shorthand_agree(self, tmp_path):
@@ -128,20 +128,24 @@ class TestReducerStackParity:
             _write_stack(tmp_path / "short_dir", arrays), _TIMES
         )
         np.testing.assert_allclose(
-            np.asarray(spec.read_array()), np.asarray(short.read_array())
+            np.asarray(spec.io.read_array()), np.asarray(short.io.read_array())
         )
 
     def test_trend_recovers_the_injected_slope(self, tmp_path):
         """`trend` recovers the per-pixel slope in value-units per day."""
         stack = _write_stack(tmp_path, _linear_arrays())
         reduced = temporal_reducer_for("trend").reduce_stack(stack, _TIMES)
-        np.testing.assert_allclose(np.asarray(reduced.read_array()), _SLOPE, atol=1e-6)
+        np.testing.assert_allclose(
+            np.asarray(reduced.io.read_array()), _SLOPE, atol=1e-6
+        )
 
     def test_sens_slope_recovers_the_injected_slope(self, tmp_path):
         """`sens_slope` recovers the same per-pixel slope, robustly."""
         stack = _write_stack(tmp_path, _linear_arrays())
         reduced = temporal_reducer_for("sens_slope").reduce_stack(stack, _TIMES)
-        np.testing.assert_allclose(np.asarray(reduced.read_array()), _SLOPE, atol=1e-6)
+        np.testing.assert_allclose(
+            np.asarray(reduced.io.read_array()), _SLOPE, atol=1e-6
+        )
 
 
 class TestCompositeEngineEndToEnd:

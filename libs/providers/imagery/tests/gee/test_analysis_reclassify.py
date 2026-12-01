@@ -38,7 +38,7 @@ def _raster(values: np.ndarray, units: str | None = None) -> Dataset:
 
 def _values(ds: Dataset) -> np.ndarray:
     """Read a raster's first band as float64."""
-    return np.asarray(ds.read_array(), dtype="float64")
+    return np.asarray(ds.io.read_array(), dtype="float64")
 
 
 class TestReclassify:
@@ -84,7 +84,7 @@ class TestReclassify:
         result = Reclassify(bins=SLOPE_CLASSES, dtype="uint8", no_data=255).apply(
             _raster(SLOPES)
         )
-        assert np.asarray(result.read_array()).dtype == np.uint8
+        assert np.asarray(result.io.read_array()).dtype == np.uint8
 
     def test_an_integer_dtype_needs_an_explicit_sentinel(self):
         """An unmatched cell cannot be NaN in an integer band, so it must be named."""
@@ -185,9 +185,9 @@ class TestTheUnitTableIsOwnedHere:
             theirs = _raster(values.copy(), units=source)
             with warnings.catch_warnings():
                 warnings.simplefilter("ignore", DeprecationWarning)
-                expected = theirs.convert_units(target)
+                expected = theirs.bands.convert_units(target)
             assert _values(mine) == pytest.approx(
-                np.asarray(expected.read_array(), dtype="float64")
+                np.asarray(expected.io.read_array(), dtype="float64")
             ), (source, target)
 
     def test_converting_to_the_same_unit_is_a_no_op(self):
@@ -213,10 +213,10 @@ class TestTheUnitTableIsOwnedHere:
         source.band_units = ["K", "hPa"]
         result = ConvertUnits(target="celsius", band=0).apply(source)
         assert result.band_units == ["celsius", "hPa"]
-        assert float(np.asarray(result.read_array(band=0))[0, 0]) == pytest.approx(
+        assert float(np.asarray(result.io.read_array(band=0))[0, 0]) == pytest.approx(
             26.85
         )
-        assert float(np.asarray(result.read_array(band=1))[0, 0]) == 1013.0
+        assert float(np.asarray(result.io.read_array(band=1))[0, 0]) == 1013.0
 
     def test_a_band_with_no_declared_unit_says_so(self):
         """There is nothing to convert from, which is worth naming."""

@@ -77,12 +77,22 @@ def fake_reader(monkeypatch):
     return _patch
 
 
-class _FakeGridDataset:
-    """Stand-in for a pyramids `Dataset` returned by `NetCDF.subset`."""
+class _FakeGridCog:
+    """Stand in for pyramids 0.83's `Dataset.cog` engine accessor.
+
+    0.83 (#1647) makes the engine accessors the sole public API, so the NWM
+    backend writes through `dataset.cog.to_cog` rather than `dataset.to_cog`.
+    """
 
     def to_cog(self, path: str, **kw) -> None:
         """Write a sentinel COG GeoTIFF."""
         Path(path).write_bytes(b"II*\x00-fake-cog")
+
+
+class _FakeGridDataset:
+    """Stand-in for a pyramids `Dataset` returned by `NetCDF.subset`."""
+
+    cog = _FakeGridCog()
 
 
 class FakeNetCDF:
@@ -98,6 +108,11 @@ class FakeNetCDF:
         """Record the open and return a recording instance."""
         cls.calls.append(("read_file", str(path)))
         return cls(str(path))
+
+    @property
+    def selection(self) -> FakeNetCDF:
+        """0.83 engine accessor: `subset` resolves here (NetCDF.selection.subset)."""
+        return self
 
     def subset(self, variable, *, time=None, bbox=None, crs=4326, **dims):
         """Record a windowed subset and return a fake Dataset."""

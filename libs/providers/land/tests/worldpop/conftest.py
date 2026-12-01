@@ -53,7 +53,7 @@ def tiny_tif_bytes(tmp_path_factory) -> bytes:
     px = (TIF_EAST - TIF_WEST) / cols
     py = (TIF_NORTH - TIF_SOUTH) / rows
     geo = (TIF_WEST, px, 0.0, TIF_NORTH, 0.0, -py)
-    Dataset.from_array(arr=arr, geo_ref=GeoReference(geo=geo, epsg=4326)).to_file(
+    Dataset.from_array(arr=arr, geo_ref=GeoReference(geo=geo, epsg=4326)).io.to_file(
         str(path)
     )
     return path.read_bytes()

@@ -47,7 +47,7 @@ analysis half is not, and runs on any raster:
 ...     geo_ref=GeoReference(top_left_corner=(31.0, 30.0), cell_size=0.01, epsg=4326),
 ...     no_data_value=np.nan,
 ... )
->>> float(np.asarray(Ndvi(nir=0, red=1)(raster).read_array())[0, 0])
+>>> float(np.asarray(Ndvi(nir=0, red=1)(raster).io.read_array())[0, 0])
 0.5
 
 ```

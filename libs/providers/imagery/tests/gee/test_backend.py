@@ -271,6 +271,21 @@ class _FakeHTTPResponse:
         yield self.content
 
 
+class _FakeEngine:
+    """Stand in for a pyramids 0.83 engine accessor (`ds.io` / `.cog` / `.analysis` / ...).
+
+    0.83 (#1647) makes the engine accessors the sole public API, so the backend
+    writes/reads through `ds.cog.to_cog`, `ds.io.read_array`, `ds.io.to_file`;
+    each accessor method delegates to the owning fake dataset's own method.
+    """
+
+    def __init__(self, dataset):
+        self._dataset = dataset
+
+    def __getattr__(self, name):
+        return getattr(self._dataset, name)
+
+
 class _FakePyramidsHandle:
     """Stand-in for a `pyramids.dataset.Dataset` returned by `from_bytes`."""
 
@@ -281,6 +296,9 @@ class _FakePyramidsHandle:
         # markers read as "not written yet" before to_cog runs, not AttributeError.
         self.written: str | None = None
         self.wrote_cog = False
+        _engine = _FakeEngine(self)
+        self.io = self.cog = self.analysis = self.spatial = _engine
+        self.vector = self.terrain = self.bands = self.cell = _engine
         # Real getDownloadURL tiles declare no no-data; the backend reads this
         # to inherit it rather than letting merge_rasters stamp its 0 default.
         self.no_data_value = no_data_value
@@ -298,7 +316,7 @@ class _FakePyramidsHandle:
         _Path(path).write_bytes(self._body)
 
     def to_cog(self, path, **kwargs):
-        """Stand in for the `Dataset.to_cog` facade the pixel path writes through."""
+        """Stand in for the `Dataset.cog.to_cog` accessor the pixel path writes through."""
         self.written = str(path)
         self.wrote_cog = True
         Path(path).write_bytes(self._body)
@@ -1837,7 +1855,7 @@ class TestInMemoryStackReduces:
         stack = _build_fake_stack([10.0, 20.0, 30.0], _JUNE_TIMES)
         assert stack.files is None  # the reader's real shape: in-memory
         reduced = temporal_reducer_for("median").reduce_stack(stack, _JUNE_TIMES)
-        median = np.asarray(reduced.read_array()).ravel()[0]
+        median = np.asarray(reduced.io.read_array()).ravel()[0]
         assert median == 20.0, f"median of 10/20/30 should be 20, got {median}"
 
     def test_a_percentile_also_reduces_an_in_memory_stack(self):
@@ -1845,7 +1863,7 @@ class TestInMemoryStackReduces:
         stack = _build_fake_stack([10.0, 20.0, 30.0], _JUNE_TIMES)
         assert stack.files is None
         reduced = temporal_reducer_for("p90").reduce_stack(stack, _JUNE_TIMES)
-        value = np.asarray(reduced.read_array()).ravel()[0]
+        value = np.asarray(reduced.io.read_array()).ravel()[0]
         assert value == 28.0, f"p90 of 10/20/30 should be 28, got {value}"
 
     def test_the_reduced_dataset_survives_closing_the_stack(self):
@@ -1859,7 +1877,7 @@ class TestInMemoryStackReduces:
         stack = _build_fake_stack([10.0, 20.0, 30.0], _JUNE_TIMES)
         reduced = temporal_reducer_for("median").reduce_stack(stack, _JUNE_TIMES)
         backend_module.close_quietly(stack)
-        median = np.asarray(reduced.read_array()).ravel()[0]
+        median = np.asarray(reduced.io.read_array()).ravel()[0]
         assert median == 20.0, (
             f"reduced dataset must survive the stack being closed, got {median}"
         )
@@ -2420,9 +2438,12 @@ class _FakeEedaiDataset:
     def __init__(self):
         self.written: str | None = None
         self.wrote_cog = False
+        _engine = _FakeEngine(self)
+        self.io = self.cog = self.analysis = self.spatial = _engine
+        self.vector = self.terrain = self.bands = self.cell = _engine
 
     def to_cog(self, path, **kwargs):
-        """Stand in for the `Dataset.to_cog` facade, recording the COG write."""
+        """Stand in for the `Dataset.cog.to_cog` accessor, recording the COG write."""
         self.written = str(path)
         self.wrote_cog = True
         Path(path).write_bytes(b"eedai-cog")
@@ -2845,7 +2866,7 @@ class TestEedaiCollections:
         )
         written = _PyramidsDataset.read_file(str(target))
         expected = float(np.nanmedian(np.array([2.0, 4.0, 9.0, 11.0])))
-        assert np.asarray(written.read_array()).ravel()[0] == pytest.approx(expected)
+        assert np.asarray(written.io.read_array()).ravel()[0] == pytest.approx(expected)
 
     def test_single_image_read_sends_no_composite_kwargs(self, make_gee, fake_reader):
         """A static image is read directly, with no start/end/reducer."""
@@ -3149,7 +3170,7 @@ class TestEedaiCollections:
         assert fake_reader.collection_calls, "the reader must fetch the scene stack"
         written = _PyramidsDataset.read_file(str(target))
         expected = float(np.nanpercentile(np.array([1.0, 5.0, 9.0]), 90))
-        assert np.asarray(written.read_array()).ravel()[0] == pytest.approx(expected)
+        assert np.asarray(written.io.read_array()).ravel()[0] == pytest.approx(expected)
 
     def test_discovery_uses_the_regions_bounds_not_the_bbox(
         self, make_gee, fake_reader
@@ -4262,7 +4283,7 @@ class TestExportViaEedai:
         """
         gee = make_gee(cog=True)
         var_info = gee.catalog.get_dataset("USGS/SRTMGL1_003")
-        fake_reader.dataset.to_cog = _cog_then_fail
+        fake_reader.dataset.cog.to_cog = _cog_then_fail
         plan = _plan_for(gee, var_info)
         with pytest.raises(RuntimeError, match="cog conversion failed"):
             gee._export_via_eedai(var_info, ["elevation"], 90.0, "srtm_elev", plan)

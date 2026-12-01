@@ -1366,7 +1366,7 @@ class AbstractDataSource(ABC):
             # spatial predicate. Advising `Dataset.crop` to a FeatureCollection
             # backend would be useless advice.
             if getattr(self, "OUTPUT_KIND", "raster") in {"raster", "mixed"}:
-                remedy = "Post-clip the result with `pyramids.Dataset.crop(mask=...)`"
+                remedy = "Post-clip the result with `pyramids.Dataset.spatial.crop(mask=...)`"
             else:
                 remedy = (
                     "Filter the returned rows to the polygon (e.g. "

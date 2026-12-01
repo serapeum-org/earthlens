@@ -566,7 +566,7 @@ class NWP(AbstractDataSource):
         if self.space.west >= 0:
             return dataset
         try:
-            return dataset.wrap_longitude()
+            return dataset.spatial.wrap_longitude()
         except ValueError:
             # Not a 0–360 global raster (e.g. a regional model already in
             # −180..180); the bbox is already in the dataset's CRS.

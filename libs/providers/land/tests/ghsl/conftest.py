@@ -39,7 +39,7 @@ def make_tiny_tif(
         no_data_value=no_data,
         geo_ref=GeoReference(geo=geo, epsg=epsg),
     )
-    dataset.to_file(str(path))
+    dataset.io.to_file(str(path))
     return path
 
 

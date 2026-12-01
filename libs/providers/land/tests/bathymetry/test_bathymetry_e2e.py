@@ -53,7 +53,7 @@ def _elevation_stats(path: Path) -> tuple[float, float]:
     from pyramids.dataset import Dataset
 
     dataset = Dataset.read_file(str(path))
-    array = dataset.read_array()
+    array = dataset.io.read_array()
     finite = array[np.isfinite(array)]
     return float(finite.min()), float(finite.max())
 

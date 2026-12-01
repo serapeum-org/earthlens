@@ -153,7 +153,7 @@ class TestClipAndNormaliseSigned:
         """With signed=False (the default) a real negative is rewritten to -9999."""
         chirps = _chirps_with_bbox(lat_lim=[0.0, 10.0], lon_lim=[0.0, 10.0])
         out = chirps._clip_and_normalise(self._granule_with_negatives())
-        window = out.read_array()
+        window = out.io.read_array()
         assert window[5, 5] == pytest.approx(-9999.0), "negative should be clobbered"
         assert out.no_data_value[0] == pytest.approx(-9999.0)
 
@@ -161,7 +161,7 @@ class TestClipAndNormaliseSigned:
         """With signed=True a real negative survives while -9999 stays no-data."""
         chirps = _chirps_with_bbox(lat_lim=[0.0, 10.0], lon_lim=[0.0, 10.0])
         out = chirps._clip_and_normalise(self._granule_with_negatives(), signed=True)
-        window = out.read_array()
+        window = out.io.read_array()
         assert window[5, 5] == pytest.approx(-4.1), "signed negative must be preserved"
         assert window[6, 6] == pytest.approx(-9999.0), "raster fill stays -9999"
         assert out.no_data_value[0] == pytest.approx(-9999.0)

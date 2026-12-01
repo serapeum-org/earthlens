@@ -442,6 +442,10 @@ def test_edo_fetch_writes_one_tif_per_period(monkeypatch, tmp_path):
             fetched.append((endpoint, kwargs))
             return _FakeDataset()
 
+        @property
+        def io(self):
+            return self
+
         def read_array(self):
             return np.zeros((10, 360), dtype="uint8")
 
@@ -499,6 +503,10 @@ def test_gdo_fetch_uses_the_single_do_wcs_map(monkeypatch, tmp_path):
         def from_wcs(cls, endpoint, **kwargs):
             seen.append(endpoint)
             return _FakeDataset()
+
+        @property
+        def io(self):
+            return self
 
         def read_array(self):
             return np.zeros((10, 360), dtype="uint8")
@@ -573,6 +581,10 @@ def test_fetch_wcs_warns_when_bbox_misses_downloaded_raster(monkeypatch, tmp_pat
         @classmethod
         def from_wcs(cls, endpoint, **kwargs):
             return _FakeDataset()
+
+        @property
+        def io(self):
+            return self
 
         def read_array(self):
             return np.zeros((4, 8), dtype="uint8")
@@ -720,6 +732,11 @@ class _FakeNetCDF:
     @property
     def dimension_sizes(self) -> dict[str, int]:
         return {"time": _FakeNetCDF.n_time}
+
+    @property
+    def selection(self) -> _FakeNetCDF:
+        """0.83 engine accessor: `subset` resolves here (NetCDF.selection.subset)."""
+        return self
 
     def subset(
         self,

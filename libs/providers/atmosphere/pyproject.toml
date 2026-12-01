@@ -42,7 +42,11 @@ ecmwf = ["cdsapi >=0.7.7"]
 ecmwf-modern = ["ecmwf-datastores-client >=0.5.1"]
 cmip6 = []
 isimip = ["isimip-client >=2"]
-nwp = ["herbie-data >=2026.3", "ecmwf-opendata >=0.3", "ecmwflibs; sys_platform == 'win32'"]
+# pyramids-lazy backs the nwp temporal composite (`DatasetCollection.groupby`),
+# which pyramids-core 0.81+ routes through the `pyramids.compute_backend`
+# plugin; 0.3.0 is the first release implementing the `read_raster_array_lazy`
+# capability 0.81+ calls.
+nwp = ["herbie-data >=2026.3", "ecmwf-opendata >=0.3", "ecmwflibs; sys_platform == 'win32'", "pyramids-lazy >=0.3.0"]
 radar = ["earthlens-core[s3]"]
 goes = ["earthlens-core[s3]"]
 tropycal = ["tropycal >=1.5.2", "cartopy >=0.22"]

@@ -570,7 +570,7 @@ def _write_ones_tif(path):
         np.ones((4, 4), "float32"),
         no_data_value=-9999.0,
         geo_ref=GeoReference(geo=(0.0, 1.0, 0.0, 4.0, 0.0, -1.0), epsg=4326),
-    ).to_file(str(path))
+    ).io.to_file(str(path))
 
 
 class TestFacadeLoad:
@@ -595,7 +595,7 @@ class TestFacadeLoad:
         monkeypatch.setattr(facade.datasource, "download", lambda *a, **k: [tif])
         loaded = facade.load(progress_bar=False)
         assert isinstance(loaded[0], Dataset), f"raster not loaded: {loaded!r}"
-        assert loaded[0].read_array().shape == (4, 4), "loaded array shape wrong"
+        assert loaded[0].io.read_array().shape == (4, 4), "loaded array shape wrong"
 
     def test_load_passes_through_in_memory_result(self, tmp_path, monkeypatch):
         """A non-list (GeoDataFrame / DataFrame) download result passes through."""
@@ -633,7 +633,7 @@ class TestFacadeLoad:
         Dataset.from_array(
             np.ones((4, 4), "float32"),
             geo_ref=GeoReference(geo=(0.0, 1.0, 0.0, 4.0, 0.0, -1.0), epsg=4326),
-        ).to_file(str(nc))
+        ).io.to_file(str(nc))
         out = _load_result([nc])
         assert isinstance(out[0], NetCDF), (
             f"a .nc should read as NetCDF; got {out[0]!r}"

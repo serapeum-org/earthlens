@@ -193,6 +193,16 @@ class _FakeDataset:
         """Write a placeholder file at `path`."""
         Path(path).write_bytes(b"")
 
+    @property
+    def io(self) -> _FakeDataset:
+        """0.83 engine accessor: I/O methods (read_array / to_file) resolve here."""
+        return self
+
+    @property
+    def spatial(self) -> _FakeDataset:
+        """0.83 engine accessor: spatial ops (crop / to_crs / align) resolve here."""
+        return self
+
 
 class _FakeCloudConfig:
     """A pyramids CloudConfig stand-in recording the GDAL env it was given."""

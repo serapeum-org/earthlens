@@ -206,8 +206,8 @@ def _variable_meta(variable: Any) -> dict[str, Any] | None:
         carries neither.
     """
     units = long_name = ""
-    if hasattr(variable, "band_units"):
-        units = next(iter(variable.band_units or []), "") or ""
+    if hasattr(variable, "bands"):
+        units = next(iter(variable.bands.band_units or []), "") or ""
         long_name = (getattr(variable, "global_attributes", None) or {}).get(
             "long_name", ""
         )

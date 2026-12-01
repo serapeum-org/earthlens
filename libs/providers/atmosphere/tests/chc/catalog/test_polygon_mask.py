@@ -21,7 +21,7 @@ def _write_ones_tif(path, dataset):
     arr = np.ones((10, 10), dtype="float32")
     dataset.from_array(
         arr, no_data_value=-9999.0, geo_ref=GeoReference(geo=_GEO, epsg=4326)
-    ).to_file(str(path))
+    ).io.to_file(str(path))
 
 
 def _polygon_chirps(tmp_path, geometry):
@@ -54,7 +54,7 @@ class TestChcPolygonMask:
         _write_ones_tif(tif, Dataset)
         backend._clip_raster_in_place(tif)
 
-        out = Dataset.read_file(str(tif)).read_array().astype(float)
+        out = Dataset.read_file(str(tif)).io.read_array().astype(float)
         masked = int(np.sum(out == -9999.0))
         kept = int(np.sum(out == 1.0))
         assert masked > 0, "the polygon's outside should be masked to -9999"
@@ -81,10 +81,10 @@ class TestChcPolygonMask:
         tif = tmp_path / "anom.tif"
         Dataset.from_array(
             arr, no_data_value=-9999.0, geo_ref=GeoReference(geo=_GEO, epsg=4326)
-        ).to_file(str(tif))
+        ).io.to_file(str(tif))
         backend._clip_raster_in_place(tif, signed=True)
 
-        out = Dataset.read_file(str(tif)).read_array().astype(float)
+        out = Dataset.read_file(str(tif)).io.read_array().astype(float)
         assert out[8, 1] == pytest.approx(-4.1), (
             "a signed negative inside the polygon must survive the mask"
         )
@@ -108,5 +108,5 @@ class TestChcPolygonMask:
         _write_ones_tif(tif, Dataset)
         backend._clip_raster_in_place(tif)
 
-        out = Dataset.read_file(str(tif)).read_array().astype(float)
+        out = Dataset.read_file(str(tif)).io.read_array().astype(float)
         assert int(np.sum(out == -9999.0)) == 0, "a bbox aoi masks nothing"

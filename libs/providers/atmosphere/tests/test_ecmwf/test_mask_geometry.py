@@ -16,6 +16,11 @@ pytestmark = [pytest.mark.unit]
 class _FakeCube:
     """A stand-in for `pyramids.NetCDF` that records crop / close calls."""
 
+    @property
+    def spatial(self):
+        """0.83 engine accessor: `crop` resolves here (NetCDF.spatial.crop)."""
+        return self
+
     def __init__(self, path, *, crop_raises=None, to_file_raises=None):
         self.path = path
         self.closed = False

@@ -50,6 +50,16 @@ class FakeDataset:
         FakeDataset.masks.append(mask)
         return FakeDataset(self.coverage)
 
+    @property
+    def io(self) -> FakeDataset:
+        """0.83 engine accessor: I/O methods (`to_file`) resolve here."""
+        return self
+
+    @property
+    def spatial(self) -> FakeDataset:
+        """0.83 engine accessor: spatial ops (`crop`) resolve here."""
+        return self
+
     def to_file(self, path: str) -> None:
         """Record and write a stub GeoTIFF (the mask-path write).
 

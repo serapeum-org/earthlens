@@ -28,7 +28,7 @@ def _two_patches() -> Dataset:
 
 def _values(ds: Dataset) -> np.ndarray:
     """Read a raster's first band as int64."""
-    return np.asarray(ds.read_array()).astype("int64")
+    return np.asarray(ds.io.read_array()).astype("int64")
 
 
 class TestConnectedComponents:
@@ -80,7 +80,7 @@ class TestConnectedComponents:
     def test_the_dtype_is_configurable(self):
         """Labels are integers; the width is the caller's to choose."""
         result = ConnectedComponents(dtype="int16").apply(_two_patches())
-        assert np.asarray(result.read_array()).dtype == np.int16
+        assert np.asarray(result.io.read_array()).dtype == np.int16
 
 
 class TestSieve:
@@ -140,12 +140,12 @@ class TestANonZeroBand:
             arr=np.stack([empty, patches]), geo_ref=GEO, no_data_value=-1.0
         )
         labelled = ConnectedComponents(band=1, lower_bound=0.5, upper_bound=1.5)
-        assert int(np.asarray(labelled.apply(stack).read_array()).max()) == 2
+        assert int(np.asarray(labelled.apply(stack).io.read_array()).max()) == 2
         # Band 0 is empty, so labelling it finds nothing. This used to crash:
         # with `band=0` the whole multi-band array reached `Dataset.cluster`,
         # which takes no band argument, and it failed inside its own loop.
         on_band_zero = ConnectedComponents(lower_bound=0.5, upper_bound=1.5)
-        assert int(np.asarray(on_band_zero.apply(stack).read_array()).max()) == 0
+        assert int(np.asarray(on_band_zero.apply(stack).io.read_array()).max()) == 0
 
     def test_the_selected_band_keeps_the_source_grid(self):
         """Selecting a band must not move the raster."""

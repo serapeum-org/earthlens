@@ -608,7 +608,7 @@ def bbox_overlaps(dataset: Any, bbox: Sequence[float]) -> bool:
 def windowed_bbox_crop(dataset: Any, bbox: Sequence[float], *, epsg: Any = 4326) -> Any:
     """Windowed bbox crop that keeps an all-no-data AOI as an all-no-data crop.
 
-    `Dataset.crop(bbox=)` with the default `touch=True` takes pyramids' windowed
+    `Dataset.spatial.crop(bbox=)` with the default `touch=True` takes pyramids' windowed
     fast path — reading only the AOI's pixel window — but *raises* `crop produced
     no valid pixels` when that window is entirely no-data. An in-coverage but
     empty AOI (e.g. open sea, or an area with no modelled value) must still
@@ -636,7 +636,7 @@ def windowed_bbox_crop(dataset: Any, bbox: Sequence[float], *, epsg: Any = 4326)
         the AOI holds no valid data.
     """
     try:
-        return dataset.crop(bbox=list(bbox), epsg=epsg)
+        return dataset.spatial.crop(bbox=list(bbox), epsg=epsg)
     except ValueError as exc:
         # The only ValueError carrying this phrase is pyramids'
         # `_correct_wrap_cutline_error`; it means the window overlaps no valid
@@ -648,7 +648,7 @@ def windowed_bbox_crop(dataset: Any, bbox: Sequence[float], *, epsg: Any = 4326)
             "windowed crop AOI holds no valid data; keeping the all-no-data "
             "window via the slower cutline-warp crop of the same window"
         )
-        fallback = dataset.crop(bbox=list(bbox), epsg=epsg, touch=False)
+        fallback = dataset.spatial.crop(bbox=list(bbox), epsg=epsg, touch=False)
         # `touch=False` returns a lazy warp VRT that reads through to the source;
         # materialise it now so those reads happen before the caller closes the
         # source handle (and inside any active tuning context).
@@ -658,7 +658,7 @@ def windowed_bbox_crop(dataset: Any, bbox: Sequence[float], *, epsg: Any = 4326)
         return Dataset.from_array(
             # squeeze=True keeps the flat (bands, rows, cols) from_array expects; a
             # NetCDF through this path would otherwise read the 0.66 layout.
-            arr=fallback.read_array(squeeze=True),
+            arr=fallback.io.read_array(squeeze=True),
             no_data_value=no_data[0] if isinstance(no_data, (list, tuple)) else no_data,
             geo_ref=GeoReference(geo=fallback.geotransform, epsg=fallback.epsg),
         )
@@ -669,7 +669,7 @@ def widen_degenerate_bbox(
 ) -> list[float]:
     """Widen a zero-width / zero-height AOI to one source pixel.
 
-    `pyramids.Dataset.crop(bbox=)` requires a strictly positive box
+    `pyramids.Dataset.spatial.crop(bbox=)` requires a strictly positive box
     (`west < east and south < north`); a point or cell-edge-aligned AOI
     (`min == max` on an axis, which the facade allows) would otherwise raise. A
     collapsed edge is pushed out by exactly one source pixel so the crop's
@@ -755,7 +755,7 @@ def crop_to_aoi(
 
     When `space` carries a polygon `geometry` — set when the request's
     `aoi=` was a polygon rather than a plain bbox — the dataset is masked
-    to that exact shape via `Dataset.crop(mask=...)`, so pixels outside the
+    to that exact shape via `Dataset.spatial.crop(mask=...)`, so pixels outside the
     polygon become no-data and the raster is trimmed to the polygon's cell
     extent. Otherwise it is cropped to the rectangular `bbox`. Centralising
     the choice lets every raster backend honour a polygon `aoi=` the same
@@ -792,13 +792,13 @@ def crop_to_aoi(
     geo = getattr(dataset, "geotransform", None)
     if geo is not None and (epsg is None or getattr(dataset, "epsg", None) == epsg):
         bbox = widen_degenerate_bbox(bbox, geo[1], geo[5])
-    return dataset.crop(bbox=list(bbox), epsg=epsg, touch=touch)
+    return dataset.spatial.crop(bbox=list(bbox), epsg=epsg, touch=touch)
 
 
 def _crop_to_mask(dataset: Any, geometry: Any, *, touch: bool) -> Any:
     """Mask a `Dataset` to `geometry`, warning when it has no no-data value.
 
-    `pyramids.Dataset.crop(mask=...)` writes the dataset's no-data value
+    `pyramids.Dataset.spatial.crop(mask=...)` writes the dataset's no-data value
     into the cells outside the polygon. If the raster declares no no-data
     value, those cells cannot be flagged, so the mask effectively only
     trims the raster to the polygon's bounding box rather than to the exact
@@ -825,7 +825,7 @@ def _crop_to_mask(dataset: Any, geometry: Any, *, touch: bool) -> Any:
             "flagged, so the result is trimmed to the polygon's bbox rather "
             "than its exact shape."
         )
-    return dataset.crop(mask=geometry, touch=touch)
+    return dataset.spatial.crop(mask=geometry, touch=touch)
 
 
 def mask_to_geometry(dataset: Any, space: Any, *, touch: bool = True) -> Any:

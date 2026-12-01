@@ -2,7 +2,7 @@
 
 Earth Engine's `glcmTexture` computes these server-side. Client-side there is no
 pyramids primitive for it, but there is one for the machinery it needs:
-`Dataset.focal_apply` hands a callable the flat window, which this module
+`Dataset.analysis.focal_apply` hands a callable the flat window, which this module
 reshapes back to `(2*radius+1, 2*radius+1)` and turns into a co-occurrence
 matrix. So the texture measures are built on the existing focal path rather than
 on a new traversal.
@@ -148,8 +148,8 @@ class Texture(RasterOperation):
             ...     arr=np.full((7, 7), 5.0, dtype="float32"),
             ...     geo_ref=GeoReference(top_left_corner=(31.0, 30.0), cell_size=0.01, epsg=4326),
             ... )
-            >>> contrast = np.asarray(Texture(measure="contrast")(flat).read_array())
-            >>> homogeneity = np.asarray(Texture(measure="homogeneity")(flat).read_array())
+            >>> contrast = np.asarray(Texture(measure="contrast")(flat).io.read_array())
+            >>> homogeneity = np.asarray(Texture(measure="homogeneity")(flat).io.read_array())
             >>> float(contrast[3, 3]), float(homogeneity[3, 3])
             (0.0, 1.0)
 
@@ -256,7 +256,7 @@ class Texture(RasterOperation):
         quantised_ds = result_like(ds, quantised, dtype="float32", no_data=float("nan"))
         return result_like(
             ds,
-            quantised_ds.focal_apply(reducer, radius=self.radius, band=0),
+            quantised_ds.analysis.focal_apply(reducer, radius=self.radius, band=0),
             dtype="float32",
             no_data=float("nan"),
         )

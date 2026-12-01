@@ -30,12 +30,12 @@ Two properties shape the backend:
   `coastal`) go through `pyramids.netcdf.LabeledDataset` (open anon +
   lazily, select labels/bbox/time, write a tidy `feature_id × time`
   Parquet table); the **gridded** products (`ldasout`, `rtout`,
-  `forcing`) go through `pyramids.netcdf.NetCDF.subset` (a windowed bbox
+  `forcing`) go through `pyramids.netcdf.NetCDF.selection.subset` (a windowed bbox
   crop on the file's native Lambert-Conformal-Conic grid, written as
   GeoTIFF). earthlens never imports `xarray` / `zarr` itself — pyramids
   owns the read. The gridded **retrospective** is deferred (the retro
   Zarr does not surface CF time units, so a date window cannot be mapped
-  to the integer timesteps `NetCDF.subset` selects by) and raises a
+  to the integer timesteps `NetCDF.selection.subset` selects by) and raises a
   clear `NotImplementedError`.
 """
 
@@ -74,12 +74,12 @@ RETRO_BUCKET = "noaa-nwm-retrospective-3-0-pds"
 OPERATIONAL_RETENTION_DAYS = 500
 
 #: Deferral message for the gridded (raster) **retrospective** path — the
-#: gridded `NetCDF.subset` reader selects time by integer index, but the NWM
+#: gridded `NetCDF.selection.subset` reader selects time by integer index, but the NWM
 #: retrospective Zarr does not surface CF time units (`NetCDF.time_stamp` is
 #: `None`), so a date window cannot yet be mapped to the right timesteps.
 _GRIDDED_RETRO_MESSAGE = (
     "NWM retrospective reads for the gridded products (ldasout, rtout, forcing) "
-    "are not yet supported: the pyramids NetCDF.subset reader selects time by "
+    "are not yet supported: the pyramids NetCDF.selection.subset reader selects time by "
     "integer index, but the retrospective Zarr does not surface CF time units, "
     "so a [start, end] date window cannot be mapped to timesteps reliably. Use "
     "mode='operational' for the gridded products (an operational sites=/bbox "
@@ -649,7 +649,7 @@ class NWM(AbstractDataSource):
         """Bbox-crop a downloaded operational gridded file → GeoTIFF(s).
 
         The operational file is whole-CONUS and single-timestep, so each
-        requested variable is read with `NetCDF.subset(variable, time=0,
+        requested variable is read with `NetCDF.selection.subset(variable, time=0,
         bbox=…)` — a windowed read on the file's native grid (Lambert
         Conformal Conic) — and written as one GeoTIFF per variable. A
         `sites=` request is invalid here (a grid has no `feature_id`).
@@ -676,20 +676,22 @@ class NWM(AbstractDataSource):
         names = self._requested[product.product] or list(product.variables)
         for variable in names:
             try:
-                dataset = nc.subset(variable, time=0, bbox=self._bbox(), crs=4326)
+                dataset = nc.selection.subset(
+                    variable, time=0, bbox=self._bbox(), crs=4326
+                )
             except ValueError as exc:
                 if "has no 1-D coordinate variable" in str(exc):
                     close_quietly(nc)
                     raise NotImplementedError(
                         f"NWM variable {variable!r} has a vertical/layer dimension "
                         "interleaved between its y and x axes, which the pyramids "
-                        "NetCDF.subset reader cannot window yet; request a "
+                        "NetCDF.selection.subset reader cannot window yet; request a "
                         "single-level variable (e.g. SNEQV, SNOWH, ACCET) or "
                         "download the whole file without a bbox."
                     ) from exc
                 raise
             out_path = self.root_dir / f"{path.stem}_{variable}.tif"
-            dataset.to_cog(str(out_path))
+            dataset.cog.to_cog(str(out_path))
             out.append(Path(out_path))
         close_quietly(nc)
         return out
@@ -762,7 +764,7 @@ class NWM(AbstractDataSource):
 
         * **tabular** (`chrtout`/`lakeout`/`coastal`) → `LabeledDataset`
           selects the `sites=`/bbox labels and writes a Parquet table;
-        * **raster** (`ldasout`/`rtout`/`forcing`) → `NetCDF.subset`
+        * **raster** (`ldasout`/`rtout`/`forcing`) → `NetCDF.selection.subset`
           bbox-crops each variable on its native grid and writes
           GeoTIFF(s).
 

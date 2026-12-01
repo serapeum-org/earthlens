@@ -101,7 +101,7 @@ class PanSharpen(RasterOperation):
             AlignmentError: If `pan` has a different CRS from `ds` or does not
                 overlap it (pyramids' error, raised unchanged).
         """
-        return ds.pan_sharpen(
+        return ds.analysis.pan_sharpen(
             self.pan,
             algorithm=self.algorithm,
             weights=list(self.weights) if self.weights is not None else None,
@@ -137,7 +137,7 @@ class MatchHistogram(RasterOperation):
             ...     arr=rng.normal(200, 30, (8, 8)).astype("float32"), geo_ref=geo
             ... )
             >>> matched = MatchHistogram(reference=ref)(src)
-            >>> bool(np.asarray(matched.read_array()).mean() > 150)
+            >>> bool(np.asarray(matched.io.read_array()).mean() > 150)
             True
 
             ```
@@ -163,7 +163,7 @@ class MatchHistogram(RasterOperation):
             ValueError: If `band` or `reference_band` is out of range, or
                 `bins` is not positive (pyramids' error, raised unchanged).
         """
-        return ds.match_histogram(
+        return ds.analysis.match_histogram(
             self.reference,
             band=self.band,
             reference_band=self.reference_band,

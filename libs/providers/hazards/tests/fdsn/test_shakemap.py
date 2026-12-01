@@ -1109,7 +1109,7 @@ class TestShakemapConversionFailure:
         """A conversion that dies leaves no raster and no staged partial."""
 
         monkeypatch.setattr(
-            "pyramids.dataset.Dataset.to_file",
+            "pyramids.dataset.engines.io._IO.to_file",
             _to_file_writes_then_raises,
             raising=True,
         )
@@ -1134,7 +1134,7 @@ class TestShakemapConversionFailure:
         """
 
         monkeypatch.setattr(
-            "pyramids.dataset.Dataset.to_file", _to_file_raises, raising=True
+            "pyramids.dataset.engines.io._IO.to_file", _to_file_raises, raising=True
         )
 
         _backend(tmp_path, with_shakemap=True).download(progress_bar=False)
@@ -1149,7 +1149,9 @@ class TestShakemapConversionFailure:
         archive.write_bytes(_make_archive(layers=("mmi_mean",)))
         extracted = _helpers.extract_layers(archive, ["mmi_mean"], tmp_path / "in")
         monkeypatch.setattr(
-            "pyramids.dataset.Dataset.to_file", _to_file_writes_nothing, raising=True
+            "pyramids.dataset.engines.io._IO.to_file",
+            _to_file_writes_nothing,
+            raising=True,
         )
 
         with pytest.raises(RuntimeError, match="produced no output"):

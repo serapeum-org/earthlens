@@ -396,7 +396,7 @@ class SoilGrids(AbstractDataSource):
                 timeout=self._timeout,
             )
             result = mask_to_geometry(dataset, self.space) if has_mask else dataset
-            result.to_file(str(tmp_path))
+            result.io.to_file(str(tmp_path))
             # Release the GDAL write handles before the rename (Windows file
             # lock), then promote the temp atomically. `_close_dataset` is
             # best-effort and never raises, so it is safe here inside the try;

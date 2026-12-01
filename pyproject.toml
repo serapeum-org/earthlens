@@ -158,7 +158,7 @@ dev = [
     # pyramids-core[viz] (cleopatra): the showcase notebooks render rasters and
     # animate Dataset stacks via Dataset.plot / DatasetCollection.plot; not a
     # runtime dep of earthlens itself.
-    "pyramids-core[viz] >=0.80.0,<0.81.0",  # <0.81.0: pyramids-core#1655
+    "pyramids-core[viz] >=0.83.0",
     # cleopatra: the showcase notebooks import it directly (ArrayGlyph,
     # animation.embed_gif, ArrayGlyph.save_animation); add_reference_map /
     # save_animation(crf=...) landed in 0.22.0, the animate() default
@@ -286,7 +286,7 @@ docs = [
     # matplotlib: mkdocs-jupyter runs the notebooks at build time.
     "matplotlib >=3.5",
     # pyramids-core[viz] (cleopatra): showcase notebooks plot/animate Datasets.
-    "pyramids-core[viz] >=0.80.0,<0.81.0",  # <0.81.0: pyramids-core#1655
+    "pyramids-core[viz] >=0.83.0",
     # [tiles] (pyproj, xyzservices): the satellite showcase textures its globe from
     # an XYZ basemap via cleopatra.basemap.tiles, which lives behind that extra.
     # It arrives transitively through pyramids-core[viz], but an imported package
@@ -552,6 +552,12 @@ addopts = "--import-mode=importlib --strict-markers"
 #   * tornado >=6.6.1 completes the open-redirect fix (CVE-2026-126347).
 #   * virtualenv >=21.14.13 clears PYSEC-2026-4402; virtualenv arrives only via
 #     the dev tooling (pre-commit / build), the fix landed in 21.14.13.
+#
+# Security floor: pin the transitive `semver` at/above 3.1.3, which fixes CVE-2026-140095 -- a ReDoS in
+# `Version.bump_build()` where a long digit-free build identifier drives catastrophic regex backtracking.
+# semver arrives only via `copernicusmarine` (the cmems/ocean backend SDK) and earthlens never feeds
+# `bump_build` an untrusted version string, so the DoS is not reachable here; the floor satisfies the pip-audit
+# gate, whose policy is to upgrade rather than ignore when a fix exists.
 constraint-dependencies = [
     "oauthlib>=4.0.0",
     "pyramids-gis>=0.70.0",
@@ -560,6 +566,7 @@ constraint-dependencies = [
     "tornado>=6.6.1",
     "mistune>=3.3.4",
     "virtualenv>=21.14.13",
+    "semver>=3.1.3",
 ]
 
 [tool.uv.workspace]

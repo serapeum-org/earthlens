@@ -227,7 +227,7 @@ def test_goes_matches_source_radiance(tmp_path):
     xs, ys = reproject_coordinates([lon], [lat], from_crs=4326, to_crs=src.crs)
     col = int((xs[0] - gt[0]) / gt[1])
     row = int((ys[0] - gt[3]) / gt[5])
-    source_arr = np.asarray(src.read_array())
+    source_arr = np.asarray(src.io.read_array())
     if source_arr.ndim == 3:
         source_arr = source_arr[0]
     # A 5x5 window absorbs the nearest-neighbour choice the warp makes.
@@ -235,7 +235,7 @@ def test_goes_matches_source_radiance(tmp_path):
 
     out = Dataset.read_file(str(written))
     ogt = out.geotransform
-    out_arr = np.asarray(out.read_array())
+    out_arr = np.asarray(out.io.read_array())
     if out_arr.ndim == 3:
         out_arr = out_arr[0]
     ocol = int((lon - ogt[0]) / ogt[1])

@@ -66,7 +66,7 @@ class TestTasseledCap:
                 np.asarray(
                     TasseledCap(sensor=sensor, components=("brightness",))(
                         ds
-                    ).read_array()
+                    ).io.read_array()
                 )[0, 0]
             )
             for sensor in ("landsat8_oli", "landsat7_etm", "landsat5_tm")
@@ -88,8 +88,8 @@ class TestTasseledCap:
         shuffled = TasseledCap(sensor="landsat8_oli")(
             _reflectance(order=["swir2", "blue", "nir", "green", "swir1", "red"])
         )
-        assert np.asarray(shuffled.read_array()) == pytest.approx(
-            np.asarray(canonical.read_array())
+        assert np.asarray(shuffled.io.read_array()) == pytest.approx(
+            np.asarray(canonical.io.read_array())
         )
 
     def test_an_unknown_sensor_is_refused(self):
@@ -147,9 +147,9 @@ class TestTasseledCap:
     def test_it_does_not_mutate_the_source(self):
         """apply returns a new raster; the reflectance input is unchanged."""
         ds = _reflectance()
-        before = ds.read_array().copy()
+        before = ds.io.read_array().copy()
         TasseledCap(sensor="landsat8_oli")(ds)
-        assert np.array_equal(ds.read_array(), before)
+        assert np.array_equal(ds.io.read_array(), before)
 
     def test_voids_are_carried_through_as_nan(self):
         """A pixel that is no-data in a band is NaN in every component."""
@@ -159,7 +159,7 @@ class TestTasseledCap:
         arr[0, 0, 0] = -9999.0
         ds = Dataset.from_array(arr=arr, geo_ref=GEO, no_data_value=-9999.0)
         ds.band_names = OLI_BANDS
-        out = np.asarray(TasseledCap(sensor="landsat8_oli")(ds).read_array())
+        out = np.asarray(TasseledCap(sensor="landsat8_oli")(ds).io.read_array())
         assert np.isnan(out[:, 0, 0]).all()
         assert np.isfinite(out[:, 1, 1]).all()
 
@@ -181,4 +181,4 @@ class TestTasseledCap:
         )
         result = chain.apply(_reflectance())
         assert result.band_count == 1
-        assert float(np.asarray(result.read_array())[0, 0]) == 1.0
+        assert float(np.asarray(result.io.read_array())[0, 0]) == 1.0

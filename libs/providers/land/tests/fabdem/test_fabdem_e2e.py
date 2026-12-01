@@ -75,7 +75,7 @@ class TestFabdemLiveFetch:
         from earthlens.base import close_quietly
 
         dataset = Dataset.read_file(str(paths[0]))
-        array = dataset.read_array()
+        array = dataset.io.read_array()
         close_quietly(dataset)
         # FABDEM no-data is -9999.0 (finite), so np.isfinite would not drop it;
         # filter on the actual no-data sentinel like the JRC e2e does.

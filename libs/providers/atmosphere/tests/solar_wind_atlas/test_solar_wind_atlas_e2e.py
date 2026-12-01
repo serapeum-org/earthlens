@@ -50,7 +50,7 @@ def _band_stats(path: Path) -> tuple[float, float]:
     from pyramids.dataset import Dataset
 
     dataset = Dataset.read_file(str(path))
-    array = np.asarray(dataset.read_array(), dtype="float64")
+    array = np.asarray(dataset.io.read_array(), dtype="float64")
     finite = array[np.isfinite(array)]
     return float(finite.min()), float(finite.max())
 

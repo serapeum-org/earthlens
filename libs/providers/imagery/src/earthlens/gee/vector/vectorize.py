@@ -130,4 +130,6 @@ class Vectorize(BaseModel):
         """
         from pyramids.feature import FeatureCollection
 
-        return cast("FeatureCollection", FeatureCollection(dataset.to_polygons(band)))
+        return cast(
+            "FeatureCollection", FeatureCollection(dataset.vector.to_polygons(band))
+        )

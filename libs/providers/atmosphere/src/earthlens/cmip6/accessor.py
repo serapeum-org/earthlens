@@ -37,7 +37,7 @@ if TYPE_CHECKING:
 #: GDAL env flag that forces anonymous (unsigned) access to a public GCS bucket.
 GS_NO_SIGN_ENV = "GS_NO_SIGN_REQUEST"
 
-#: Minimum pyramids version whose `NetCDF.subset` reads a windowed slice of a
+#: Minimum pyramids version whose `NetCDF.selection.subset` reads a windowed slice of a
 #: remote CF/GeoZarr store — named in the install hint.
 _PYRAMIDS_HINT = (
     "the CMIP6 backend reads Zarr through pyramids; install "
@@ -246,7 +246,7 @@ def write_subset(
     with anonymous_gcs():
         container = netcdf.read_file(vsi)
         try:
-            subset = container.subset(variable, time=time, bbox=bbox, crs=crs)
+            subset = container.selection.subset(variable, time=time, bbox=bbox, crs=crs)
             subset.to_file(str(out))
         finally:
             close_quietly(container)

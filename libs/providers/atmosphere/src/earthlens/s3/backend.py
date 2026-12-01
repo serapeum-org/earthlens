@@ -450,7 +450,7 @@ class S3(AbstractDataSource):
         else:
             data = PyramidsDataset.read_file(str(raw))
             if self._dataset.crs is None:
-                data = data.to_crs(4326)
+                data = data.spatial.to_crs(4326)
         # touch=False clips to the bbox extent; the default touch=True keeps
         # every cell that touches the mask and leaves the extent uncropped.
         # A polygon aoi= masks to the exact shape (see crop_to_aoi).
@@ -466,7 +466,7 @@ class S3(AbstractDataSource):
         )
         out_ext = ".tif" if as_geotiff else ".nc"
         out_path = self.path / f"{safe_filename(product.id)}{out_ext}"
-        data.to_file(str(out_path))
+        data.io.to_file(str(out_path))
         return out_path
 
     def _netcdf_to_wgs84_raster(self, raw: Path, product: RemoteProduct):
@@ -476,7 +476,7 @@ class S3(AbstractDataSource):
         builds a `Dataset` tagged EPSG:4326 — NetCDF cubes do not expose a
         source SRS the crop warp can read, so cropping the cube directly
         fails. Longitudes in the 0-360 convention are wrapped to -180..180
-        via pyramids `Dataset.wrap_longitude` (the same call the nwp backend
+        via pyramids `Dataset.spatial.wrap_longitude` (the same call the nwp backend
         uses), which validates the whole-globe span rather than assuming it.
         Delegates the array read + rebuild to the shared
         `netcdf_variable_to_raster`.
@@ -515,13 +515,13 @@ class S3(AbstractDataSource):
         raster kept a correct header while its pixels were mirrored about
         the grid's horizontal centre line — an AOI crop silently returned
         radiances from the wrong latitude. The subdataset read is also ~100x
-        faster (a full-disk `read_array()` takes minutes, sub-second here).
+        faster (a full-disk `io.read_array()` takes minutes, sub-second here).
         """
         from pyramids.dataset import Dataset as PyramidsDataset
 
         variable = self._resolve_nc_variable(raw, product)
         cube = PyramidsDataset.read_file(f'NETCDF:"{raw}":{variable}')
-        return cube.to_crs(4326)
+        return cube.spatial.to_crs(4326)
 
     def _nc_variable_name(self, nc: Any, product: RemoteProduct) -> str:
         """Resolve the in-file NetCDF data-variable name for `product`.

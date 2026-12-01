@@ -31,6 +31,11 @@ def _make(mini_catalog, tmp_path, **kwargs):
 class _LonDS:
     """Minimal Dataset stand-in tracking wrap_longitude behaviour."""
 
+    @property
+    def spatial(self):
+        """0.83 engine accessor: `wrap_longitude` resolves here."""
+        return self
+
     def __init__(self, global_360: bool):
         self.global_360 = global_360
         self.converted = False

@@ -214,6 +214,11 @@ def _fake_read_file_masked(_url):
 class _ExplodingDataset:
     """A cropped dataset whose write fails, to exercise the staging rollback."""
 
+    @property
+    def io(self):
+        """0.83 engine accessor: `to_file` resolves here."""
+        return self
+
     def to_file(self, path):
         Path(path).write_bytes(b"partial")
         raise OSError("disk full")
@@ -464,7 +469,7 @@ class TestGriddedFetch:
         assert origin_y == pytest.approx(53.0, abs=0.25)
         # the window origin (col 732, row 148) is encoded into the data
         assert float(732 * 1000 + 148) in set(
-            np.asarray(written.read_array())[0].ravel()
+            np.asarray(written.io.read_array())[0].ravel()
         )
 
 
@@ -1336,7 +1341,7 @@ class TestGriddedEdges:
             path=tmp_path,
         )
         written = PyramidsDataset.read_file(str(backend.download()[0]))
-        band0 = np.asarray(written.read_array())[0]
+        band0 = np.asarray(written.io.read_array())[0]
         assert np.isnan(band0).any(), "the masked cell must become NaN"
         assert (band0[np.isfinite(band0)] == 3).all(), "values must survive the cast"
 
@@ -1360,6 +1365,6 @@ class TestGriddedEdges:
             path=tmp_path,
         )
         written = PyramidsDataset.read_file(str(backend.download()[0]))
-        band0 = np.asarray(written.read_array())[0]
+        band0 = np.asarray(written.io.read_array())[0]
         assert np.isnan(band0).any(), "the masked cell must be written as NaN"
         assert np.isfinite(band0).any(), "unmasked cells must be preserved"

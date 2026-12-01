@@ -55,7 +55,7 @@ def to_numpy(dataset: Dataset, band: int | str = 0) -> np.ndarray:
 
             ```
     """
-    return cast("np.ndarray", dataset.read_array(band=band))
+    return cast("np.ndarray", dataset.io.read_array(band=band))
 
 
 def to_netcdf(collection: DatasetCollection, path: str | Path) -> Path:

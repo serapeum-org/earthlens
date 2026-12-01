@@ -100,7 +100,7 @@ def array_to_raster(
 
     dataset = Dataset.from_array(arr=arr, geo_ref=GeoReference(geo=geo, epsg=epsg))
     if wrap_longitude:
-        dataset = dataset.wrap_longitude()
+        dataset = dataset.spatial.wrap_longitude()
     return dataset
 
 

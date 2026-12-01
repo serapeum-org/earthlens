@@ -78,7 +78,7 @@ class TestEfhmLiveFetch:
         from earthlens.base import close_quietly
 
         dataset = Dataset.read_file(str(paths[0]))
-        array = dataset.read_array()
+        array = dataset.io.read_array()
         close_quietly(dataset)
         valid = array[array > -9999]
         assert valid.size > 0, "the AOI window carried no valid depth cells"
@@ -119,7 +119,7 @@ class TestSeaLevelLiveFetch:
         band_count = dataset.band_count
         epsg = dataset.epsg
         origin_x, cell, _, origin_y, _, _ = dataset.geotransform
-        array = np.asarray(dataset.read_array())
+        array = np.asarray(dataset.io.read_array())
         close_quietly(dataset)
 
         assert band_count >= 1, "expected one band per forecast step"

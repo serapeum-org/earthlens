@@ -149,7 +149,7 @@ class FakeSentinelHubRequest:
             geo_ref=GeoReference(
                 top_left_corner=(14.0, 40.5), cell_size=0.1, epsg=4326
             ),
-        ).to_file(str(target))
+        ).io.to_file(str(target))
         self._written = [str(target.relative_to(self.data_folder))]
         return [b"fake-array"]
 

@@ -30,7 +30,7 @@ def _checkerboard() -> Dataset:
 
 def _centre(ds: Dataset) -> float:
     """Read the middle cell, which has a full window on every side."""
-    return float(np.asarray(ds.read_array(), dtype="float64")[4, 4])
+    return float(np.asarray(ds.io.read_array(), dtype="float64")[4, 4])
 
 
 class TestTheMeasures:
@@ -157,7 +157,7 @@ class TestTheUncoveredBranches:
         voids = np.full((4, 4), -9999.0, dtype="float32")
         source = Dataset.from_array(arr=voids, geo_ref=GEO, no_data_value=-9999.0)
         result = np.asarray(
-            Texture(measure="contrast", radius=1).apply(source).read_array()
+            Texture(measure="contrast", radius=1).apply(source).io.read_array()
         )
         assert np.isnan(result).all()
 

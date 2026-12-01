@@ -101,5 +101,5 @@ class TransectSampler(Sampler):
         line = geometry.geometry.iloc[0]
         return cast(
             "FeatureCollection",
-            dataset.transect(line, n=self.n_points, band=self.band),
+            dataset.analysis.transect(line, n=self.n_points, band=self.band),
         )

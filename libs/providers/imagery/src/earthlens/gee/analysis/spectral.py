@@ -67,7 +67,7 @@ class TasseledCap(RasterOperation):
             >>> tc = TasseledCap(sensor="landsat8_oli")(ds)
             >>> tc.band_names
             ['brightness', 'greenness', 'wetness']
-            >>> float(np.asarray(tc.read_array())[0, 0, 0].round(4))
+            >>> float(np.asarray(tc.io.read_array())[0, 0, 0].round(4))
             2.3099
 
             ```
