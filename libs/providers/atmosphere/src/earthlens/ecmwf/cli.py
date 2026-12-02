@@ -227,10 +227,11 @@ def _variable_meta(variable: Any) -> dict[str, Any] | None:
 def _exposed_variable(container: Any, name: str) -> Any | None:
     """Return one variable of `container`, or None when it cannot be exposed.
 
-    Not every variable in a NetCDF file can be presented as an array: a string
-    column — an observation table's variable-name or units column — raises
-    rather than returning. That is a property of the one variable, so it is
-    reported as None and the rest of the file is still read.
+    Reading a variable can still raise for a type pyramids cannot present; the
+    guard reports that as None so the rest of the file is read. A string column
+    is no longer such a case — under pyramids 0.83 it returns a `LabeledArray`
+    rather than raising, and an observation table's unit columns are read from
+    those (see `_observation_table_schema`).
 
     Args:
         container: The pyramids NetCDF container.
