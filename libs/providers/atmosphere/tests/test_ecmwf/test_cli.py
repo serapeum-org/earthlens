@@ -683,13 +683,7 @@ class TestObservationTableUnits:
     """An observation table carries its units as data, not as variable metadata."""
 
     def test_units_are_read_from_the_matching_data_column(self, tmp_path):
-        """`units` is taken where `observed_variable` matches each name.
-
-        Read through real pyramids, so the test pins the actual reader rather
-        than a fake that models the pre-0.83 API. The metadata reader alone
-        sees nothing on these columns; pairing the two string columns is what
-        recovers `dew_point_depression -> K`.
-        """
+        """Units come from `units` where `observed_variable` matches, via real pyramids."""
         pytest.importorskip("netCDF4")
         target = tmp_path / "igra.nc"
         _write_observation_table(str(target))
@@ -719,6 +713,19 @@ class TestObservationTableUnits:
         container = _FakeTableContainer({"observed_variable": ["t2m"]})
 
         assert ecmwf_cli._observation_table_schema(container) == {}
+
+    def test_byte_valued_rows_are_decoded(self):
+        """A producer that stores each row as bytes still pairs name to units."""
+        container = _FakeTableContainer(
+            {
+                "observed_variable": [b"air_temperature", b"air_temperature"],
+                "units": [b"K", b"K"],
+            }
+        )
+
+        assert ecmwf_cli._observation_table_schema(container) == {
+            "air_temperature": {"long_name": "", "units": "K"}
+        }
 
 
 class TestDiscardScratch:
