@@ -727,6 +727,25 @@ class TestObservationTableUnits:
             "air_temperature": {"long_name": "", "units": "K"}
         }
 
+    def test_columns_of_unequal_length_are_declined(self):
+        """Columns that do not line up row-for-row cannot be paired."""
+        container = _FakeTableContainer(
+            {"observed_variable": ["a", "b"], "units": ["K"]}
+        )
+
+        assert ecmwf_cli._observation_table_schema(container) == {}
+
+    def test_a_variable_without_values_reads_as_empty(self):
+        """A column exposing no values contributes no strings."""
+        assert ecmwf_cli._column_strings(SimpleNamespace()) == []
+
+    def test_a_non_one_dimensional_column_is_skipped(self):
+        """A column that is not a per-row vector is not read as one."""
+        assert (
+            ecmwf_cli._column_strings(SimpleNamespace(values=SimpleNamespace(ndim=2)))
+            == []
+        )
+
 
 class TestDiscardScratch:
     """Removing one probe's scratch directory, and what it records if it cannot."""
