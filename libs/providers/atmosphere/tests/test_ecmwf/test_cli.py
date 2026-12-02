@@ -632,8 +632,9 @@ def _write_observation_table(path):
     """Write an IGRA-style observation table: units live in a data column.
 
     One row per observation; the variable name and its units are string
-    columns (`observed_variable` / `units`) rather than variable metadata, so
-    a metadata reader sees only the coordinates' units.
+    columns (`observed_variable` / `units`) rather than variable metadata,
+    which is why pairing the two columns — not reading variable metadata — is
+    what recovers them.
     """
     import netCDF4
 
