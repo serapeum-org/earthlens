@@ -273,12 +273,38 @@ def _column_strings(variable: Any) -> list[str]:
     values = getattr(variable, "values", None)
     strings: list[str] = []
     if values is not None and getattr(values, "ndim", 1) == 1:
-        for item in list(values):
+        for item in values:
             text = (
                 item.decode("utf-8", "ignore") if isinstance(item, bytes) else str(item)
             )
             strings.append(text.strip())
     return strings
+
+
+def _pair_column_units(names: list[str], units: list[str]) -> dict[str, dict[str, Any]]:
+    """Map each observed-variable name to its single unit.
+
+    A name that appears with more than one unit is ambiguous and is dropped
+    rather than guessed, because a wrong unit is worse than a placeholder. An
+    empty name or unit contributes nothing.
+
+    Args:
+        names: The `observed_variable` column, one entry per row.
+        units: The `units` column, aligned to `names` row-for-row.
+
+    Returns:
+        A `{name: {"long_name": "", "units": ...}}` mapping over the names that
+        resolve to exactly one unit.
+    """
+    seen: dict[str, set[str]] = {}
+    for name, unit in zip(names, units):
+        if name and unit:
+            seen.setdefault(name, set()).add(unit)
+    return {
+        name: {"long_name": "", "units": next(iter(found))}
+        for name, found in seen.items()
+        if len(found) == 1
+    }
 
 
 def _observation_table_schema(container: Any) -> dict[str, dict[str, Any]]:
@@ -307,15 +333,7 @@ def _observation_table_schema(container: Any) -> dict[str, dict[str, Any]]:
         names = _column_strings(name_column) if name_column is not None else []
         units = _column_strings(units_column) if units_column is not None else []
         if names and len(names) == len(units):
-            seen: dict[str, set[str]] = {}
-            for name, unit in zip(names, units):
-                if name and unit:
-                    seen.setdefault(name, set()).add(unit)
-            schema = {
-                name: {"long_name": "", "units": next(iter(found))}
-                for name, found in seen.items()
-                if len(found) == 1
-            }
+            schema = _pair_column_units(names, units)
     return schema
 
 
