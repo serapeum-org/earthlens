@@ -3233,12 +3233,18 @@ class TestReleaseWorkflows:
         needs = publish["needs"]
         assert "resolve" in ([needs] if isinstance(needs, str) else needs)
 
-    def test_resolve_can_download_the_artifact_and_is_fork_guarded(self):
-        """Resolve needs actions:read for the cross-run download and runs only for this repo."""
+    def test_publish_is_fork_guarded_on_the_privileged_job(self):
+        """The identity fork guard sits on both resolve and the privileged publish checkout."""
         consumer = _load_workflow("pypi-release.yml")
         resolve = consumer["jobs"]["resolve"]
+        publish = consumer["jobs"]["publish"]
         assert resolve["permissions"]["actions"] == "read"
-        assert "head_repository.fork == false" in resolve["if"]
+        # Identity check, not `fork == false`: the latter is weaker (admits any non-fork, and GHA coerces a
+        # null head_repository to pass) and trips CodeQL untrusted-checkout / Sonar S7631. The guard must be
+        # on publish itself, the job that checks out workflow_run's ref while holding PYPI_PUBLISH.
+        guard = "head_repository.full_name == github.repository"
+        assert guard in resolve["if"]
+        assert guard in publish["if"]
 
     def test_wheel_test_accepts_a_branch_input(self):
         """The release flow forwards its branch, so wheel-test must expose that input."""

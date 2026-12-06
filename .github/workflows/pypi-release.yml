@@ -27,7 +27,7 @@ jobs:
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (github.event.workflow_run.conclusion == 'success' &&
-       github.event.workflow_run.head_repository.fork == false)
+       github.event.workflow_run.head_repository.full_name == github.repository)
     outputs:
       ref: ${{ steps.ref.outputs.ref }}
       skip: ${{ steps.ref.outputs.skip }}
@@ -85,9 +85,14 @@ jobs:
 
   publish:
     needs: resolve
-    # Skip the whole publish when resolve found nothing to publish (a draft release). A skipped `resolve`
-    # (fork guard false) also skips this job through `needs`, so the fork protection is inherited.
-    if: needs.resolve.outputs.skip != 'true'
+    # Skip the whole publish when resolve found nothing to publish (a draft release). The identity fork
+    # guard is stated DIRECTLY here, not only inherited through `needs` from resolve: this job performs the
+    # privileged checkout of workflow_run's ref while holding PYPI_PUBLISH, and the untrusted-checkout rule
+    # (CodeQL actions/untrusted-checkout, Sonar S7631) must see the guard on the job that does the checkout.
+    if: >-
+      needs.resolve.outputs.skip != 'true' &&
+      (github.event_name == 'workflow_dispatch' ||
+       github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
     strategy:
       # One distribution at a time, dependencies before dependents: a member is
