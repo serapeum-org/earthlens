@@ -3228,7 +3228,10 @@ class TestReleaseWorkflows:
         # The resolved-ref checkout is the whole point: it pins the bumped commit, never the
         # dispatched head_branch that the old publish step used.
         assert checkout["with"]["ref"] == "${{ needs.resolve.outputs.ref }}"
-        assert publish["needs"] == "resolve"
+        # Tolerate both `needs: resolve` (str) and `needs: [resolve]` (list) -- the invariant is the
+        # dependency, not the YAML shape, so the list form must not flip this red for no behavioural reason.
+        needs = publish["needs"]
+        assert "resolve" in ([needs] if isinstance(needs, str) else needs)
 
     def test_resolve_can_download_the_artifact_and_is_fork_guarded(self):
         """Resolve needs actions:read for the cross-run download and runs only for this repo."""
