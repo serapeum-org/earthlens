@@ -2,7 +2,7 @@ name: pypi-release
 
 on:
   workflow_dispatch:
-  workflow_run:
+  workflow_run:  # zizmor: ignore[dangerous-triggers] release chain off github-release; publish is fork-guarded
     workflows: ['github-release']
     types: [completed]
 
@@ -10,18 +10,85 @@ permissions:
   contents: read
 
 jobs:
-  publish:
+  # Resolve ONCE which commit to publish, then feed it to the seven-package matrix (the matrix must not each
+  # re-download / re-validate the artifact). On the workflow_run path, github-release cut the version bump +
+  # lockfile commit on the release branch and uploaded that commit's SHA as the `release-ref` artifact; fetch
+  # it so we publish the tree that actually holds the bump -- not head_branch, which is the dispatched ref,
+  # not that commit. A manual dispatch skips the download and falls back to github.ref_name.
+  #
+  # The fork guard lives here so neither resolve nor publish (which holds PYPI_PUBLISH) ever runs for a
+  # workflow_run that originated outside this repository: a skipped `resolve` skips `publish` through `needs`.
+  resolve:
     runs-on: ubuntu-latest
-    # The workflow_run branch checks out github.event.workflow_run.head_branch
-    # while holding PYPI_PUBLISH, so it must never run for a head this
-    # repository does not own. `github-release` is workflow_dispatch-only today,
-    # which already makes that impossible; this keeps it impossible if that ever
-    # changes.
+    permissions:
+      contents: read
+      # Needed by download-artifact to fetch the release-ref artifact from the github-release run (cross-run).
+      actions: read
     if: >-
-      ${{ github.event_name == 'workflow_dispatch' ||
+      github.event_name == 'workflow_dispatch' ||
       (github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.head_repository.full_name == github.repository) }}
+       github.event.workflow_run.head_repository.fork == false)
+    outputs:
+      ref: ${{ steps.ref.outputs.ref }}
+      skip: ${{ steps.ref.outputs.skip }}
+    steps:
+      - name: Download the release ref from the github-release run
+        if: github.event_name == 'workflow_run'
+        # continue-on-error: a draft release uploads no release-ref artifact, so this download fails on a
+        # draft (download-artifact hard-errors on a missing named artifact and no input softens it). Let the
+        # job continue; the resolve step detects the absent file and skips the publish cleanly.
+        continue-on-error: true
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: release-ref
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: .release-ref
 
+      - name: Resolve the ref to publish
+        id: ref
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          # Fallback serves the workflow_dispatch path, where ref_name is the chosen branch's short name.
+          FALLBACK_REF: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "workflow_run" ]; then
+            # No artifact => github-release withheld it (a draft release), or the run never reached the
+            # upload. Either way there is nothing to publish: skip cleanly rather than erroring on the file.
+            if [ ! -f .release-ref/release-ref.txt ]; then
+              # ::warning:: not echo: GitHub surfaces a warning as a run annotation and on the run
+              # summary, so a release that published NOTHING is distinguishable at a glance from one that
+              # did. A bare echo only lands in this step's log, which nobody opens on a green run -- and
+              # "the release workflow went green" is exactly the wrong conclusion to invite here.
+              echo "::warning::no release-ref token; PyPI publish SKIPPED (draft release, or the token was unavailable)"
+              echo "- **PyPI publish skipped** - no \`release-ref\` token (draft, or unavailable)" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+              echo "skip=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            REF="$(cat .release-ref/release-ref.txt)"
+            # Validate the SHAPE, not mere non-emptiness. The producer writes `git rev-parse HEAD`, so a
+            # valid token is 40 hex characters. `-n` alone admits a blank ref such as "   " ($(cat) strips
+            # the trailing newline, not interior blanks); `actions/checkout` then trims its `ref` input to
+            # the empty string and silently checks out the DEFAULT BRANCH -- publishing pre-bump main,
+            # which is exactly what this guard exists to refuse.
+            case "$REF" in
+              "" | *[!0-9a-f]*) echo "::error::malformed release ref '$REF' -- refusing to publish the default branch"; exit 1 ;;
+              *) ;;  # a non-empty all-hex string: looks like a SHA, fall through to the length check
+            esac
+            [ "${#REF}" -eq 40 ] || { echo "::error::release ref '$REF' is not a 40-char commit SHA"; exit 1; }
+          else
+            REF="$FALLBACK_REF"
+          fi
+          echo "resolved ref: ${REF}"
+          echo "ref=${REF}" >> "$GITHUB_OUTPUT"
+
+  publish:
+    needs: resolve
+    # Skip the whole publish when resolve found nothing to publish (a draft release). A skipped `resolve`
+    # (fork guard false) also skips this job through `needs`, so the fork protection is inherited.
+    if: needs.resolve.outputs.skip != 'true'
+    runs-on: ubuntu-latest
     strategy:
       # One distribution at a time, dependencies before dependents: a member is
       # pinned to `earthlens-core ==<version>`, so core must reach the index
@@ -46,8 +113,11 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # Publishing builds + uploads; it never pushes, so the checkout token need not persist.
+          persist-credentials: false
           fetch-depth: 0
-          ref: ${{ github.event.workflow_run.head_branch || github.ref }}
+          # The commit resolve chose: the bumped tree on the workflow_run path, the dispatched ref otherwise.
+          ref: ${{ needs.resolve.outputs.ref }}
 
       # release/pypi forwards no uv version input, so uv resolves to latest here
       # (the other lanes pin 0.11.29); wheel-test.yml separately validates the
