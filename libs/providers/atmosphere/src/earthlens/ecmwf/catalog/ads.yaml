@@ -845,8 +845,8 @@ datasets:
         units: ppm
       accumulated-carbon-dioxide-ecosystem-respiration:
         cds_variable: accumulated_carbon_dioxide_ecosystem_respiration
-        nc_variable: accumulated_carbon_dioxide_ecosystem_respiration
-        units: unknown
+        nc_variable: aco2rec
+        units: kg m**-2
       accumulated-carbon-dioxide-gross-primary-production:
         cds_variable: accumulated_carbon_dioxide_gross_primary_production
         nc_variable: accumulated_carbon_dioxide_gross_primary_production
