@@ -450,7 +450,7 @@ class TestReduceStack:
 
         index = pd.DatetimeIndex(pd.to_datetime(times))
         span_days = int((index.max() - index.min()).days) + 1
-        expected = _stack(right, values).reduce_time(
+        expected = _stack(right, values).resample(
             times, freq=f"{span_days}D", op="sens_slope", q=None
         )[0][1]
         np.testing.assert_allclose(
