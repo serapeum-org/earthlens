@@ -32,7 +32,7 @@ def _raster(values: np.ndarray, units: str | None = None) -> Dataset:
         arr=values.astype("float32"), geo_ref=GEO, no_data_value=-9999.0
     )
     if units is not None:
-        ds.band_units = [units]
+        ds.bands.band_units = [units]
     return ds
 
 
@@ -132,7 +132,7 @@ class TestConvertUnits:
         result = ConvertUnits(target="celsius").apply(
             _raster(np.full((2, 2), 300.0, dtype="float32"), units="K")
         )
-        assert result.band_units == ["celsius"]
+        assert result.bands.band_units == ["celsius"]
 
     def test_the_name_says_which_unit_was_asked_for(self):
         """A chain's name should name the target unit."""
@@ -210,9 +210,9 @@ class TestTheUnitTableIsOwnedHere:
             [np.full((1, 2), 300.0), np.full((1, 2), 1013.0)],
         )
         source = Dataset.from_array(arr=stack, geo_ref=GEO)
-        source.band_units = ["K", "hPa"]
+        source.bands.band_units = ["K", "hPa"]
         result = ConvertUnits(target="celsius", band=0).apply(source)
-        assert result.band_units == ["celsius", "hPa"]
+        assert result.bands.band_units == ["celsius", "hPa"]
         assert float(np.asarray(result.io.read_array(band=0))[0, 0]) == pytest.approx(
             26.85
         )
@@ -254,7 +254,7 @@ class TestConvertUnitsDefaultSentinel:
         ds = Dataset.from_array(
             arr=np.full((2, 2), 300.0, dtype="float64"), geo_ref=GEO
         )
-        ds.band_units = ["K"]
+        ds.bands.band_units = ["K"]
         assert ds.no_data_value[0] == -9999.0
         result = ConvertUnits(target="celsius").apply(ds)
         assert _values(result)[0, 0] == pytest.approx(26.85, abs=1e-6)
