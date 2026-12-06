@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "earthlens-imagery"
-version = "0.34.0"
+version = "0.35.0"
 description = "satellite platform, SAR and EO catalog backends for earthlens"
 readme = { file = "README.md", content-type = "text/markdown" }
 authors = [
@@ -33,7 +33,7 @@ requires-python = ">=3.11.5,<4"
 # this distribution brings the backends' code without their dependencies —
 # `pip install earthlens-imagery[<backend>]` adds exactly one backend's SDK.
 dependencies = [
-    "earthlens-core ==0.34.0",
+    "earthlens-core ==0.35.0",
     # Reprojects the lat/lon AOI when a projected output `crs` is requested. Not
     # behind the `[eedai]` extra: the CRS-support check runs from the eligibility
     # gate before the extra is consulted, so a projected request imports pyproj
@@ -74,7 +74,7 @@ dependencies = [
     # reduce surface requires the `pyramids-lazy` backend (declared on the extras
     # whose reductions actually run - `[earthdata]` and `[eedai]` - so a bare
     # `[gee]` install stays lean).
-    "pyramids-core >=0.83.0",
+    "pyramids-core >=0.86.0",
 ]
 
 [project.optional-dependencies]
@@ -106,7 +106,7 @@ gee = ["earthengine-api >=1.7.26", "google-api-python-client >=2.0", "google-clo
 jaxa = ["jaxa.earth >=0.1.6,<0.2", "gportal >=0.4,<0.5", "paramiko >=3.1,<4"]
 openeo = ["openeo >=0.54"]
 sentinel-hub = ["sentinelhub >=3.11.5"]
-stac = ["pyramids-core[stac] >=0.83.0"]
+stac = ["pyramids-core[stac] >=0.86.0"]
 # digitalearth is the visualization ORCHESTRATOR for the whole stack: it reads
 # pyramids objects and composes the render across its four backend tiers
 # (matplotlib / HoloViz / PyVista / MapLibre), delegating the drawing itself to

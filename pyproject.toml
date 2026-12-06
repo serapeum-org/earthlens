@@ -1,6 +1,6 @@
 [project]
 name = "earthlens"
-version = "0.34.0"
+version = "0.35.0"
 description = "remote sensing package"
 readme = {file = "README.md", content-type = "text/markdown"}
 authors = [
@@ -30,12 +30,12 @@ requires-python = ">=3.11.5,<4"
 # five is conflict-free — the irreconcilable pins only meet if a user asks for
 # two conflicting extras at once, exactly as before the split.
 dependencies = [
-    "earthlens-core ==0.34.0",
-    "earthlens-atmosphere ==0.34.0",
-    "earthlens-ocean ==0.34.0",
-    "earthlens-imagery ==0.34.0",
-    "earthlens-land ==0.34.0",
-    "earthlens-hazards ==0.34.0",
+    "earthlens-core ==0.35.0",
+    "earthlens-atmosphere ==0.35.0",
+    "earthlens-ocean ==0.35.0",
+    "earthlens-imagery ==0.35.0",
+    "earthlens-land ==0.35.0",
+    "earthlens-hazards ==0.35.0",
 ]
 
 
@@ -158,7 +158,7 @@ dev = [
     # pyramids-core[viz] (cleopatra): the showcase notebooks render rasters and
     # animate Dataset stacks via Dataset.plot / DatasetCollection.plot; not a
     # runtime dep of earthlens itself.
-    "pyramids-core[viz] >=0.83.0",
+    "pyramids-core[viz] >=0.86.0",
     # cleopatra: the showcase notebooks import it directly (ArrayGlyph,
     # animation.embed_gif, ArrayGlyph.save_animation); add_reference_map /
     # save_animation(crf=...) landed in 0.22.0, the animate() default
@@ -286,7 +286,7 @@ docs = [
     # matplotlib: mkdocs-jupyter runs the notebooks at build time.
     "matplotlib >=3.5",
     # pyramids-core[viz] (cleopatra): showcase notebooks plot/animate Datasets.
-    "pyramids-core[viz] >=0.83.0",
+    "pyramids-core[viz] >=0.86.0",
     # [tiles] (pyproj, xyzservices): the satellite showcase textures its globe from
     # an XYZ basemap via cleopatra.basemap.tiles, which lives behind that extra.
     # It arrives transitively through pyramids-core[viz], but an imported package

@@ -1,5 +1,16 @@
 # Change Log
 
+## 0.35.0 (2026-12-06)
+
+### Feat
+
+- finish the errors= partial-failure convention across the multi-item backends (#1431)
+
+### Refactor
+
+- **gee**: move COG writes to the public Dataset.to_cog facade (#1433)
+- **examples**: render example notebooks through cleopatra glyphs (#1428)
+
 ## 0.34.0 (2026-11-18)
 
 ### Fix

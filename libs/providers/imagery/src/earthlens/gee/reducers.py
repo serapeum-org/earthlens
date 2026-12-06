@@ -1372,7 +1372,7 @@ def _reduce_whole_window(
     # `{span_days}D` bins are epoch-anchored, and a span straddling a bin boundary
     # would split in two -- `reduced[0][1]` would then silently drop every scene
     # past the first bucket.
-    reduced = stack.reduce_time(
+    reduced = stack.resample(
         list(index), freq=f"{span_days}D", op=op, q=q, origin=index.min()
     )
     return reduced[0][1]
