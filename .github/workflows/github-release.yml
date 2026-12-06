@@ -3,13 +3,21 @@ name: github-release
 permissions:
   contents: read
 
+# Serialize releases: one release runs at a time (a second dispatch queues, it does not cancel). NOTE this
+# does NOT prevent a duplicate-version/tag collision: until a release PR is merged, main is still unbumped,
+# so a second release dispatched before that merge recomputes the same version and fails at tag push. Rule:
+# merge each release PR into main before dispatching the next. Releases are rare and admin-only.
+concurrency:
+  group: github-release
+  cancel-in-progress: false
+
 on:
   workflow_dispatch:
     inputs:
       release-branch:
-        description: "Branch to create release from"
+        description: "Branch to cut the release on. Leave empty to create one from the tip of main."
         required: false
-        default: "main"
+        default: ""
       increment:
         description: "Version increment type"
         required: false
@@ -36,39 +44,352 @@ on:
         default: false
 
 jobs:
-  wheel-test:
-    uses: ./.github/workflows/wheel-test.yml
-
-  release:
-    needs: wheel-test
+  # Resolve the release branch BEFORE anything builds or tests, so wheel-test and the release job run on the
+  # SAME branch. Admins only. When `release-branch` is empty, create one from the tip of main and use it
+  # exactly as if it had been passed.
+  prepare:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    outputs:
+      branch: ${{ steps.resolve.outputs.branch }}
+      # 'true' only when THIS run created the branch. cleanup-on-failure deletes a branch only when
+      # this says so, rather than inferring ownership from the `release/auto-*` name -- an
+      # operator-supplied branch that happens to match that pattern is not ours to delete.
+      created: ${{ steps.resolve.outputs.created }}
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          ref: ${{ inputs.release-branch }}
-
       - name: Check actor is a repository admin
+        # Every `${{ }}` below reaches the shell through `env`, never through the script body: GitHub expands an
+        # expression into the script *before* bash parses it, so an interpolated value is read as shell source
+        # rather than as data.
         run: |
-          PERMISSION=$(gh api repos/${{ github.repository }}/collaborators/${{ github.actor }}/permission --jq '.permission')
-          echo "Permission level for ${{ github.actor }}: $PERMISSION"
+          PERMISSION=$(gh api "repos/$REPOSITORY/collaborators/$ACTOR/permission" --jq '.permission')
+          echo "Permission level for $ACTOR: $PERMISSION"
           if [ "$PERMISSION" != "admin" ]; then
-            echo "::error::${{ github.actor }} is not a repository admin. Only admins can trigger releases."
+            echo "::error::$ACTOR is not a repository admin. Only admins can trigger releases."
             exit 1
           fi
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPOSITORY: ${{ github.repository }}
+          ACTOR: ${{ github.actor }}
+
+      - name: Verify the repo allows merge commits
+        # The release PR must be merged with a MERGE COMMIT so the tagged bump commit lands on main as an
+        # ancestor; a squash merge rewrites the SHA and orphans the tag. Fail fast here, before any branch,
+        # bump or tag is cut, if merge commits are disabled.
+        run: |
+          set -euo pipefail
+          ALLOWED=$(gh api "repos/$REPOSITORY" --jq '.allow_merge_commit')
+          echo "allow_merge_commit: ${ALLOWED}"
+          if [ "${ALLOWED}" != "true" ]; then
+            echo "::error::Enable 'Allow merge commits' (Settings>General) or the release tag orphans off main"
+            exit 1
+          fi
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPOSITORY: ${{ github.repository }}
+
+      - name: Checkout main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:  # zizmor: ignore[artipacked] prepare job creates and pushes the release branch with this token
+          fetch-depth: 0
+          ref: main
+
+      - name: Resolve or create the release branch
+        id: resolve
+        env:
+          GIVEN_BRANCH: ${{ inputs.release-branch }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          # Normalise a fully-qualified ref so `refs/heads/main` cannot slip past the main check below.
+          GIVEN_BRANCH="${GIVEN_BRANCH#refs/heads/}"
+          if [ "$GIVEN_BRANCH" = "main" ]; then
+            echo "::error::Cannot release on 'main' (protected; the bump push is rejected). Leave empty to auto-create."
+            exit 1
+          fi
+          if [ -n "$GIVEN_BRANCH" ]; then
+            # Reject anything that is not a legal branch name before it reaches ls-remote, where a glob
+            # would be matched rather than looked up ("*" resolves against every ref). Also catches
+            # whitespace, "..", a leading "-" and the other refname rules.
+            git check-ref-format --branch "$GIVEN_BRANCH" >/dev/null 2>&1 \
+              || { echo "::error::release-branch '$GIVEN_BRANCH' is not a valid branch name"; exit 1; }
+            # Must be the FULL refspec. `ls-remote --heads origin <name>` matches on any trailing path
+            # segment, so a nonexistent "foo" validates against refs/heads/ci/foo -- the guard passed
+            # exactly the typos it was added to catch. `--exit-code origin refs/heads/<name>`
+            # distinguishes correctly: 0 found, 2 absent, anything else a transport/auth failure.
+            set +e
+            LS_ERR="$(git ls-remote --exit-code origin "refs/heads/$GIVEN_BRANCH" 2>&1 >/dev/null)"
+            RC=$?
+            set -e
+            case "$RC" in
+              0) ;;
+              2) echo "::error::release-branch '$GIVEN_BRANCH' does not exist on origin"; exit 1 ;;
+              *) printf 'git ls-remote failed (exit %s): %s\n' "$RC" "$LS_ERR"
+                 echo "::error::could not reach origin to verify '$GIVEN_BRANCH' (ls-remote exit $RC; see log above)"
+                 exit 1 ;;
+            esac
+            echo "Using the given release branch: $GIVEN_BRANCH"
+            BRANCH="$GIVEN_BRANCH"
+            CREATED=false
+          else
+            BRANCH="release/auto-${RUN_ID}-${RUN_ATTEMPT}"
+            echo "No release branch given; creating $BRANCH from the tip of main"
+            git switch -c "$BRANCH"
+            git push -u origin "$BRANCH"
+            CREATED=true
+          fi
+          echo "branch=$BRANCH" >> "$GITHUB_OUTPUT"
+          echo "created=$CREATED" >> "$GITHUB_OUTPUT"
+
+  # Build every distribution's wheel and run it across the OS/Python matrix on the release branch (its
+  # PRE-BUMP tip -- the version bump + lockfile land later, in the release job), so a wheel that cannot
+  # install or import on a supported target blocks the tag/release/PyPI chain.
+  wheel-test:
+    needs: prepare
+    uses: ./.github/workflows/wheel-test.yml
+    with:
+      branch: ${{ needs.prepare.outputs.branch }}
+
+  release:
+    needs: [prepare, wheel-test]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Checkout the release branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:  # zizmor: ignore[artipacked] the release action pushes the bump + tag commit with this token
+          fetch-depth: 0
+          ref: ${{ needs.prepare.outputs.branch }}
 
       - name: Create GitHub Release with Commitizen
         uses: serapeum-org/github-actions/actions/release/github@38c111084f99d5ff5f4a1e63bedce48fe33a10c0 # github-release/v1.5.0
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
-          increment: ${{ github.event.inputs.increment }}
-          prerelease-type: ${{ github.event.inputs.prerelease_type }}
-          draft: ${{ github.event.inputs.draft }}
+          increment: ${{ inputs.increment }}
+          prerelease-type: ${{ inputs.prerelease_type }}
+          draft: ${{ inputs.draft }}
           package-manager: uv
           package-manager-version: "0.11.29"
           install-groups: "groups: dev"
+
+      # The shared release action folds the refreshed lockfile INTO the version-bump commit and guards that
+      # fold against the `cz bump --files-only` recovery path (no commit, no tag). The step below turns that
+      # abnormal path into a RED release instead of a silent tag/tree mismatch: if the bump did not land, we
+      # refuse rather than record a pre-bump SHA that PyPI later rejects as an already-existing version.
+      - name: Verify the bump commit and tag landed
+        run: |
+          set -euo pipefail
+          HEAD_SHA="$(git rev-parse HEAD)"
+          # Read the version the tree now declares; accept either quote style, fail loudly if empty.
+          VERSION="$(grep -m1 -E '^[[:space:]]*version[[:space:]]*=' pyproject.toml \
+            | sed -E 's/^[^=]*=[[:space:]]*//; s/^["'"'"']//; s/["'"'"'].*$//')"
+          if [ -z "$VERSION" ]; then
+            echo "::error::could not read the version from pyproject.toml; refusing to record a release ref"
+            exit 1
+          fi
+          # `git tag --points-at`, not `git describe --exact-match`: describe returns ONE arbitrary tag when
+          # several point at HEAD. tag_format is bare "$version" here, so the tag name is the version
+          # itself; a prefixed tag_format would need the prefix applied. A missing or mismatched tag means
+          # the bump did not land (the action's --files-only recovery path) -- refuse rather than record a
+          # pre-bump SHA that PyPI later rejects as an already-existing version.
+          TAGS="$(git tag --points-at HEAD)"
+          if [ -z "$TAGS" ]; then
+            echo "::error::HEAD ($HEAD_SHA) carries no tag: the version bump did not land. Refusing to record a ref."
+            exit 1
+          fi
+          if ! printf '%s\n' "$TAGS" | grep -qxF -- "$VERSION"; then
+            echo "tags on HEAD: $(printf '%s' "$TAGS" | tr '\n' ' ')"
+            echo "::error::no tag matching version $VERSION points at HEAD; refusing to record a ref"
+            exit 1
+          fi
+          echo "verified: HEAD $HEAD_SHA is tagged $VERSION"
+
+      # Hand the released commit to the downstream consumer. pypi-release is triggered by `workflow_run`, whose
+      # payload's head_branch points at the dispatched ref, not the branch that received the version-bump +
+      # lockfile commit above. The artifact is the one channel that crosses the workflow_run boundary.
+      # Record the SHA (the lockfile commit = the published tree), not the branch name: a SHA survives the
+      # release branch being auto-deleted after the PR merges (it stays reachable via the merge commit on
+      # main), whereas a branch name would leave a delayed re-publish unable to check anything out.
+      #
+      # Skipped on a draft. `draft` only sets the visibility of the GitHub Release PAGE -- the bump and the
+      # tag above are already pushed and this job still concludes `success`, so a consumer gated on that
+      # success would publish to PyPI (irreversible) for a release the maintainer asked to keep unpublished.
+      # The input cannot cross the workflow_run boundary, so WITHHOLDING the artifact is the signal: no token,
+      # nothing to publish. The consumer reads a missing artifact as "skip" (a present-but-empty one still
+      # hard-errors).
+      # The condition tests BOTH the boolean and the string, deliberately. `github.event.inputs.*` is
+      # documented to deliver strings for a `type: boolean` dispatch input; the newer `inputs.*` context is
+      # widely said to be typed, but the docs do not state it plainly enough to bet an irreversible PyPI
+      # upload on. `!= true && != 'true'` is correct whichever form arrives.
+      - name: Record the released commit for the downstream consumer
+        if: ${{ inputs.draft != true && inputs.draft != 'true' }}
+        run: |
+          set -euo pipefail
+          REF="$(git rev-parse HEAD)"
+          # Must be a bare 40-hex SHA. The consumer feeds this straight to `actions/checkout`; a blank or
+          # multi-line value would corrupt the $GITHUB_OUTPUT write and silently fall back to the default
+          # branch -- publishing main's (pre-bump) tree.
+          if ! printf '%s' "$REF" | grep -qE '^[0-9a-f]{40}$'; then
+            echo "::error::refusing to record a release ref that is not a 40-hex SHA: '$REF'"
+            exit 1
+          fi
+          printf '%s\n' "$REF" > release-ref.txt
+          echo "recorded release ref: $REF"
+
+      - name: Upload the release ref for pypi-release
+        if: ${{ inputs.draft != true && inputs.draft != 'true' }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: release-ref
+          path: release-ref.txt
+          # 7 days, not 1: a delayed re-publish on the workflow_run path must still find the artifact.
+          retention-days: 7
+          if-no-files-found: error
+
+      # Open the release PR into main. It is MERGED MANUALLY: main's ruleset requires a review, so the
+      # workflow cannot land the merge unattended. Merge it with a MERGE COMMIT (not squash) so the tagged
+      # bump commit stays an ancestor of main. RECOVERY: do NOT re-run a failed release. "Re-run failed jobs"
+      # keeps prepare's branch but re-bumps the already-bumped tree / collides on the existing tag; "Re-run all
+      # jobs" cuts a fresh auto-branch. Either way: delete the failed release's branch + tag, then dispatch anew.
+      - name: Open the release PR into main (merge manually)
+        # Non-fatal: a `gh pr create` hiccup must NOT fail the release run. The tag, GitHub Release and
+        # release-ref artifact are already done by this point, and pypi-release gates on this run's success --
+        # so a failed PR-open would otherwise block the publish. If it fails, open the PR by hand; the publish
+        # still proceeds.
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BRANCH: ${{ needs.prepare.outputs.branch }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          HEAD_BRANCH="$BRANCH"
+          VERSION="$(git describe --tags --abbrev=0 2>/dev/null || true)"
+          TITLE="release: land ${VERSION:-the version bump, changelog and tag} on main"
+          # Open PRs only, and pass --repo. `gh pr view <branch>` also resolves CLOSED and MERGED PRs, so an
+          # operator-supplied branch that carried an earlier (merged) PR would be reported as already having
+          # one and the release PR would never be opened -- the release would finish with nothing to merge.
+          # `if !`-guarded: under `set -e` a bare assignment would abort this step on a transient `gh` error
+          # and, with continue-on-error, take the job green with no annotation; capture-and-test keeps the
+          # failure visible.
+          if ! OPEN_PRS="$(gh pr list --repo "$REPOSITORY" --head "$HEAD_BRANCH" \
+                             --state open --json number --jq 'length')"; then
+            echo "::warning::could not list open PRs for ${HEAD_BRANCH}; open the release PR by hand."
+            exit 0
+          fi
+          if [ "$OPEN_PRS" -gt 0 ]; then
+            echo "An open PR for ${HEAD_BRANCH} already exists."
+          else
+            gh pr create \
+              --base main \
+              --head "$HEAD_BRANCH" \
+              --title "$TITLE" \
+              --body "Automated release PR. Merge MANUALLY with a MERGE COMMIT (a squash orphans the tag)."
+          fi
+          echo "Release PR for ${HEAD_BRANCH} is open; merge it manually into main."
+
+  # Delete the branch `prepare` created when a release fails or is cancelled BEFORE the tag was cut, so
+  # failed attempts stop littering the remote. It deletes a branch only when all of these hold: this run
+  # created it (`prepare.outputs.created`), no open PR targets it, and its tip carries no tag -- the last
+  # check made against origin inside the step, not from a job output. Once the tag exists the branch is
+  # kept, because the tag and GitHub Release are left in place on failure and that branch holds the only
+  # copy of the commit they point at.
+  cleanup-on-failure:
+    # `wheel-test` is not listed: it is an ancestor through `release`, and `failure()` covers the whole
+    # dependency chain, so naming it again adds nothing.
+    needs: [prepare, release]
+    # failure() || cancelled()  -- failure() alone is false for a cancelled run, which used to leave the
+    #                              branch behind on every cancel.
+    # created == 'true'         -- only ever delete a branch THIS run created, never one an operator
+    #                              supplied that happens to match the release/auto-* name.
+    # The "was it tagged?" test is done inside the step against origin, NOT from a job output -- an
+    # earlier design gated on a `tagged` release-job output, but the shared action pushes the tag
+    # internally several steps before any verify step runs, so a failure in that window leaves the tag on
+    # origin with the output unset; and a failed job's outputs are not documented to reach a dependent
+    # job. Two known limitations remain, both degrading to "branch left on origin" (the prior behaviour,
+    # never an unwanted delete): a not-yet-started job may not start on cancel, and a step killed between
+    # `git push -u` and the end of resolve publishes no `created` output.
+    if: >-
+      ${{ (failure() || cancelled())
+          && needs.prepare.outputs.created == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: read
+    steps:
+      - name: Delete the orphaned auto-created release branch
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPOSITORY: ${{ github.repository }}
+          BRANCH: ${{ needs.prepare.outputs.branch }}
+        run: |
+          set -euo pipefail
+          # Belt and braces. Ownership is already established by the job's `created == 'true'` condition;
+          # this only refuses to act on a name that does not look like one we mint.
+          case "$BRANCH" in
+            release/auto-*) ;;
+            *) echo "Not an auto-created branch name ($BRANCH); leaving it."; exit 0 ;;
+          esac
+
+          # --repo is mandatory: this job has no checkout, and `gh` resolves the repository from --repo,
+          # GH_REPO or a git remote -- never from GITHUB_REPOSITORY. Without it the call exits 1 ("fatal:
+          # not a git repository") on every run, and swallowing that error made this guard unreachable, so
+          # the branch was deleted even under an open PR. `pr list --state open` rather than `pr view`,
+          # because `pr view <branch>` also resolves closed and merged PRs, which would block cleanup of a
+          # reused branch name forever. `if !`-guarded: under `set -e` a bare assignment aborts the step on
+          # a transient `gh` error, taking the job red with the branch left behind; capture-and-test keeps
+          # the branch deliberately, with a warning, when the lookup cannot run.
+          if ! OPEN_PRS="$(gh pr list --repo "$REPOSITORY" --head "$BRANCH" \
+                             --state open --json number --jq 'length')"; then
+            echo "::warning::could not list open PRs for $BRANCH; keeping the branch to be safe"
+            exit 0
+          fi
+          if [ "$OPEN_PRS" -gt 0 ]; then
+            echo "An open PR exists for $BRANCH; leaving the branch for the PR."
+            exit 0
+          fi
+
+          # Never delete a branch whose tip is tagged. Once the bump commit carries a tag, this branch
+          # holds the only copy of it (the tag and GitHub Release are deliberately kept on failure), so
+          # deleting it strands the tag and makes the next dispatch recompute the same version and collide.
+          # Asked of origin, not taken from a job output (see the job-level comment for why).
+          TIP="$(gh api "repos/$REPOSITORY/git/ref/heads/$BRANCH" --jq '.object.sha' 2>/dev/null || true)"
+          if [ -z "$TIP" ]; then
+            echo "branch $BRANCH is already gone; nothing to delete"
+            exit 0
+          fi
+          # `repos/<repo>/tags` exposes `.commit.sha` (dereferenced to the commit), unlike
+          # git/matching-refs/tags whose `.object.sha` is the tag-object sha for an annotated tag and would
+          # never equal $TIP. `--paginate` so a newly cut tag past page one is not missed. Capture then
+          # match with a here-string (no pipe): a transient `gh` error or a SIGPIPE on `grep`'s first match
+          # would otherwise make the pipeline non-zero and fall through to the delete.
+          if ! TAG_SHAS="$(gh api --paginate "repos/$REPOSITORY/tags" --jq '.[].commit.sha')"; then
+            echo "::warning::could not list tags to check if $BRANCH is tagged; keeping the branch to be safe"
+            exit 0
+          fi
+          if grep -qxF "$TIP" <<< "$TAG_SHAS"; then
+            echo "$BRANCH tip ($TIP) is tagged; keeping the branch so the tag stays reachable."
+            exit 0
+          fi
+
+          echo "Deleting orphaned release branch $BRANCH (tip $TIP, untagged)"
+          # Classify by the ACTUAL API responses: deleting a ref that does not exist -> 422 "Reference does
+          # not exist" (benign, already gone); a repo we cannot reach -> 404 "Not Found" (a real failure).
+          # The previous `|| echo "already gone"` swallowed every code -- 403, 404, 5xx -- reporting a
+          # cleanup that did not happen.
+          if ! ERR="$(gh api -X DELETE "repos/$REPOSITORY/git/refs/heads/$BRANCH" 2>&1)"; then
+            if printf '%s' "$ERR" | grep -q 'Reference does not exist'; then
+              echo "branch $BRANCH already gone; nothing to delete"
+            else
+              # Printed on its own lines first: an ::error:: annotation keeps only the first line.
+              printf 'failed to delete %s:\n%s\n' "$BRANCH" "$ERR"
+              echo "::error::failed to delete $BRANCH (see the log line above for the API response)"
+              exit 1
+            fi
+          fi

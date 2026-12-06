@@ -17,7 +17,19 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      branch:
+        description: "Branch / ref to build and test (defaults to the ref selected in the UI)"
+        required: false
+        default: ""
+        type: string
   workflow_call:
+    inputs:
+      branch:
+        description: "Branch / ref to build and test (the release caller forwards its release branch here)"
+        required: false
+        default: ""
+        type: string
 
 jobs:
   build-wheel:
@@ -26,6 +38,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          # Empty on the pull_request / push legs (falls back to github.ref); the
+          # release flow passes its resolved release branch here via workflow_call.
+          ref: ${{ inputs.branch || github.ref }}
 
       - name: Set up Python
         uses: serapeum-org/github-actions/actions/python-setup/uv@38c111084f99d5ff5f4a1e63bedce48fe33a10c0 # uv/v1.2.1
@@ -129,6 +144,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          # Match the branch the wheel was built from, so the test sources and the
+          # built wheel are the same tree (see the build-wheel checkout above).
+          ref: ${{ inputs.branch || github.ref }}
 
       - name: Download wheel artifact
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
