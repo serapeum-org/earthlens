@@ -944,8 +944,8 @@ datasets:
         units: ppm
       total-column-carbon-monoxide:
         cds_variable: total_column_carbon_monoxide
-        nc_variable: total_column_carbon_monoxide
-        units: unknown
+        nc_variable: tcco
+        units: kg m**-2
       accumulated-carbon-dioxide-ecosystem-respiration:
         cds_variable: accumulated_carbon_dioxide_ecosystem_respiration
         nc_variable: accumulated_carbon_dioxide_ecosystem_respiration
