@@ -24,9 +24,13 @@ from pathlib import Path
 from types import MappingProxyType
 
 import pytest
+import yaml
 
 #: Repo root, resolved from this file (libs/core/tests/ -> three levels up).
 _ROOT = Path(__file__).resolve().parents[3]
+
+#: The GitHub Actions workflow directory, where the release chain lives.
+_WORKFLOWS = _ROOT / ".github" / "workflows"
 
 #: The core packages a provider may import from.
 _CORE_ROOTS = {
@@ -3163,4 +3167,82 @@ class TestRenderingStaysOptional:
             + "; ".join(offenders)
             + ". Move it inside the function that needs it, so importing "
             "earthlens stays free of the plotting stack"
+        )
+
+
+def _load_workflow(name: str) -> dict:
+    """Parse a workflow file, mapping PyYAML's truthy `on:` key back to the string `on`."""
+    data = yaml.safe_load((_WORKFLOWS / name).read_text(encoding="utf-8"))
+    if True in data and "on" not in data:
+        data["on"] = data.pop(True)
+    return data
+
+
+def _step_using(job: dict, uses_prefix: str) -> dict:
+    """Return the first step of a job whose `uses:` begins with the given prefix."""
+    result: dict = {}
+    for step in job.get("steps", []):
+        if not result and str(step.get("uses", "")).startswith(uses_prefix):
+            result = step
+    return result
+
+
+class TestReleaseWorkflows:
+    """Guard the github-release -> pypi-release contract (serapeum-org/earthlens#1440).
+
+    The release chain hands the bumped commit across the workflow_run boundary as the
+    `release-ref` artifact; a one-sided rename or a slip back to releasing on main is the
+    kind of regression no single-file review catches, so pin the cross-file invariants.
+    """
+
+    def test_release_is_not_cut_on_main_by_default(self):
+        """An empty release-branch auto-creates a branch; main is refused, never the default."""
+        workflow = _load_workflow("github-release.yml")
+        inputs = workflow["on"]["workflow_dispatch"]["inputs"]
+        assert inputs["release-branch"]["default"] == "", (
+            "release-branch defaulting to a non-empty value re-arms releasing in place; "
+            "it must be empty so prepare auto-creates a release branch"
+        )
+        text = (_WORKFLOWS / "github-release.yml").read_text(encoding="utf-8")
+        assert "Cannot release on 'main'" in text, "the refuse-main guard is gone"
+
+    def test_release_ref_artifact_name_agrees(self):
+        """The hand-off only works if producer and consumer name the same artifact and file."""
+        producer = _load_workflow("github-release.yml")
+        consumer = _load_workflow("pypi-release.yml")
+        upload = _step_using(producer["jobs"]["release"], "actions/upload-artifact")
+        download = _step_using(consumer["jobs"]["resolve"], "actions/download-artifact")
+        assert upload["with"]["name"] == download["with"]["name"] == "release-ref", (
+            "upload and download must name the same artifact or every release publishes nothing"
+        )
+        assert "release-ref.txt" in upload["with"]["path"]
+        assert "release-ref.txt" in (_WORKFLOWS / "pypi-release.yml").read_text(
+            encoding="utf-8"
+        )
+
+    def test_publish_checks_out_the_resolved_commit(self):
+        """Publish checks out resolve's recorded SHA, not the dispatched head_branch."""
+        consumer = _load_workflow("pypi-release.yml")
+        publish = consumer["jobs"]["publish"]
+        checkout = _step_using(publish, "actions/checkout")
+        # The resolved-ref checkout is the whole point: it pins the bumped commit, never the
+        # dispatched head_branch that the old publish step used.
+        assert checkout["with"]["ref"] == "${{ needs.resolve.outputs.ref }}"
+        assert publish["needs"] == "resolve"
+
+    def test_resolve_can_download_the_artifact_and_is_fork_guarded(self):
+        """Resolve needs actions:read for the cross-run download and runs only for this repo."""
+        consumer = _load_workflow("pypi-release.yml")
+        resolve = consumer["jobs"]["resolve"]
+        assert resolve["permissions"]["actions"] == "read"
+        assert "head_repository.fork == false" in resolve["if"]
+
+    def test_wheel_test_accepts_a_branch_input(self):
+        """The release flow forwards its branch, so wheel-test must expose that input."""
+        wheel = _load_workflow("wheel-test.yml")
+        assert "branch" in wheel["on"]["workflow_call"]["inputs"]
+        assert "branch" in wheel["on"]["workflow_dispatch"]["inputs"]
+        release = _load_workflow("github-release.yml")
+        assert release["jobs"]["wheel-test"]["with"]["branch"] == (
+            "${{ needs.prepare.outputs.branch }}"
         )
