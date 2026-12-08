@@ -132,7 +132,9 @@ class _FakeLabeledArray:
 
     def __init__(self, unit="degrees_north", attributes=None):
         self.unit = unit
-        self.attributes = {"long_name": "Latitude"} if attributes is None else attributes
+        self.attributes = (
+            {"long_name": "Latitude"} if attributes is None else attributes
+        )
 
 
 class _ContainerThatCannotClose:
