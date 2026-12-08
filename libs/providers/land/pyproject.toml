@@ -44,7 +44,7 @@ gbif = ["pygbif >=0.6.6"]
 # (`DatasetCollection.groupby`), which pyramids-core 0.81+ routes through the
 # `pyramids.compute_backend` plugin; 0.3.0 is the first release implementing
 # the `read_raster_array_lazy` capability 0.81+ calls.
-worldpop = ["worldpoppy >=0.4", "py7zr >=0.20", "pyramids-lazy >=0.3.0"]
+worldpop = ["worldpoppy >=0.4", "py7zr >=0.20", "pyramids-lazy >=0.4.0"]
 
 # This distribution's slice of the facade's data-source table.
 [project.entry-points."earthlens.backends"]

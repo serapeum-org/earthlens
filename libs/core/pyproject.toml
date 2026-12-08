@@ -34,20 +34,22 @@ requires-python = ">=3.11.5,<4"
 # unconditionally-registered console script. No provider SDK belongs here —
 # those live in the thematic provider distributions' own dependencies.
 dependencies = [
-    # Floor 0.86.0: pyramids-core 0.81 moved its lazy/dask backend out into a
+    # Floor 0.87.0: pyramids-core 0.81 moved its lazy/dask backend out into a
     # separate `pyramids-lazy` plugin (discovered through the
     # `pyramids.compute_backend` entry point) and made it mandatory for every
     # reduction (`DatasetCollection` reductions, `read_array(chunks=)`,
     # `map_blocks`, lazy focal filters); 0.83.0 made the engine accessors the
     # sole public Dataset API and ships the compatible lazy backend
-    # (pyramids-lazy >=0.3.0). The providers whose reductions run under a plain
+    # (pyramids-lazy >=0.4.0). The providers whose reductions run under a plain
     # install (worldpop, nwp, earthdata) therefore declare `pyramids-lazy`
     # directly; see each provider's pyproject. 0.86.0 renamed the NetCDF base to
     # `NetCDFBase` (the concrete whole-file container is now `NetCDF`) and
     # renamed `DatasetCollection.reduce_time` to `resample` — earthlens is
-    # migrated onto `resample` and the `NetCDF` / `NetCDFBase` surface, so
-    # 0.86.0 is the floor.
-    "pyramids-core >=0.86.0",
+    # migrated onto `resample`, the `NetCDF` / `NetCDFBase` surface, and the
+    # engine accessors (`ds.io`, `ds.bands`), so none of pyramids' pre-0.87
+    # deprecations fire. 0.87.0 only adds optional GPU dispatch seams (no API
+    # earthlens calls) — the floor tracks the current release and the lock.
+    "pyramids-core >=0.87.0",
     "geopandas >=1.0.0",
     "joblib >=1.5.0",
     "loguru >=0.7.3",

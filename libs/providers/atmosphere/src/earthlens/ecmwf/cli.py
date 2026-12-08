@@ -194,9 +194,9 @@ def _variable_meta(variable: Any) -> dict[str, Any] | None:
     A NetCDF variable reaches us as one of two objects, because not every
     variable can be presented as a raster: a gridded one arrives as a pyramids
     `Variable` carrying `band_units` and `global_attributes`, while a variable
-    with no x/y dimensions — an observation table's columns — arrives as the
-    underlying GDAL `MDArray`, whose unit and attributes are read through its
-    own accessors.
+    with no x/y dimensions — an observation table's columns — arrives as a
+    pyramids `LabeledArray`, whose units and metadata are read through its
+    `unit` and `attributes` accessors.
 
     Args:
         variable: The object `NetCDF.get_variable` returned.
@@ -211,13 +211,9 @@ def _variable_meta(variable: Any) -> dict[str, Any] | None:
         long_name = (getattr(variable, "global_attributes", None) or {}).get(
             "long_name", ""
         )
-    elif hasattr(variable, "GetUnit"):
-        units = variable.GetUnit() or ""
-        attributes = {
-            attribute.GetName(): attribute.ReadAsString()
-            for attribute in (variable.GetAttributes() or [])
-        }
-        units = units or attributes.get("units", "")
+    elif hasattr(variable, "unit"):
+        attributes = getattr(variable, "attributes", None) or {}
+        units = (variable.unit or "") or attributes.get("units", "")
         long_name = attributes.get("long_name", "")
     if not (units or long_name):
         return None
