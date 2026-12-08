@@ -137,7 +137,7 @@ def from_orca(
         data_locations={"z": "face"},
         epsg=epsg,
     )
-    result = mesh.to_dataset(
+    result = mesh.io.to_dataset(
         "z", cell_size=cell_size, method=method, epsg=epsg, nodata=nodata
     )
     return result
