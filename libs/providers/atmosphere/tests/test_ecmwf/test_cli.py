@@ -127,27 +127,12 @@ class _FakeGridVariable:
         return self
 
 
-class _FakeAttribute:
-    """One GDAL attribute on an MDArray."""
+class _FakeLabeledArray:
+    """Stands in for the pyramids `LabeledArray` a table column becomes."""
 
-    def __init__(self, name, value):
-        self._name, self._value = name, value
-
-    def GetName(self):  # noqa: N802 - GDAL's own casing
-        return self._name
-
-    def ReadAsString(self):  # noqa: N802 - GDAL's own casing
-        return self._value
-
-
-class _FakeMdArray:
-    """Stands in for the GDAL MDArray a table column becomes."""
-
-    def GetUnit(self):  # noqa: N802 - GDAL's own casing
-        return "degrees_north"
-
-    def GetAttributes(self):  # noqa: N802 - GDAL's own casing
-        return [_FakeAttribute("long_name", "Latitude")]
+    def __init__(self, unit="degrees_north", attributes=None):
+        self.unit = unit
+        self.attributes = {"long_name": "Latitude"} if attributes is None else attributes
 
 
 class _ContainerThatCannotClose:
@@ -993,8 +978,36 @@ class TestDeepProber:
         }
 
     def test_variable_meta_reads_a_table_column(self):
-        """A variable with no x/y dimension arrives as the raw MDArray."""
-        assert ecmwf_cli._variable_meta(_FakeMdArray()) == {
+        """A variable with no x/y dimension arrives as a pyramids LabeledArray."""
+        assert ecmwf_cli._variable_meta(_FakeLabeledArray()) == {
+            "long_name": "Latitude",
+            "units": "degrees_north",
+        }
+
+    def test_variable_meta_reads_a_real_labeled_array_column(self, tmp_path):
+        """Guard against fake drift: read a non-gridded column off real pyramids.
+
+        The fake above encodes earthlens's assumption about the object shape
+        `NetCDF.get_variable` returns for a table column; this reads the units
+        off an actual pyramids `LabeledArray` so the assumption cannot silently
+        go stale against a new pyramids release.
+        """
+        xr = pytest.importorskip("xarray")
+        from pyramids.netcdf import NetCDF
+
+        path = tmp_path / "obs.nc"
+        xr.Dataset(
+            {
+                "latitude": (
+                    "index",
+                    [0.0, 1.0, 2.0],
+                    {"units": "degrees_north", "long_name": "Latitude"},
+                )
+            },
+            coords={"index": [0, 1, 2]},
+        ).to_netcdf(path)
+        variable = NetCDF.read_file(path).get_variable("latitude")
+        assert ecmwf_cli._variable_meta(variable) == {
             "long_name": "Latitude",
             "units": "degrees_north",
         }
