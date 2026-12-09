@@ -615,6 +615,126 @@ class TestReadNetcdfVarMeta:
         assert ecmwf_cli._read_netcdf_var_meta(str(target)) == {}
 
 
+def _write_observation_table(path):
+    """Write an IGRA-style observation table: units live in a data column.
+
+    One row per observation; the variable name and its units are string
+    columns (`observed_variable` / `units`) rather than variable metadata,
+    which is why pairing the two columns — not reading variable metadata — is
+    what recovers them.
+    """
+    import netCDF4
+
+    rows_variable = [
+        "air_temperature",
+        "air_temperature",
+        "dew_point_depression",
+        "relative_humidity",
+    ]
+    rows_units = ["K", "K", "K", "%"]
+    ds = netCDF4.Dataset(path, "w", format="NETCDF4")
+    try:
+        ds.createDimension("index", len(rows_variable))
+        value = ds.createVariable("observation_value", "f4", ("index",))
+        value[:] = [288.1, 289.2, 2.5, 71.0]
+        observed = ds.createVariable("observed_variable", str, ("index",))
+        units = ds.createVariable("units", str, ("index",))
+        for position, (name, unit) in enumerate(zip(rows_variable, rows_units)):
+            observed[position] = name
+            units[position] = unit
+        latitude = ds.createVariable("latitude", "f4", ("index",))
+        latitude.units = "degrees_north"
+        latitude[:] = [10.0, 10.0, 11.0, 12.0]
+    finally:
+        ds.close()
+
+
+class _FakeColumn:
+    """Stands in for the pyramids variable of a string data column."""
+
+    def __init__(self, values):
+        self.values = values
+
+
+class _FakeTableContainer:
+    """A container exposing named columns, like an observation table's."""
+
+    def __init__(self, columns):
+        self._columns = {name: _FakeColumn(values) for name, values in columns.items()}
+        self.variable_names = list(self._columns)
+
+    def get_variable(self, name):
+        return self._columns[name]
+
+
+class TestObservationTableUnits:
+    """An observation table carries its units as data, not as variable metadata."""
+
+    def test_units_are_read_from_the_matching_data_column(self, tmp_path):
+        """Units come from `units` where `observed_variable` matches, via real pyramids."""
+        pytest.importorskip("netCDF4")
+        target = tmp_path / "igra.nc"
+        _write_observation_table(str(target))
+
+        schema = ecmwf_cli._read_netcdf_var_meta(str(target))
+
+        assert schema.get("air_temperature") == {"long_name": "", "units": "K"}
+        assert schema.get("dew_point_depression") == {"long_name": "", "units": "K"}
+        assert schema.get("relative_humidity") == {"long_name": "", "units": "%"}
+
+    def test_a_name_with_conflicting_units_is_declined(self):
+        """A wrong unit is worse than a placeholder, so ambiguity is not guessed."""
+        container = _FakeTableContainer(
+            {
+                "observed_variable": ["glacier_area", "glacier_area", "elevation"],
+                "units": ["%", "km2", "m"],
+            }
+        )
+
+        schema = ecmwf_cli._observation_table_schema(container)
+
+        assert "glacier_area" not in schema, "a name with two units must be declined"
+        assert schema == {"elevation": {"long_name": "", "units": "m"}}
+
+    def test_a_file_without_the_columns_is_not_a_table(self):
+        """The two columns together mark an observation table; neither alone does."""
+        container = _FakeTableContainer({"observed_variable": ["t2m"]})
+
+        assert ecmwf_cli._observation_table_schema(container) == {}
+
+    def test_byte_valued_rows_are_decoded(self):
+        """A producer that stores each row as bytes still pairs name to units."""
+        container = _FakeTableContainer(
+            {
+                "observed_variable": [b"air_temperature", b"air_temperature"],
+                "units": [b"K", b"K"],
+            }
+        )
+
+        assert ecmwf_cli._observation_table_schema(container) == {
+            "air_temperature": {"long_name": "", "units": "K"}
+        }
+
+    def test_columns_of_unequal_length_are_declined(self):
+        """Columns that do not line up row-for-row cannot be paired."""
+        container = _FakeTableContainer(
+            {"observed_variable": ["a", "b"], "units": ["K"]}
+        )
+
+        assert ecmwf_cli._observation_table_schema(container) == {}
+
+    def test_a_variable_without_values_reads_as_empty(self):
+        """A column exposing no values contributes no strings."""
+        assert ecmwf_cli._column_strings(SimpleNamespace()) == []
+
+    def test_a_non_one_dimensional_column_is_skipped(self):
+        """A column that is not a per-row vector is not read as one."""
+        assert (
+            ecmwf_cli._column_strings(SimpleNamespace(values=SimpleNamespace(ndim=2)))
+            == []
+        )
+
+
 class TestDiscardScratch:
     """Removing one probe's scratch directory, and what it records if it cannot."""
 
