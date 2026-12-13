@@ -158,7 +158,11 @@ dev = [
     # pyramids-core[viz] (cleopatra): the showcase notebooks render rasters and
     # animate Dataset stacks via Dataset.plot / DatasetCollection.plot; not a
     # runtime dep of earthlens itself.
-    "pyramids-core[viz] >=0.87.0",
+    #
+    # Floor raised to 0.88.0: 0.88.0 deprecates `MeshDataset.data_vars` in favour of
+    # `.variables`/`mesh[name]` (removed at 0.90.0) -- not used anywhere in this repo,
+    # confirmed by grep, so the bump needed no call-site migration.
+    "pyramids-core[viz] >=0.88.0",
     # cleopatra: the showcase notebooks import it directly (ArrayGlyph,
     # animation.embed_gif, ArrayGlyph.save_animation); add_reference_map /
     # save_animation(crf=...) landed in 0.22.0, the animate() default
@@ -202,7 +206,25 @@ dev = [
     # Still absent upstream: a globe counterpart to `Map.animate` that takes a raster
     # stack (Digital-Earth#173), which is why the El Nino notebook drives the globe
     # animation through its own FuncAnimation loop.
-    "digitalearth >=0.13.0",
+    #
+    # Floor raised to 0.19.0: the three non-static tiers only became reliably inline
+    # in a notebook export across 0.14-0.18 (InteractiveMap #561, WebMap's static-HTML
+    # fallback #562 then its `web.inline` option #578, Scene3D #560) -- a notebook
+    # exercising `backend="interactive"/"web"/"3d"` on an older floor can build the
+    # object but not render it in the saved notebook. 0.19.0 additionally fixes a
+    # kernel-crashing segfault in backend="3d": a large raster carrying a no-data
+    # border or a flat region crashed vtkDecimatePro outright (Digital-Earth#606,
+    # fixed by #608's grid-striding reduction instead of decimate_pro).
+    #
+    # Floor raised to 0.21.0: fixes TileRoute addressing its pyramid by basename instead
+    # of relative to the page (#628, fixed by #630 -- the DEM notebook's web cell was
+    # broken by this), null/empty geometry rows crashing the 3d/interactive tiers (#624,
+    # fixed by #626), a too-complex polygon layer hanging those same two tiers instead
+    # of failing fast (#625, fixed by #627), a Web-Mercator frame blowing out past the
+    # valid world bound on a pole-touching polygon (#637, fixed by #638), and adds an
+    # `inline="static"` self-contained render mode for backend="interactive" (#634,
+    # added by #636) mirroring the one `backend="web"` already had.
+    "digitalearth >=0.21.0",
     "pre-commit >=3.7.1",
     "pre-commit-hooks >=4.6.0",
     # mypy: the `mypy` pre-commit hook and the lint.yml `static` job type-check src.
@@ -270,7 +292,7 @@ notebooks = [
     # here rather than in `dev` because they are a heavy stack -- geoviews,
     # datashader, pyvista, trame, geovista, maplibre, lonboard -- that only four
     # notebooks need, and `dev` is synced for every test run.
-    "digitalearth[interactive,3d,web] >=0.13.0",
+    "digitalearth[interactive,3d,web] >=0.21.0",
 ]
 docs = [
     "mkdocs >=1.5.3",
@@ -287,7 +309,8 @@ docs = [
     # matplotlib: mkdocs-jupyter runs the notebooks at build time.
     "matplotlib >=3.5",
     # pyramids-core[viz] (cleopatra): showcase notebooks plot/animate Datasets.
-    "pyramids-core[viz] >=0.87.0",
+    # Floor 0.88.0 -- see the `dev` group's comment on this same bump.
+    "pyramids-core[viz] >=0.88.0",
     # [tiles] (pyproj, xyzservices): the satellite showcase textures its globe from
     # an XYZ basemap via cleopatra.basemap.tiles, which lives behind that extra.
     # It arrives transitively through pyramids-core[viz], but an imported package
@@ -295,7 +318,7 @@ docs = [
     "cleopatra[tiles] >=0.46.0",
     # digitalearth: mkdocs-jupyter renders the example notebooks, which import it
     # for their maps, charts and animations. Also in `dev` -- see the comment there.
-    "digitalearth >=0.13.0",
+    "digitalearth >=0.21.0",
     # python-dotenv: showcase notebooks load credentials from a repo-root .env.
     "python-dotenv >=1.0",
     # scipy: the satellite showcase blurs the logo's drop shadow with
