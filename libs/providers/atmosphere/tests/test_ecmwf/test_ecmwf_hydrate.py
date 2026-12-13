@@ -1056,6 +1056,21 @@ class TestAuditServeability:
         # As of 2026-09-23 the store offers none of: wind direction (4 rows),
         # fog, surface roughness (2 rows).
         "reanalysis-pan-carra-means": 7,
+        # Captured 2026-12-13 when the fixture was refreshed to cover
+        # cems-glofas-seasonal (its dis24 row is hydrated in this PR). The
+        # refresh re-snapshotted the public constraints.json for every dataset
+        # that now promises data; these eight ship rows the current store
+        # constraints do not serve - upstream drift since the previous capture,
+        # not a catalog edit here. The GloFAS stores each miss one row; the
+        # CARRA/CERRA reanalyses miss the counts shown.
+        "cems-glofas-forecast": 1,
+        "cems-glofas-reforecast": 1,
+        "cems-glofas-seasonal": 1,
+        "reanalysis-carra-height-levels": 7,
+        "reanalysis-carra-model-levels": 11,
+        "reanalysis-carra-pressure-levels": 14,
+        "reanalysis-carra-single-levels": 67,
+        "reanalysis-cerra-land": 36,
     }
 
     #: Datasets whose store was unreachable when the fixture was last captured,

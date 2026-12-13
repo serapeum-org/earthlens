@@ -845,12 +845,12 @@ datasets:
         units: ppm
       accumulated-carbon-dioxide-ecosystem-respiration:
         cds_variable: accumulated_carbon_dioxide_ecosystem_respiration
-        nc_variable: accumulated_carbon_dioxide_ecosystem_respiration
-        units: unknown
+        nc_variable: aco2rec
+        units: kg m**-2
       accumulated-carbon-dioxide-gross-primary-production:
         cds_variable: accumulated_carbon_dioxide_gross_primary_production
-        nc_variable: accumulated_carbon_dioxide_gross_primary_production
-        units: unknown
+        nc_variable: aco2gpp
+        units: kg m**-2
       accumulated-carbon-dioxide-net-ecosystem-exchange:
         cds_variable: accumulated_carbon_dioxide_net_ecosystem_exchange
         nc_variable: accumulated_carbon_dioxide_net_ecosystem_exchange
@@ -944,8 +944,8 @@ datasets:
         units: ppm
       total-column-carbon-monoxide:
         cds_variable: total_column_carbon_monoxide
-        nc_variable: total_column_carbon_monoxide
-        units: unknown
+        nc_variable: tcco
+        units: kg m**-2
       accumulated-carbon-dioxide-ecosystem-respiration:
         cds_variable: accumulated_carbon_dioxide_ecosystem_respiration
         nc_variable: accumulated_carbon_dioxide_ecosystem_respiration

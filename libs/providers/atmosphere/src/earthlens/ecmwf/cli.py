@@ -223,10 +223,11 @@ def _variable_meta(variable: Any) -> dict[str, Any] | None:
 def _exposed_variable(container: Any, name: str) -> Any | None:
     """Return one variable of `container`, or None when it cannot be exposed.
 
-    Not every variable in a NetCDF file can be presented as an array: a string
-    column — an observation table's variable-name or units column — raises
-    rather than returning. That is a property of the one variable, so it is
-    reported as None and the rest of the file is still read.
+    Reading a variable can still raise for a type pyramids cannot present; the
+    guard reports that as None so the rest of the file is read. A string column
+    is no longer such a case — under pyramids 0.83 it returns a `LabeledArray`
+    rather than raising, and an observation table's unit columns are read from
+    those (see `_observation_table_schema`).
 
     Args:
         container: The pyramids NetCDF container.
@@ -241,6 +242,97 @@ def _exposed_variable(container: Any, name: str) -> Any | None:
         return None
 
 
+#: The two string columns of a CDS in-situ observation table: the variable
+#: name of each observation and its units, carried as data rather than as
+#: variable metadata. Their joint presence is what marks a file as such a table.
+_OBSERVED_VARIABLE_COLUMN = "observed_variable"
+_UNITS_COLUMN = "units"
+
+
+def _column_strings(variable: Any) -> list[str]:
+    """Read one string column as a list of plain, stripped strings.
+
+    An observation table stores each row's variable name and units as string
+    data columns, which pyramids exposes through the column's `values` array.
+    Every element is normalised to a stripped `str` — decoding bytes — so the
+    pairing works whether the producer stored `NC_CHAR` or `NC_STRING`. A
+    column that is not one-dimensional is not a per-row vector and reads as
+    empty.
+
+    Args:
+        variable: The pyramids variable for a string column.
+
+    Returns:
+        One string per row, or an empty list when the column has no readable
+        one-dimensional values.
+    """
+    values = getattr(variable, "values", None)
+    strings: list[str] = []
+    if values is not None and getattr(values, "ndim", 1) == 1:
+        for item in values:
+            text = (
+                item.decode("utf-8", "ignore") if isinstance(item, bytes) else str(item)
+            )
+            strings.append(text.strip())
+    return strings
+
+
+def _pair_column_units(names: list[str], units: list[str]) -> dict[str, dict[str, Any]]:
+    """Map each observed-variable name to its single unit.
+
+    A name that appears with more than one unit is ambiguous and is dropped
+    rather than guessed, because a wrong unit is worse than a placeholder. An
+    empty name or unit contributes nothing.
+
+    Args:
+        names: The `observed_variable` column, one entry per row.
+        units: The `units` column, aligned to `names` row-for-row.
+
+    Returns:
+        A `{name: {"long_name": "", "units": ...}}` mapping over the names that
+        resolve to exactly one unit.
+    """
+    seen: dict[str, set[str]] = {}
+    for name, unit in zip(names, units):
+        if name and unit:
+            seen.setdefault(name, set()).add(unit)
+    return {
+        name: {"long_name": "", "units": next(iter(found))}
+        for name, found in seen.items()
+        if len(found) == 1
+    }
+
+
+def _observation_table_schema(container: Any) -> dict[str, dict[str, Any]]:
+    """Read per-variable units from an observation table's data columns.
+
+    A CDS in-situ product is a long table: one row per observation, with the
+    variable name in `observed_variable` and its units in `units`, both as row
+    data. The units therefore cannot be read as variable metadata; they are
+    recovered by taking `units` where `observed_variable` matches each name.
+
+    A name that appears with more than one unit is ambiguous and is declined
+    rather than guessed, because a wrong unit is worse than a placeholder.
+
+    Args:
+        container: The pyramids NetCDF container.
+
+    Returns:
+        A `{observed_variable: {"long_name": "", "units": ...}}` mapping, empty
+        when the file is not an observation table or the columns cannot be read.
+    """
+    schema: dict[str, dict[str, Any]] = {}
+    present = set(container.variable_names or [])
+    if {_OBSERVED_VARIABLE_COLUMN, _UNITS_COLUMN} <= present:
+        name_column = _exposed_variable(container, _OBSERVED_VARIABLE_COLUMN)
+        units_column = _exposed_variable(container, _UNITS_COLUMN)
+        names = _column_strings(name_column) if name_column is not None else []
+        units = _column_strings(units_column) if units_column is not None else []
+        if names and len(names) == len(units):
+            schema = _pair_column_units(names, units)
+    return schema
+
+
 def _read_via_pyramids(path: str) -> dict[str, dict[str, Any]]:
     """Read each variable's `long_name` / `units` through pyramids.
 
@@ -250,9 +342,11 @@ def _read_via_pyramids(path: str) -> dict[str, dict[str, Any]]:
     it can present as a raster band, so a file whose variables are not
     raster-shaped reads as empty through it and completely through this.
 
-    A variable whose data type cannot be exposed at all — a string column — is
-    skipped rather than failing the file, because the rest of the file is still
-    worth reading.
+    A variable whose data type cannot be exposed as variable metadata — a
+    string column — carries nothing for `_variable_meta` to read. When the file
+    is an observation table, its per-variable units live in such columns as
+    data, so they are recovered separately and merged in, without overriding a
+    variable that did declare its own metadata.
 
     Args:
         path: Path to a NetCDF file written by a `cdsapi` retrieve.
@@ -271,6 +365,8 @@ def _read_via_pyramids(path: str) -> dict[str, dict[str, Any]]:
             meta = _variable_meta(variable) if variable is not None else None
             if meta is not None:
                 schema[str(name)] = meta
+        for name, meta in _observation_table_schema(container).items():
+            schema.setdefault(str(name), meta)
     finally:
         # Released before returning: the probe reads inside a temporary
         # directory, and on Windows a still-open handle makes removing that
