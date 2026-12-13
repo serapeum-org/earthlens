@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "earthlens-atmosphere"
-version = "0.35.0"
+version = "0.35.1"
 description = "weather, climate, air quality and solar/wind resource backends for earthlens"
 readme = { file = "README.md", content-type = "text/markdown" }
 authors = [
@@ -33,7 +33,7 @@ requires-python = ">=3.11.5,<4"
 # this distribution brings the backends' code without their dependencies —
 # `pip install earthlens-atmosphere[<backend>]` adds exactly one backend's SDK.
 dependencies = [
-    "earthlens-core ==0.35.0",
+    "earthlens-core ==0.35.1",
 ]
 
 [project.optional-dependencies]
@@ -46,7 +46,7 @@ isimip = ["isimip-client >=2"]
 # which pyramids-core 0.81+ routes through the `pyramids.compute_backend`
 # plugin; 0.3.0 is the first release implementing the `read_raster_array_lazy`
 # capability 0.81+ calls.
-nwp = ["herbie-data >=2026.3", "ecmwf-opendata >=0.3", "ecmwflibs; sys_platform == 'win32'", "pyramids-lazy >=0.3.0"]
+nwp = ["herbie-data >=2026.3", "ecmwf-opendata >=0.3", "ecmwflibs; sys_platform == 'win32'", "pyramids-lazy >=0.4.0"]
 radar = ["earthlens-core[s3]"]
 goes = ["earthlens-core[s3]"]
 tropycal = ["tropycal >=1.5.2", "cartopy >=0.22"]

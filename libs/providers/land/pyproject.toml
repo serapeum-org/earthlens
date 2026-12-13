@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "earthlens-land"
-version = "0.35.0"
+version = "0.35.1"
 description = "terrain, elevation, soil, ecology and population backends for earthlens"
 readme = { file = "README.md", content-type = "text/markdown" }
 authors = [
@@ -33,7 +33,7 @@ requires-python = ">=3.11.5,<4"
 # this distribution brings the backends' code without their dependencies —
 # `pip install earthlens-land[<backend>]` adds exactly one backend's SDK.
 dependencies = [
-    "earthlens-core ==0.35.0",
+    "earthlens-core ==0.35.1",
 ]
 
 [project.optional-dependencies]
@@ -44,7 +44,7 @@ gbif = ["pygbif >=0.6.6"]
 # (`DatasetCollection.groupby`), which pyramids-core 0.81+ routes through the
 # `pyramids.compute_backend` plugin; 0.3.0 is the first release implementing
 # the `read_raster_array_lazy` capability 0.81+ calls.
-worldpop = ["worldpoppy >=0.4", "py7zr >=0.20", "pyramids-lazy >=0.3.0"]
+worldpop = ["worldpoppy >=0.4", "py7zr >=0.20", "pyramids-lazy >=0.4.0"]
 
 # This distribution's slice of the facade's data-source table.
 [project.entry-points."earthlens.backends"]
