@@ -533,7 +533,8 @@ class TestResolveAoiFile:
             tmp_path, shapely.geometry.box(-75, 4, -74, 5), "poly.geojson"
         )
         lat_lim, lon_lim, geometry = resolve_aoi(path)
-        assert (lat_lim, lon_lim) == EXPECTED, f"got {(lat_lim, lon_lim)}"
+        bounds = (lat_lim, lon_lim)
+        assert bounds == EXPECTED, f"got {bounds}"
         assert geometry is not None, "a polygon file must return a clip geometry"
 
     def test_gpkg_suffix_is_read(self, tmp_path):
