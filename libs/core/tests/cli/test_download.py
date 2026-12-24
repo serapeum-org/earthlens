@@ -28,6 +28,17 @@ class _CaptureDownload:
         return self._result
 
 
+class _RaisingDownload:
+    """A stand-in for the facade `download` that raises a preset exception."""
+
+    def __init__(self, exc):
+        self._exc = exc
+
+    def __call__(self, **kwargs):
+        """Raise the preset exception instead of downloading."""
+        raise self._exc
+
+
 def _patch(monkeypatch, result=None):
     """Replace the module's facade `download` with a capture and return it."""
     capture = _CaptureDownload(result)
@@ -197,10 +208,8 @@ class TestErrors:
     def test_missing_sdk_exits_nonzero_naming_extra(self, monkeypatch):
         """A missing backend SDK exits non-zero and names the pip extra."""
 
-        def _raise(**kwargs):
-            raise ModuleNotFoundError("No module named 'cdsapi'", name="cdsapi")
-
-        monkeypatch.setattr(dl, "_download", _raise)
+        exc = ModuleNotFoundError("No module named 'cdsapi'", name="cdsapi")
+        monkeypatch.setattr(dl, "_download", _RaisingDownload(exc))
         result = runner.invoke(app, ["download", "ecmwf"])
         assert result.exit_code != 0, result.output
         assert "ecmwf" in result.output, result.output
@@ -267,10 +276,8 @@ class TestDryRun:
     def test_dry_run_does_not_download(self, monkeypatch):
         """A dry run never calls the backend's download()."""
 
-        def _fail(**kwargs):
-            raise AssertionError("download() must not be called on a dry run")
-
-        monkeypatch.setattr(dl, "_download", _fail)
+        exc = AssertionError("download() must not be called on a dry run")
+        monkeypatch.setattr(dl, "_download", _RaisingDownload(exc))
         _patch_instance(monkeypatch, _FakeInstance(products=_products(100)))
         result = runner.invoke(app, ["download", "amazon-s3", "--dry-run", "--json"])
         assert result.exit_code == 0, result.output
@@ -375,10 +382,8 @@ class TestFacadeError:
     def test_facade_value_error_exits_2(self, monkeypatch):
         """A ValueError from the facade download becomes a clean exit 2."""
 
-        def _raise(**kwargs):
-            raise ValueError("start must be before end")
-
-        monkeypatch.setattr(dl, "_download", _raise)
+        exc = ValueError("start must be before end")
+        monkeypatch.setattr(dl, "_download", _RaisingDownload(exc))
         result = runner.invoke(app, ["download", "chc"])
         assert result.exit_code == 2, result.output
         assert "start must be before end" in result.output, result.output
