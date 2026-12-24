@@ -101,6 +101,30 @@ class TestArgumentMapping:
         ]
 
 
+class TestResolveSource:
+    """`_resolve_source` maps an id or alias to a facade `data_source` key (#1451 M1)."""
+
+    @pytest.mark.parametrize(
+        "source, expected",
+        [
+            ("amazon-s3", "amazon-s3"),
+            ("s3", "amazon-s3"),
+            ("usgs_water", "usgs-water"),
+            ("sentinel_hub", "sentinel-hub"),
+            ("risk_indicators", "risk-indicators"),
+            ("solar_wind_atlas", "solar-wind-atlas"),
+        ],
+    )
+    def test_resolves_to_canonical_key(self, source, expected):
+        """A facade key is used as-is; a provider id maps to its canonical key."""
+        assert dl._resolve_source(source) == expected, source
+
+    def test_unknown_source_raises(self):
+        """An id matching no backend raises typer.BadParameter."""
+        with pytest.raises(dl.typer.BadParameter):
+            dl._resolve_source("not-a-backend")
+
+
 class TestOutput:
     """Result handling: JSON on stdout, in-memory results written to files."""
 
@@ -157,12 +181,12 @@ class TestErrors:
         assert result.exit_code == 2, result.output
         assert "not-a-backend" in result.output
 
-    def test_ambiguous_source_lists_and_exits_2(self, monkeypatch):
-        """A provider id covering several sources lists them and exits 2."""
-        _patch(monkeypatch)
+    def test_multi_alias_provider_id_resolves(self, monkeypatch):
+        """A provider id that fronts one source under several aliases resolves (#1451 M1)."""
+        capture = _patch(monkeypatch)
         result = runner.invoke(app, ["download", "risk_indicators"])
-        assert result.exit_code == 2, result.output
-        assert "inform" in result.output and "gfw" in result.output, result.output
+        assert result.exit_code == 0, result.output
+        assert capture.kwargs["data_source"] == "risk-indicators", capture.kwargs
 
     def test_bad_option_exits_2(self, monkeypatch):
         """A malformed --option (no '=') exits 2."""

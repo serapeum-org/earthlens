@@ -343,9 +343,10 @@ earthlens download chc --dataset global-daily --variable precipitation \
     --start 2020-01-01 --end 2020-01-02 --aoi basin.geojson --out data/ --json
 ```
 
-- **`source`** (argument) — a provider id or alias, any id from `earthlens providers list`. `s3` resolves
-  to `amazon-s3`; an id that fronts several sources (`risk_indicators` → `gfw` / `inform` / `thinkhazard`)
-  is rejected so you pick one.
+- **`source`** (argument) — a provider id or alias, any id from `earthlens providers list`. A facade key is
+  used as-is; a provider id resolves to its canonical key (`s3` → `amazon-s3`, `usgs_water` → `usgs-water`).
+  For a multi-dataset provider such as `risk_indicators` the key only selects the backend — pick the product
+  with `--dataset` (e.g. `--dataset thinkhazard:flood_river`).
 - **`-d, --dataset`** — dataset / collection key.
 - **`-v, --variable`** — a variable to fetch; repeatable.
 - **`--start`, `--end`** — inclusive date bounds.

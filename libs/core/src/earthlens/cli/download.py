@@ -27,10 +27,13 @@ def _resolve_source(source: str) -> str:
 
     The `providers list` table prints each backend's subpackage id (`s3`,
     `usgs_water`), but several of those are not themselves facade keys — `s3`
-    downloads as `amazon-s3`. A bare key or alias is used as-is; a provider id
-    is mapped to its single facade key; a provider id that fronts several
-    distinct sources (`risk_indicators` → `gfw` / `inform` / `thinkhazard`) is
-    rejected so the caller picks one.
+    downloads as `amazon-s3`. A bare key or alias is used as-is. A provider id
+    is mapped to one of its backend's facade keys: all of a backend's aliases
+    name the same backend class and select the same behaviour (the sub-source
+    of a multi-dataset backend such as `risk_indicators` is chosen by the
+    dataset id, not the key), so the canonical spelling — the id with
+    underscores turned to hyphens (`usgs_water` → `usgs-water`) — is preferred,
+    falling back to the sole or first alias.
 
     Args:
         source: The id or alias typed on the command line.
@@ -39,25 +42,21 @@ def _resolve_source(source: str) -> str:
         A key accepted by `EarthLens` / `earthlens.core.download`.
 
     Raises:
-        typer.BadParameter: If `source` is unknown, or is a provider id that
-            covers several sources (exit code 2, no traceback).
+        typer.BadParameter: If `source` matches no facade key and no backend
+            (exit code 2, no traceback).
     """
     data_sources = EarthLens.DataSources
     if source in data_sources:
         resolved = source
     else:
         backend = next((b for b in list_backends() if b.provider == source), None)
-        if backend is None:
+        keys = [a for a in backend.aliases if a in data_sources] if backend else []
+        if not keys:
             raise typer.BadParameter(
                 f"unknown source {source!r}; run `earthlens providers list` for the ids"
             )
-        keys = [alias for alias in backend.aliases if alias in data_sources]
-        if len(keys) != 1:
-            listed = ", ".join(sorted(keys))
-            raise typer.BadParameter(
-                f"the id {source!r} covers several sources; pick one of: {listed}"
-            )
-        resolved = keys[0]
+        canonical = source.replace("_", "-")
+        resolved = canonical if canonical in keys else keys[0]
     return resolved
 
 
