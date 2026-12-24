@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import typer
 import yaml
@@ -44,19 +44,21 @@ def _resolve_source(source: str) -> str:
     """
     data_sources = EarthLens.DataSources
     if source in data_sources:
-        return source
-    backend = next((b for b in list_backends() if b.provider == source), None)
-    if backend is None:
-        raise typer.BadParameter(
-            f"unknown source {source!r}; run `earthlens providers list` for the ids"
-        )
-    keys = [alias for alias in backend.aliases if alias in data_sources]
-    if len(keys) == 1:
-        return keys[0]
-    listed = ", ".join(sorted(keys))
-    raise typer.BadParameter(
-        f"the id {source!r} covers several sources; pick one of: {listed}"
-    )
+        resolved = source
+    else:
+        backend = next((b for b in list_backends() if b.provider == source), None)
+        if backend is None:
+            raise typer.BadParameter(
+                f"unknown source {source!r}; run `earthlens providers list` for the ids"
+            )
+        keys = [alias for alias in backend.aliases if alias in data_sources]
+        if len(keys) != 1:
+            listed = ", ".join(sorted(keys))
+            raise typer.BadParameter(
+                f"the id {source!r} covers several sources; pick one of: {listed}"
+            )
+        resolved = keys[0]
+    return resolved
 
 
 def _parse_aoi(aoi: str | None) -> Any:
@@ -127,38 +129,33 @@ def _write_result(result: Any, source: str, out: Path | None) -> list[str]:
     Returns:
         The absolute (or as-returned) output paths as strings.
     """
-    if isinstance(result, list):
-        return [str(path) for path in result]
-
-    out_dir = Path(out) if out is not None else Path.cwd()
-    out_dir.mkdir(parents=True, exist_ok=True)
-    stem = source.replace(":", "_")
-
+    import pandas as pd
     from pyramids.feature import FeatureCollection
 
-    written: Path
-    if isinstance(result, FeatureCollection):
-        written = out_dir / f"{stem}.geojson"
-        result.to_file(written)
-        return [str(written)]
     try:
         import geopandas as gpd
 
-        if isinstance(result, gpd.GeoDataFrame):
-            written = out_dir / f"{stem}.geojson"
-            result.to_file(written, driver="GeoJSON")
-            return [str(written)]
+        geoframe: tuple[type, ...] = (FeatureCollection, gpd.GeoDataFrame)
     except ImportError:
-        pass
-    import pandas as pd
+        geoframe = (FeatureCollection,)
 
-    if isinstance(result, pd.DataFrame):
-        written = out_dir / f"{stem}.csv"
-        result.to_csv(written, index=False)
-        return [str(written)]
-    # A backend that returns something else (never today) — report its repr so
-    # the run still ends with a visible, honest result rather than silence.
-    return [repr(result)]
+    if isinstance(result, list):
+        outputs = [str(path) for path in result]
+    else:
+        out_dir = Path(out) if out is not None else Path.cwd()
+        out_dir.mkdir(parents=True, exist_ok=True)
+        stem = source.replace(":", "_")
+        if isinstance(result, geoframe):
+            written = out_dir / f"{stem}.geojson"
+            cast("Any", result).to_file(written)
+            outputs = [str(written)]
+        elif isinstance(result, pd.DataFrame):
+            written = out_dir / f"{stem}.csv"
+            result.to_csv(written, index=False)
+            outputs = [str(written)]
+        else:  # pragma: no cover - download() never returns another type today
+            outputs = [repr(result)]
+    return outputs
 
 
 def _extra_for(source: str) -> str:
@@ -177,15 +174,16 @@ def _build_instance(data_source: str, **kwargs: Any) -> Any:
 
 def _report_bbox(aoi: Any, buffer: float | None) -> list[float] | None:
     """Resolve `aoi` to a `[W, S, E, N]` bbox for the dry-run report, or `None`."""
-    if aoi is None:
-        return None
-    from earthlens.base.spatial import resolve_aoi
+    bbox: list[float] | None = None
+    if aoi is not None:
+        from earthlens.base.spatial import resolve_aoi
 
-    try:
-        (lat_min, lat_max), (lon_min, lon_max), _ = resolve_aoi(aoi, buffer=buffer)
-    except (ValueError, TypeError, FileNotFoundError):
-        return None
-    return [lon_min, lat_min, lon_max, lat_max]
+        try:
+            (lat_min, lat_max), (lon_min, lon_max), _ = resolve_aoi(aoi, buffer=buffer)
+            bbox = [lon_min, lat_min, lon_max, lat_max]
+        except (ValueError, TypeError, FileNotFoundError):
+            bbox = None
+    return bbox
 
 
 def _dry_run_counts(instance: Any) -> tuple[int | None, int | None]:

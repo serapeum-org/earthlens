@@ -598,6 +598,10 @@ class TestResolveAoiShapelyPointBuffer:
         with pytest.raises(ValueError, match="requires buffer"):
             resolve_aoi(shapely.geometry.Point(-74.5, 4.5))
 
+    def test_wkt_point_with_buffer_grows_to_square(self):
+        """A WKT POINT with buffer grows to a square box, like the other point forms."""
+        assert resolve_aoi("POINT (-74.5 4.5)", buffer=0.5)[:2] == EXPECTED
+
 
 class TestLoadAoi:
     """`load_aoi` reads a file path and passes anything else through unchanged (#1448)."""

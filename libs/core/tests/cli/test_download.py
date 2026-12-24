@@ -281,3 +281,80 @@ class TestSearchDocstring:
         assert ", S3," not in doc, (
             "S3 should no longer be listed among _api-only backends"
         )
+
+
+class _FakeEstimate:
+    """A stand-in for GEE's estimate_cost() result."""
+
+    def __init__(self, size):
+        self.total_size_bytes = size
+
+
+class _EstimateInstance(_FakeInstance):
+    """A no-product-list instance that offers estimate_cost() (GEE-style)."""
+
+    def __init__(self, size=None, fail=False):
+        super().__init__(raise_search=True)
+        self._size = size
+        self._fail = fail
+
+    def estimate_cost(self):
+        """Return a fake cost, or raise to mimic a missing eedai extra."""
+        if self._fail:
+            raise RuntimeError("estimate needs the eedai extra")
+        return _FakeEstimate(self._size)
+
+
+class TestDryRunEstimateCost:
+    """GEE has no product list; size comes from estimate_cost() (#1450)."""
+
+    def test_estimate_used_when_no_product_list(self, monkeypatch):
+        """A backend with estimate_cost() reports its total_size_bytes, products null."""
+        _patch_instance(monkeypatch, _EstimateInstance(size=4096))
+        payload = json.loads(
+            runner.invoke(app, ["download", "gee", "--dry-run", "--json"]).output
+        )
+        assert payload["products"] is None, payload
+        assert payload["size_bytes"] == 4096, payload
+
+    def test_estimate_failure_leaves_size_null(self, monkeypatch):
+        """If estimate_cost() raises (no eedai / no auth), size_bytes is null."""
+        _patch_instance(monkeypatch, _EstimateInstance(fail=True))
+        payload = json.loads(
+            runner.invoke(app, ["download", "gee", "--dry-run", "--json"]).output
+        )
+        assert payload["size_bytes"] is None, payload
+
+
+class TestWriteGeoDataFrame:
+    """A GeoDataFrame result is written as GeoJSON (#1449)."""
+
+    def test_geodataframe_written_as_geojson(self, monkeypatch, tmp_path):
+        """A GeoDataFrame (not a FeatureCollection) is written to --out as .geojson."""
+        shapely = pytest.importorskip("shapely")
+        gpd = pytest.importorskip("geopandas")
+        gdf = gpd.GeoDataFrame(
+            geometry=[shapely.geometry.box(-75, 4, -74, 5)], crs="EPSG:4326"
+        )
+        _patch(monkeypatch, result=gdf)
+        result = runner.invoke(
+            app, ["download", "gdacs", "--json", "--out", str(tmp_path / "out")]
+        )
+        assert result.exit_code == 0, result.output
+        outputs = json.loads(result.output)["outputs"]
+        assert outputs and outputs[0].endswith(".geojson"), outputs
+
+
+class TestFacadeError:
+    """A facade error (bad request shape) exits 2 with its message, not a traceback."""
+
+    def test_facade_value_error_exits_2(self, monkeypatch):
+        """A ValueError from the facade download becomes a clean exit 2."""
+
+        def _raise(**kwargs):
+            raise ValueError("start must be before end")
+
+        monkeypatch.setattr(dl, "_download", _raise)
+        result = runner.invoke(app, ["download", "chc"])
+        assert result.exit_code == 2, result.output
+        assert "start must be before end" in result.output, result.output
