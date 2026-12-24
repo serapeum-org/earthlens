@@ -168,7 +168,7 @@ class TestOutput:
         assert result.exit_code == 0, result.output
         outputs = json.loads(result.output)["outputs"]
         assert outputs and outputs[0].endswith(".geojson"), outputs
-        assert (tmp_path / "out").glob("*.geojson"), "a geojson file was written"
+        assert list((tmp_path / "out").glob("*.geojson")), "a geojson file was written"
 
     def test_dataframe_written_as_csv(self, monkeypatch, tmp_path):
         """A DataFrame result is written to --out as a .csv file."""
@@ -394,3 +394,31 @@ class TestFacadeError:
         result = runner.invoke(app, ["download", "chc"])
         assert result.exit_code == 2, result.output
         assert "start must be before end" in result.output, result.output
+
+
+class TestNativeAoiFilePath:
+    """A file-path aoi reaches a native-aoi backend as a FeatureCollection (#1451 M1)."""
+
+    def test_worldpop_receives_feature_collection_from_file(self, tmp_path):
+        """download('worldpop', aoi=<gpkg>) captures the file as a polygon mask, not a path string."""
+        gpd = pytest.importorskip("geopandas")
+        shapely = pytest.importorskip("shapely")
+        from pyramids.feature import FeatureCollection
+
+        from earthlens.earthlens import EarthLens
+
+        path = tmp_path / "basin.gpkg"
+        gpd.GeoDataFrame(
+            geometry=[shapely.geometry.box(-75, 4, -74, 5)], crs="EPSG:4326"
+        ).to_file(path)
+        el = EarthLens(
+            "worldpop",
+            aoi=path,
+            dataset="population",
+            variables=["population"],
+            start="2020",
+            end="2020",
+        )
+        mask = el.datasource.space.geometry
+        assert isinstance(mask, FeatureCollection), type(mask)
+        assert len(mask) == 1, len(mask)
