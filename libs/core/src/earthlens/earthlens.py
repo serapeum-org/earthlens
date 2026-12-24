@@ -1480,8 +1480,9 @@ class EarthLens:
 
         Raises:
             NotImplementedError: If the bound backend keeps the legacy
-                `_api`-only flow (CHIRPS, S3, ECMWF, GEE) and exposes no
-                searchable product list — call `download` directly.
+                `_api`-only flow (CHIRPS, ECMWF, GEE) and exposes no
+                searchable product list — call `download` directly. (S3
+                implements `_search`, so it is searchable.)
 
         Examples:
             - Preview a STAC search without fetching any bytes (live;

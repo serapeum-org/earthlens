@@ -180,3 +180,104 @@ class TestErrors:
         result = runner.invoke(app, ["download", "ecmwf"])
         assert result.exit_code != 0, result.output
         assert "ecmwf" in result.output, result.output
+
+
+class _FakeInstance:
+    """A stand-in EarthLens: search() returns preset products or raises."""
+
+    def __init__(self, products=None, raise_search=False):
+        self._products = [] if products is None else products
+        self._raise = raise_search
+
+    def search(self):
+        """Return the preset products, or raise NotImplementedError."""
+        if self._raise:
+            raise NotImplementedError("this backend has no searchable product list")
+        return self._products
+
+
+def _patch_instance(monkeypatch, instance):
+    """Make the dry-run path build `instance` instead of a real EarthLens."""
+    monkeypatch.setattr(dl, "_build_instance", lambda *a, **k: instance)
+
+
+def _products(*sizes):
+    """Build RemoteProducts carrying the given size_bytes (None = unknown)."""
+    from earthlens.base import RemoteProduct
+
+    return [
+        RemoteProduct(id=f"p{i}", metadata={} if s is None else {"size_bytes": s})
+        for i, s in enumerate(sizes)
+    ]
+
+
+class TestDryRun:
+    """`--dry-run` reports a plan and fetches nothing (#1450)."""
+
+    def test_sums_sizes_when_every_product_has_one(self, monkeypatch):
+        """Two products of 100 and 200 bytes report products=2, size_bytes=300."""
+        _patch_instance(monkeypatch, _FakeInstance(products=_products(100, 200)))
+        result = runner.invoke(app, ["download", "amazon-s3", "--dry-run", "--json"])
+        assert result.exit_code == 0, result.output
+        payload = json.loads(result.output)
+        assert payload["products"] == 2, payload
+        assert payload["size_bytes"] == 300, payload
+
+    def test_size_is_null_when_any_product_lacks_one(self, monkeypatch):
+        """If one product has no size, size_bytes is null (never a partial total)."""
+        _patch_instance(monkeypatch, _FakeInstance(products=_products(100, None)))
+        payload = json.loads(
+            runner.invoke(app, ["download", "amazon-s3", "--dry-run", "--json"]).output
+        )
+        assert payload["products"] == 2, payload
+        assert payload["size_bytes"] is None, payload
+
+    def test_null_when_backend_has_no_product_list(self, monkeypatch):
+        """A chc-style backend (no product list) exits 0 with products/size null."""
+        _patch_instance(monkeypatch, _FakeInstance(raise_search=True))
+        result = runner.invoke(app, ["download", "chc", "--dry-run", "--json"])
+        assert result.exit_code == 0, result.output
+        payload = json.loads(result.output)
+        assert payload["products"] is None and payload["size_bytes"] is None, payload
+
+    def test_dry_run_does_not_download(self, monkeypatch):
+        """A dry run never calls the backend's download()."""
+
+        def _fail(**kwargs):
+            raise AssertionError("download() must not be called on a dry run")
+
+        monkeypatch.setattr(dl, "_download", _fail)
+        _patch_instance(monkeypatch, _FakeInstance(products=_products(100)))
+        result = runner.invoke(app, ["download", "amazon-s3", "--dry-run", "--json"])
+        assert result.exit_code == 0, result.output
+
+    def test_bbox_is_echoed(self, monkeypatch):
+        """The reported bbox is the W,S,E,N the request resolved to."""
+        _patch_instance(monkeypatch, _FakeInstance(products=_products(100)))
+        payload = json.loads(
+            runner.invoke(
+                app,
+                ["download", "amazon-s3", "--aoi=-75,4,-74,5", "--dry-run", "--json"],
+            ).output
+        )
+        assert payload["bbox"] == [-75.0, 4.0, -74.0, 5.0], payload
+
+    def test_table_prints_unknown_for_null(self, monkeypatch):
+        """Without --json, a null size renders as 'unknown', not 'None'."""
+        _patch_instance(monkeypatch, _FakeInstance(raise_search=True))
+        result = runner.invoke(app, ["download", "chc", "--dry-run"])
+        assert result.exit_code == 0, result.output
+        assert "unknown" in result.output.lower(), result.output
+
+
+class TestSearchDocstring:
+    """The EarthLens.search docstring no longer lists S3 as un-searchable (#1450)."""
+
+    def test_search_docstring_drops_s3(self):
+        """S3 implements _search, so it is not in the NotImplementedError list."""
+        from earthlens.core import EarthLens
+
+        doc = EarthLens.search.__doc__ or ""
+        assert ", S3," not in doc, (
+            "S3 should no longer be listed among _api-only backends"
+        )

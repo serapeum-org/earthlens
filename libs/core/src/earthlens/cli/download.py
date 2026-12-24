@@ -170,6 +170,68 @@ def _extra_for(source: str) -> str:
     return backend.extra if backend is not None else ""
 
 
+def _build_instance(data_source: str, **kwargs: Any) -> Any:
+    """Construct an `EarthLens` for a dry run — a seam the tests replace."""
+    return EarthLens(data_source, **kwargs)
+
+
+def _report_bbox(aoi: Any, buffer: float | None) -> list[float] | None:
+    """Resolve `aoi` to a `[W, S, E, N]` bbox for the dry-run report, or `None`."""
+    if aoi is None:
+        return None
+    from earthlens.base.spatial import resolve_aoi
+
+    try:
+        (lat_min, lat_max), (lon_min, lon_max), _ = resolve_aoi(aoi, buffer=buffer)
+    except (ValueError, TypeError, FileNotFoundError):
+        return None
+    return [lon_min, lat_min, lon_max, lat_max]
+
+
+def _dry_run_counts(instance: Any) -> tuple[int | None, int | None]:
+    """Return `(products, size_bytes)` for a request, without downloading.
+
+    `products` is the length of the backend's `search()` result, or `None` when
+    the backend keeps no searchable product list. `size_bytes` is the sum only
+    when every product records a size; a single missing size makes it `None`
+    (never a partial total). A backend with no product list but an
+    `estimate_cost()` (GEE) contributes its `total_size_bytes` when that call
+    succeeds — it needs the `eedai` extra and provider auth — else `None`.
+
+    Args:
+        instance: The built `EarthLens` (or a stand-in) to inspect.
+
+    Returns:
+        `(products, size_bytes)`, each `None` when unknown.
+    """
+    products: int | None = None
+    size_bytes: int | None = None
+    try:
+        results = instance.search()
+    except NotImplementedError:
+        results = None
+    if results is None:
+        estimate = getattr(instance, "estimate_cost", None)
+        if estimate is not None:
+            try:
+                size_bytes = int(estimate().total_size_bytes)
+            except Exception:  # noqa: BLE001 - estimate needs eedai + auth; best-effort
+                size_bytes = None
+    else:
+        products = len(results)
+        sizes = [item.metadata.get("size_bytes") for item in results]
+        if results and all(size is not None for size in sizes):
+            size_bytes = sum(sizes)
+    return products, size_bytes
+
+
+def _print_report(report: dict[str, Any]) -> None:
+    """Print a dry-run report as aligned lines, rendering `None` as `unknown`."""
+    for key in ("source", "dataset", "bbox", "products", "size_bytes"):
+        value = report[key]
+        typer.echo(f"{key:<11} {'unknown' if value is None else value}")
+
+
 def download_command(
     source: str = typer.Argument(
         ..., help="Provider id or alias (see `earthlens providers list`)."
@@ -191,8 +253,13 @@ def download_command(
     option: list[str] = typer.Option(
         [], "--option", help="Backend option as key=value (a YAML scalar). Repeatable."
     ),
+    dry_run: bool = typer.Option(
+        False,
+        "--dry-run",
+        help="Report the plan (product count + size) and fetch nothing.",
+    ),
     json_output: bool = typer.Option(
-        False, "--json", "-j", help="Emit {source, outputs} JSON on stdout."
+        False, "--json", "-j", help="Emit JSON on stdout."
     ),
 ) -> None:
     """Download data from one provider.
@@ -205,21 +272,37 @@ def download_command(
     """
     data_source = _resolve_source(source)
     options = _parse_options(option)
-    kwargs: dict[str, Any] = {
-        "data_source": data_source,
+    parsed_aoi = _parse_aoi(aoi)
+    request: dict[str, Any] = {
         "dataset": dataset,
         "variables": list(variable) or None,
         "start": start,
         "end": end,
-        "aoi": _parse_aoi(aoi),
+        "aoi": parsed_aoi,
         "buffer": buffer,
         "path": out,
-        "progress_bar": not json_output,
     }
     if cadence is not None:
-        kwargs["cadence"] = cadence
+        request["cadence"] = cadence
     try:
-        result = _download(**kwargs, **options)
+        if dry_run:
+            instance = _build_instance(data_source, **request, **options)
+            products, size_bytes = _dry_run_counts(instance)
+            report = {
+                "source": data_source,
+                "dataset": dataset,
+                "bbox": _report_bbox(parsed_aoi, buffer),
+                "products": products,
+                "size_bytes": size_bytes,
+            }
+            if json_output:
+                typer.echo(json.dumps(report))
+            else:
+                _print_report(report)
+            return
+        result = _download(
+            data_source=data_source, progress_bar=not json_output, **request, **options
+        )
     except ModuleNotFoundError as exc:
         extra = _extra_for(data_source)
         hint = f" — install it with `pip install earthlens[{extra}]`" if extra else ""

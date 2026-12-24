@@ -364,6 +364,29 @@ A file-writing backend (CHC, S3, ECMWF, GEE, …) returns the written paths. A v
 An unknown source or a malformed `--option` exits `2` with a one-line message and no traceback; a missing
 backend SDK exits non-zero and names the pip extra to install.
 
+### `--dry-run` — plan the request without fetching
+
+`--dry-run` builds the request, reports what it would fetch, and exits without downloading anything. It is
+how you catch a surprise before the transfer: one day of one ERA5 variable over a small box plans a single
+~1.1 GB file on `amazon-s3`, because that source stores a global file per month.
+
+```bash
+earthlens download amazon-s3 -d era5 -v t2m --start 2022-06-01 --end 2022-06-01 \
+    --aoi=-74.9,4.1,-74.7,4.3 --dry-run --json
+```
+
+```json
+{"source": "amazon-s3", "dataset": "era5", "bbox": [-74.9, 4.1, -74.7, 4.3], "products": 1, "size_bytes": 1092802192}
+```
+
+- `products` is the number of items `search()` finds, or `null` when the backend keeps no product list
+  (CHC, ECMWF). Earth Engine has no product list either; its size comes from `estimate_cost()` when the
+  `eedai` extra is installed.
+- `size_bytes` is the sum **only** when every product records a size; if any is missing it is `null`, never
+  a partial total. The table view prints `unknown` for a `null`.
+- A dry run may still contact the provider and need credentials, because planning queries the provider's
+  index — but it never calls the backend's `download`.
+
 ---
 
 ## Verb cheat-sheet
