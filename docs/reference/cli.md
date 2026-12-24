@@ -1,9 +1,10 @@
 # Command-line interface (`earthlens`)
 
-The `earthlens` console script is a **federated, read-first catalog tool**: it queries every backend's
-bundled catalog from one shell entry point, and adds maintainer verbs for keeping those catalogs in sync
-with what each provider serves live. It never downloads science data — for that you use the Python
-`EarthLens` facade.
+The `earthlens` console script is a **federated catalog tool with a download verb**: it queries every
+backend's bundled catalog from one shell entry point, adds maintainer verbs for keeping those catalogs in
+sync with what each provider serves live, and fetches data with `earthlens download <source>` — a request
+run end to end from the shell, for a script, a cron job or a CI step. The richer options (chained
+aggregation, Earth Engine exports to Drive / Cloud Storage) still live on the Python `EarthLens` facade.
 
 ## Install & invoke
 
@@ -328,6 +329,40 @@ availability and bundled catalog dataset count.
 earthlens providers list
 earthlens providers list --check          # which optional SDKs are installed
 ```
+
+---
+
+## `earthlens download`
+
+Fetch one provider's data from the shell — the companion to the read-only catalog verbs above. It parses
+the request, calls the Python `download` facade, writes any in-memory (vector / tabular) result to `--out`,
+and prints the written paths.
+
+```bash
+earthlens download chc --dataset global-daily --variable precipitation \
+    --start 2020-01-01 --end 2020-01-02 --aoi basin.geojson --out data/ --json
+```
+
+- **`source`** (argument) — a provider id or alias, any id from `earthlens providers list`. `s3` resolves
+  to `amazon-s3`; an id that fronts several sources (`risk_indicators` → `gfw` / `inform` / `thinkhazard`)
+  is rejected so you pick one.
+- **`-d, --dataset`** — dataset / collection key.
+- **`-v, --variable`** — a variable to fetch; repeatable.
+- **`--start`, `--end`** — inclusive date bounds.
+- **`--aoi`** — a vector file path, a `W,S,E,N` bbox, a `lon,lat` point, or a WKT string.
+- **`--buffer`** — half-width in degrees for a `lon,lat` point `--aoi`.
+- **`--cadence`** — temporal cadence (e.g. `daily`, `monthly`).
+- **`-o, --out`** — output directory.
+- **`--option key=value`** — a backend option, read as a YAML scalar (`scale=30` is the integer `30`);
+  repeatable. Never credentials — those come from the environment or the provider's own config file.
+- **`-j, --json`** — print `{"source": ..., "outputs": [...]}` on stdout; logs and progress go to stderr.
+
+A file-writing backend (CHC, S3, ECMWF, GEE, …) returns the written paths. A vector or tabular backend
+(FDSN, OpenAQ, USGS Water, …) returns data in memory, which the command writes to `--out` as a `.geojson`
+(a `FeatureCollection` / `GeoDataFrame`) or a `.csv` (a `DataFrame`), so every run ends with files.
+
+An unknown source or a malformed `--option` exits `2` with a one-line message and no traceback; a missing
+backend SDK exits non-zero and names the pip extra to install.
 
 ---
 
