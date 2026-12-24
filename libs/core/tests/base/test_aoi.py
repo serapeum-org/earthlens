@@ -285,7 +285,8 @@ class TestResolveAoiGeometry:
         pytest.importorskip("geopandas")
         lat_lim, lon_lim, geom = resolve_aoi(_TRIANGLE_WKT)
         assert (lat_lim, lon_lim) == EXPECTED, f"envelope mismatch: {lat_lim}"
-        assert geom is not None and geom.crs.to_epsg() == 4326, f"bad mask: {geom!r}"
+        assert geom is not None, f"bad mask: {geom!r}"
+        assert geom.crs.to_epsg() == 4326, f"bad mask: {geom!r}"
 
     def test_wkt_bbox_polygon_is_still_a_mask(self):
         """Even a rectangular WKT polygon is carried as a mask (it is a Polygon)."""
@@ -317,7 +318,8 @@ class TestResolveAoiGeometry:
             geometry=[shapely.geometry.box(-75, 4, -74, 5)], crs="EPSG:4326"
         )
         _, _, geom = resolve_aoi(gdf)
-        assert geom is not None and geom.crs.to_epsg() == 4326, f"bad mask: {geom!r}"
+        assert geom is not None, f"bad mask: {geom!r}"
+        assert geom.crs.to_epsg() == 4326, f"bad mask: {geom!r}"
 
     def test_geoseries_polygon_wrapped_as_geodataframe(self):
         """A GeoSeries mask is wrapped into a single-CRS GeoDataFrame."""
@@ -595,8 +597,9 @@ class TestResolveAoiShapelyPointBuffer:
     def test_shapely_point_without_buffer_raises(self):
         """A shapely Point without buffer raises the existing requires-buffer error."""
         shapely = pytest.importorskip("shapely")
+        point = shapely.geometry.Point(-74.5, 4.5)
         with pytest.raises(ValueError, match="requires buffer"):
-            resolve_aoi(shapely.geometry.Point(-74.5, 4.5))
+            resolve_aoi(point)
 
     def test_wkt_point_with_buffer_grows_to_square(self):
         """A WKT POINT with buffer grows to a square box, like the other point forms."""

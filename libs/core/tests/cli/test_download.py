@@ -167,7 +167,8 @@ class TestOutput:
         )
         assert result.exit_code == 0, result.output
         outputs = json.loads(result.output)["outputs"]
-        assert outputs and outputs[0].endswith(".geojson"), outputs
+        assert outputs, outputs
+        assert outputs[0].endswith(".geojson"), outputs
         assert list((tmp_path / "out").glob("*.geojson")), "a geojson file was written"
 
     def test_dataframe_written_as_csv(self, monkeypatch, tmp_path):
@@ -179,7 +180,8 @@ class TestOutput:
         )
         assert result.exit_code == 0, result.output
         outputs = json.loads(result.output)["outputs"]
-        assert outputs and outputs[0].endswith(".csv"), outputs
+        assert outputs, outputs
+        assert outputs[0].endswith(".csv"), outputs
 
 
 class TestErrors:
@@ -278,7 +280,8 @@ class TestDryRun:
         result = runner.invoke(app, ["download", "chc", "--dry-run", "--json"])
         assert result.exit_code == 0, result.output
         payload = json.loads(result.output)
-        assert payload["products"] is None and payload["size_bytes"] is None, payload
+        assert payload["products"] is None, payload
+        assert payload["size_bytes"] is None, payload
 
     def test_dry_run_does_not_download(self, monkeypatch):
         """A dry run never calls the backend's download()."""
@@ -380,7 +383,8 @@ class TestWriteGeoDataFrame:
         )
         assert result.exit_code == 0, result.output
         outputs = json.loads(result.output)["outputs"]
-        assert outputs and outputs[0].endswith(".geojson"), outputs
+        assert outputs, outputs
+        assert outputs[0].endswith(".geojson"), outputs
 
 
 class TestFacadeError:
