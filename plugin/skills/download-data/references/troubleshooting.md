@@ -24,23 +24,23 @@ dataset or provider without asking.
 | `is not registered to use Earth Engine` | The Google Cloud project is not registered | Send the user to the Earth Engine guide |
 | HTTP 403 from `eumetsat` | The product's licence is not accepted | The user accepts it in the EUMETSAT portal |
 
-## Area
+## Area and dates
 
 | Message | Meaning | What to do |
 |---|---|---|
 | `aoi file not found` | Wrong path | Check the path with the user |
+| `temporal_resolution should be either 'daily' or 'monthly'` | `ecmwf` has no hourly option | See the ERA5 section of [choosing-a-dataset.md](choosing-a-dataset.md) |
 | `requires buffer=` | A single point has no area | Ask how large an area they need, or state the size you chose, then pass `--buffer` in degrees |
 | `denotes an antimeridian crossing` | The area crosses 180° longitude | Split it into two requests, as the message explains |
 | `PolygonAoiWarning` | This provider cut the data to the polygon's bounding box | Tell the user that cells outside their polygon are included |
 
 These cut to the exact polygon: `bathymetry`, `chc`, `ecmwf`, `fabdem`, `gee`, `ghsl`, `jrc`, `nwp`, `s3`, `soilgrids`,
-`stac` and `worldpop`.
-
-An area that starts with a minus sign needs an equals sign: `--aoi=-75,4,-74,5`.
+`stac` and `worldpop`. The exception is the `jrc` coastal sea-level table, which is always global.
 
 ## No data, or not what was expected
 
-- Compare the request with the dataset's dates and latitude limits in `earthlens datasets show`.
+- Compare the request with the dataset's dates and latitude limits. `earthlens datasets show` has them for `chc` and
+  `gee`. For other sources, look at the provider's page.
 - Very recent dates may not be published yet.
 - If the values look wrong, check the units and the nodata value before you suspect the download.
 - An empty result is a finding. Report it. Do not widen the area or the dates without asking.

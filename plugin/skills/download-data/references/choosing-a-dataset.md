@@ -12,7 +12,8 @@ starting points for common requests, not the full catalog. earthlens covers 61 p
    earthlens datasets where chirps
    ```
 
-2. Read the full record before you recommend anything. It has the variable names, dates and limits:
+2. Read the full record before you recommend anything. It has the variable names, and for `chc` and `gee` also the
+   dates and limits. For other sources, use the tables below or the provider's page:
 
    ```bash
    earthlens datasets show chc global-daily --json
@@ -39,28 +40,41 @@ Rules:
 | `chc` `chirps-v3-global-daily-rnl` | `precipitation` | 0.05° | daily | 1981 | no |
 | `chc` `chirps-v3-global-daily-sat` | `precipitation` | 0.05° | daily | 1998 | no |
 | `gee` `NASA/GPM_L3/IMERG_V07` | `precipitation` | 0.1° | 30 minutes | 1998 | Earth Engine |
-| `ecmwf` `reanalysis-era5-land` | `total-precipitation` | 0.1° | hourly | 1950 | CDS |
-| `ecmwf` `reanalysis-era5-single-levels` | `total-precipitation` | 0.25° | hourly | 1940 | CDS |
+| `ecmwf` `reanalysis-era5-land` | `total-precipitation` | 0.1° | 4 times a day | 1950 | CDS |
+| `ecmwf` `reanalysis-era5-single-levels` | `total-precipitation` | 0.25° | 4 times a day | 1940 | CDS |
 
-- CHIRPS is a good default for daily rainfall on land, but `global-daily` only covers 50°S to 50°N. Do not offer it for
-  northern Europe, Canada or anywhere else outside that band.
+- CHIRPS is a good default for daily rainfall on land, but all three `chc` datasets here only cover 50°S to 50°N. Do not
+  offer them for northern Europe, Canada or anywhere else outside that band.
 - CHIRPS and ERA5-Land have no values over the sea. Use IMERG or ERA5 there.
-- For rainfall within a day, use IMERG or ERA5. For monthly totals, search for a monthly dataset rather than downloading
-  every day.
+- For rainfall within a day, use IMERG. For monthly totals, search for a monthly dataset rather than downloading every
+  day.
+- **Do not add up ERA5 rainfall from a normal download.** See the ERA5 section below.
 - ERA5 is a weather model constrained by observations. CHIRPS and IMERG are built from satellites and gauges. Say this
   when the user is choosing between them.
+
+## ERA5 time steps
+
+ERA5 is an hourly dataset, but earthlens only downloads 00:00, 06:00, 12:00 and 18:00 UTC. Always tell the user this.
+
+- `reanalysis-era5-single-levels` rainfall is the amount in the last hour. Four values a day miss the other 20 hours, so
+  they cannot give a daily total.
+- `reanalysis-era5-land` rainfall is a running total that starts again each day. The value at 00:00 is the total for the
+  day before. Never add the steps together.
+- To get every hour, use Python and pass the full CDS request with `request=`. See
+  [passing a request](https://serapeum-org.github.io/earthlens/latest/reference/ecmwf/datastores/).
 
 ## Temperature
 
 | Source and dataset | Variable | Grid | Time step | Period | Login |
 |---|---|---|---|---|---|
-| `ecmwf` `reanalysis-era5-land` | `2m-temperature` | 0.1° | hourly | from 1950 | CDS |
-| `ecmwf` `derived-era5-land-daily-statistics` | `2m-temperature-daily` | 0.1° | daily | from 1950 | CDS |
-| `ecmwf` `reanalysis-era5-single-levels` | `2m-temperature` | 0.25° | hourly | from 1940 | CDS |
+| `ecmwf` `reanalysis-era5-land` | `2m-temperature` | 0.1° | 4 times a day | from 1950 | CDS |
+| `ecmwf` `derived-era5-land-daily-statistics` | `2m-temperature-daily` | 0.1° | daily mean | from 1950 | CDS |
+| `ecmwf` `reanalysis-era5-single-levels` | `2m-temperature` | 0.25° | 4 times a day | from 1940 | CDS |
 | `chc` `chirtsdaily-tmax` | `tmax` | 0.05° | daily maximum | 1983 to 2016 | no |
 
 - ERA5 temperatures are in kelvin. Tell the user, or convert if they ask.
-- Use the daily statistics when the user wants daily values. Hourly data is 24 times as many time steps.
+- For a daily mean, use the daily statistics. Four readings a day give a rough mean, and can miss the daily maximum and
+  minimum.
 - `derived-era5-land-daily-statistics` has no rainfall. Do not offer it for that.
 
 ## Satellite images
@@ -86,6 +100,8 @@ Rules:
 - For flood or river modelling, ground height is usually what the user needs, so suggest FABDEM. Its licence
   (CC BY-NC-SA 4.0) does not allow commercial use.
 - Elevation does not change over time, so do not ask for dates.
+- `fabdem` takes only an area. Do not pass `--dataset` or `--variable`, because it rejects both.
+- FABDEM comes in 10° by 10° files of 0.8 to 2.4 GB. Even a small area needs a whole file, so warn the user first.
 
 ## Size
 
@@ -99,4 +115,5 @@ Check before you download:
 earthlens download s3 -d era5 -v t2m --start 2022-06-01 --end 2022-06-01 --aoi=-74.9,4.1,-74.7,4.3 --dry-run --json
 ```
 
-`null` for `size_bytes` means unknown, not zero. In that case, download one time step, look at its size and multiply.
+`null` for `size_bytes` means unknown, not zero. If the dataset has time steps, download one, look at its size and
+multiply. If it has none, use the sizes above or on the provider's page, and tell the user it is an estimate.

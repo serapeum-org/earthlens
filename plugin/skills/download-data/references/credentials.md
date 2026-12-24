@@ -33,8 +33,9 @@ Test-Path "$HOME/.cdsapirc"
 
 Setup: [CDS credentials](https://serapeum-org.github.io/earthlens/latest/examples/authentication/)
 
-**The user must also accept each dataset's licence once**, on that dataset's CDS page. A missing licence only shows up
-when the download starts, and only the user can accept it.
+**The user must also accept each dataset's licence once**, on that dataset's own page. Most are on the CDS site, but
+some are on its sister sites, such as the Atmosphere Data Store. The error message names the page. A missing licence
+only shows up when the download starts, and only the user can accept it.
 
 ## Google Earth Engine (`gee`)
 
@@ -60,19 +61,24 @@ elsewhere first.
 
 ## Other providers
 
-| Source | What earthlens reads | Setup page |
-|---|---|---|
-| `earthdata`, `emdat` | `EARTHDATA_TOKEN`, or `EARTHDATA_USERNAME` and `EARTHDATA_PASSWORD` | [Earthdata][earthdata] |
-| `asf` | The same NASA Earthdata login | [ASF][asf] |
-| `cmems` | `COPERNICUSMARINE_SERVICE_USERNAME` and `COPERNICUSMARINE_SERVICE_PASSWORD` | [CMEMS][cmems] |
-| `eumetsat` | `EUMETSAT_CONSUMER_KEY` and `EUMETSAT_CONSUMER_SECRET` | [EUMETSAT][eumetsat] |
-| `firms` | `FIRMS_MAP_KEY` | [FIRMS][firms] |
-| `openaq` | `OPENAQ_API_KEY` | [OpenAQ][openaq] |
-| `airnow` | `AIRNOW_API_KEY` | [AirNow][airnow] |
-| `nrel` | `NREL_API_KEY` and `NREL_EMAIL` | [NREL][nrel] |
-| `wdpa` | `WDPA_TOKEN` | [WDPA][wdpa] |
-| `iucn` | `IUCN_TOKEN` | [IUCN][iucn] |
-| `gfw` | `GFW_API_KEY` | [Risk indicators][risk] |
+Many of these also accept a login saved in a file. Check for the file before you say that a login is missing, but do not
+open it.
+
+| Source | Variables | Saved login | Setup page |
+|---|---|---|---|
+| `earthdata`, `emdat` | `EARTHDATA_TOKEN`, or `EARTHDATA_USERNAME` and `EARTHDATA_PASSWORD` | `~/.netrc` | [Earthdata][earthdata] |
+| `asf` | The same as `earthdata` | `~/.netrc` | [ASF][asf] |
+| `cmems` | `COPERNICUSMARINE_SERVICE_USERNAME` and `COPERNICUSMARINE_SERVICE_PASSWORD` | `~/.copernicusmarine/.copernicusmarine-credentials` | [CMEMS][cmems] |
+| `eumetsat` | `EUMETSAT_CONSUMER_KEY` and `EUMETSAT_CONSUMER_SECRET` | `~/.eumdac/credentials` | [EUMETSAT][eumetsat] |
+| `firms` | `FIRMS_MAP_KEY` | none | [FIRMS][firms] |
+| `openaq` | `OPENAQ_API_KEY` | none | [OpenAQ][openaq] |
+| `airnow` | `AIRNOW_API_KEY` | none | [AirNow][airnow] |
+| `nrel` | `NREL_API_KEY` and `NREL_EMAIL` | none | [NREL][nrel] |
+| `wdpa` | `WDPA_TOKEN` | none | [WDPA][wdpa] |
+| `iucn` | `IUCN_TOKEN` | none | [IUCN][iucn] |
+| `gfw` | `GFW_API_KEY` | none | [Risk indicators][risk] |
+
+A `~/.netrc` file only counts if it has an entry for `urs.earthdata.nasa.gov`. If you cannot tell, ask the user.
 
 `openeo`, `sentinel_hub`, `jaxa` and `mswep` also need an account, and each has more than one way to log in. Read the
 provider's own page before you advise the user.
