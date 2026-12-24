@@ -21,6 +21,24 @@ from earthlens.cli.render import err_console
 from earthlens.core import download as _download
 from earthlens.earthlens import EarthLens
 
+#: Request arguments the command passes positionally; a `--option` of the same
+#: name would collide with them when forwarded as `**options`, so it is rejected
+#: with a clean error instead of raising `TypeError` on the call.
+_RESERVED_OPTION_KEYS = frozenset(
+    {
+        "data_source",
+        "dataset",
+        "variables",
+        "start",
+        "end",
+        "aoi",
+        "buffer",
+        "path",
+        "cadence",
+        "progress_bar",
+    }
+)
+
 
 def _resolve_source(source: str) -> str:
     """Map a `providers list` id or alias to a facade `data_source` key.
@@ -101,14 +119,20 @@ def _parse_options(options: list[str]) -> dict[str, Any]:
         A mapping of option name to parsed value.
 
     Raises:
-        typer.BadParameter: If an entry has no `=` (exit code 2).
+        typer.BadParameter: If an entry has no `=`, or its key is a reserved
+            request argument that has its own flag (exit code 2).
     """
     parsed: dict[str, Any] = {}
     for item in options:
         if "=" not in item:
             raise typer.BadParameter(f"--option must be key=value, got {item!r}")
         key, _, raw = item.partition("=")
-        parsed[key.strip()] = yaml.safe_load(raw)
+        key = key.strip()
+        if key in _RESERVED_OPTION_KEYS:
+            raise typer.BadParameter(
+                f"--option {key!r} collides with a request argument; use its flag"
+            )
+        parsed[key] = yaml.safe_load(raw)
     return parsed
 
 

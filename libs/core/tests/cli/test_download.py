@@ -205,6 +205,13 @@ class TestErrors:
         result = runner.invoke(app, ["download", "chc", "--option", "noequals"])
         assert result.exit_code == 2, result.output
 
+    def test_option_colliding_with_request_kwarg_exits_2(self, monkeypatch):
+        """A --option key that shadows a request argument exits 2, not a traceback (#1451 L1)."""
+        _patch(monkeypatch)
+        result = runner.invoke(app, ["download", "chc", "--option", "aoi=foo"])
+        assert result.exit_code == 2, result.output
+        assert "aoi" in result.output, result.output
+
     def test_missing_sdk_exits_nonzero_naming_extra(self, monkeypatch):
         """A missing backend SDK exits non-zero and names the pip extra."""
 
