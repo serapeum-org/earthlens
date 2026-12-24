@@ -959,7 +959,12 @@ class AbstractDataSource(ABC):
                             f"buffer= is not supported by {cls.__name__}, which "
                             "interprets aoi= itself"
                         )
-                    kw["aoi"] = aoi
+                    from earthlens.base.spatial import load_aoi
+
+                    # A vector file path becomes a FeatureCollection; an ISO3
+                    # code or bbox passes through, so the native-aoi backend
+                    # receives a loaded frame rather than a raw path.
+                    kw["aoi"] = load_aoi(aoi)
                 else:
                     if kw.get("lat_lim") is not None or kw.get("lon_lim") is not None:
                         raise ValueError(

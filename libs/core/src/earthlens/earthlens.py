@@ -37,7 +37,7 @@ from earthlens._backends import (
 )
 from earthlens.base import split_time
 from earthlens.base.abstractdatasource import native_parameters
-from earthlens.base.spatial import resolve_aoi
+from earthlens.base.spatial import load_aoi, resolve_aoi
 from earthlens.config import output_dir
 
 if TYPE_CHECKING:
@@ -820,9 +820,10 @@ class EarthLens:
                 `[min_lon, min_lat, max_lon, max_lat]` (GeoJSON W, S, E,
                 N order), a bbox mapping, a `(lon, lat)` point (with
                 `buffer`), a shapely geometry, any `__geo_interface__`
-                object, a GeoJSON geometry / Feature, a WKT string, or a
-                `GeoDataFrame` / `GeoSeries`. Reduced to `lat_lim` /
-                `lon_lim` by `earthlens.base.spatial.normalize_aoi`.
+                object, a GeoJSON geometry / Feature, a WKT string, a
+                `GeoDataFrame` / `GeoSeries`, or a path to a vector file
+                (`.geojson` / `.gpkg` / `.shp` / `.fgb`). Reduced to
+                `lat_lim` / `lon_lim` by `earthlens.base.spatial.resolve_aoi`.
                 Passing both `aoi` and `lat_lim` / `lon_lim` raises
                 `ValueError`. Defaults to `None`.
             buffer: Half-width in degrees applied to a `(lon, lat)` point
@@ -998,7 +999,10 @@ class EarthLens:
                     f"buffer= is not supported by the {data_source!r} backend, "
                     "which interprets aoi= itself"
                 )
-            backend_kwargs = {**backend_kwargs, "aoi": aoi}
+            # A vector file path is read into a FeatureCollection so a backend
+            # that interprets aoi= itself (WorldPop) receives the loaded frame,
+            # not a raw path; an ISO3 code or bbox passes through unchanged.
+            backend_kwargs = {**backend_kwargs, "aoi": load_aoi(aoi)}
         elif aoi is not None:
             if lat_lim is not None or lon_lim is not None:
                 raise ValueError("pass either aoi= or lat_lim=/lon_lim=, not both")
@@ -1912,7 +1916,8 @@ def download(
             exclusive with it).
         lon_lim: Legacy `[lon_min, lon_max]` pair — prefer `aoi=` (mutually
             exclusive with it).
-        aoi: A single area-of-interest (bbox / point+`buffer` / geometry).
+        aoi: A single area-of-interest (bbox / point+`buffer` / geometry /
+            vector file path).
         buffer: Half-width in degrees for a point `aoi`.
         temporal_resolution: Backend cadence / label. Defaults to
             `"daily"`.
@@ -2049,7 +2054,8 @@ def search(
             exclusive with it).
         lon_lim: Legacy `[lon_min, lon_max]` pair — prefer `aoi=` (mutually
             exclusive with it).
-        aoi: A single area-of-interest (bbox / point+`buffer` / geometry).
+        aoi: A single area-of-interest (bbox / point+`buffer` / geometry /
+            vector file path).
         buffer: Half-width in degrees for a point `aoi`.
         temporal_resolution: Backend cadence / label. Defaults to `"daily"`.
         cadence: Clearer alias for `temporal_resolution`.

@@ -11,6 +11,7 @@ that's already pyramids-compatible.
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from pathlib import Path
 from typing import Any, cast
 
 from loguru import logger
@@ -298,6 +299,61 @@ def _to_clip_gdf(geom: Any) -> Any:
     return gdf
 
 
+#: Vector-file suffixes `load_aoi` reads. A string ending in one of these is
+#: treated as a path, not WKT; every other string (a WKT geometry, a WorldPop
+#: ISO3 code like `"NPL"`) passes through untouched.
+_VECTOR_SUFFIXES = frozenset({".geojson", ".json", ".gpkg", ".shp", ".fgb"})
+
+
+def load_aoi(aoi: Any) -> Any:
+    """Read `aoi` into a `FeatureCollection` when it names a vector file.
+
+    Lets a caller pass a study area as a file path — a basin GeoJSON, a
+    GeoPackage, a shapefile — instead of loading it first. Anything that is not
+    a vector-file path is returned unchanged, so a WKT string, a bbox, a
+    `(lon, lat)` point, a shapely geometry, an existing `GeoDataFrame`, and a
+    WorldPop ISO3 code such as `"NPL"` all keep working as before.
+
+    A `pathlib.Path` is always read; a `str` is read only when its suffix is one
+    of `_VECTOR_SUFFIXES`, so WKT and ISO3 strings are never mistaken for files.
+
+    Args:
+        aoi: The area of interest in any form `resolve_aoi` accepts.
+
+    Returns:
+        A `pyramids.feature.FeatureCollection` when `aoi` named a vector file;
+        otherwise `aoi` itself, unchanged.
+
+    Raises:
+        FileNotFoundError: If `aoi` names a vector file that does not exist.
+
+    Examples:
+        - A non-path string is returned unchanged:
+            ```python
+            >>> load_aoi("NPL")
+            'NPL'
+
+            ```
+        - A bbox sequence passes through untouched:
+            ```python
+            >>> load_aoi([-75.0, 4.0, -74.0, 5.0])
+            [-75.0, 4.0, -74.0, 5.0]
+
+            ```
+    """
+    result = aoi
+    if isinstance(aoi, Path) or (
+        isinstance(aoi, str) and Path(aoi).suffix.lower() in _VECTOR_SUFFIXES
+    ):
+        path = Path(aoi)
+        if not path.exists():
+            raise FileNotFoundError(f"aoi file not found: {path}")
+        from pyramids.feature import FeatureCollection
+
+        result = FeatureCollection.read_file(path)
+    return result
+
+
 def resolve_aoi(
     aoi: Any, buffer: float | None = None
 ) -> tuple[list[float], list[float], Any]:
@@ -318,7 +374,12 @@ def resolve_aoi(
     * a GeoJSON geometry / `Feature` / `FeatureCollection` mapping;
     * a WKT string (parsed with shapely);
     * a `GeoDataFrame` / `GeoSeries` (via its `total_bounds`, reprojected
-      to WGS84 first when the frame declares another CRS).
+      to WGS84 first when the frame declares another CRS);
+    * a path to a vector file — a `str` or `pathlib.Path` ending in
+      `.geojson` / `.json` / `.gpkg` / `.shp` / `.fgb` — read with pyramids
+      (`load_aoi`); a one-point file behaves like the `(lon, lat)` point form
+      and needs `buffer`, and a file whose coordinates are not lon/lat and that
+      declares no CRS is rejected.
 
     All coordinates are WGS84 degrees, and the returned pairs use the
     internal `[min, max]` shape that every backend's `_create_grid`
@@ -333,10 +394,14 @@ def resolve_aoi(
     the bounding box and emit a `PolygonAoiWarning`.
 
     Args:
-        aoi: The area of interest in any of the accepted forms above.
-        buffer: Half-width in degrees. Required for, and only used by,
-            the `(lon, lat)` point form; a buffered point near a pole is
-            clamped to the valid latitude / longitude ranges.
+        aoi: The area of interest in any of the accepted forms above,
+            including a path to a vector file.
+        buffer: Half-width in degrees. Required for, and only used by, a
+            single-point aoi — a `(lon, lat)` tuple, a shapely `Point`, or a
+            one-point file; a buffered point near a pole is clamped to the
+            valid latitude / longitude ranges. Passing it for an aoi that
+            already has an area (a bbox, polygon, or multi-feature frame)
+            raises.
 
     Returns:
         `(lat_lim, lon_lim, geometry)` where the pairs are `[min, max]`
@@ -393,51 +458,80 @@ def resolve_aoi(
         normalize_aoi: The same channel, bbox only, when no mask is needed.
         crop_to_aoi: Applies the resolved bbox and mask to a dataset.
     """
+    aoi = load_aoi(aoi)
     geom: Any = None
+    point: tuple[float, float] | None = None
     if isinstance(aoi, str):
         from shapely import wkt
 
         shape = wkt.loads(aoi)
         min_lon, min_lat, max_lon, max_lat = shape.bounds
-        geom = _polygon_or_none(shape)
+        if getattr(shape, "geom_type", None) == "Point":
+            point = (float(shape.x), float(shape.y))
+        else:
+            geom = _polygon_or_none(shape)
     elif isinstance(aoi, Mapping):
         if "type" in aoi or "coordinates" in aoi or "bbox" in aoi:
             min_lon, min_lat, max_lon, max_lat = _geojson_bounds(aoi)
             geom = _geojson_polygon(aoi)
         else:
             min_lon, min_lat, max_lon, max_lat = _bbox_dict_bounds(aoi)
-    elif hasattr(aoi, "total_bounds"):  # geopandas GeoDataFrame / GeoSeries
+    elif hasattr(aoi, "total_bounds"):  # GeoDataFrame / FeatureCollection / GeoSeries
         # `total_bounds` is in the frame's own CRS; reproject to WGS84
         # lon/lat first so a projected frame (e.g. UTM / Web Mercator)
         # does not yield a metre-valued, out-of-range bbox. A frame with
-        # no CRS is taken as-is (already lon/lat).
+        # no CRS is taken as-is (already lon/lat) unless its bounds betray it.
         crs = getattr(aoi, "crs", None)
         if crs is not None and crs.to_epsg() != 4326:
             aoi = aoi.to_crs(4326)
         min_lon, min_lat, max_lon, max_lat = (float(v) for v in aoi.total_bounds)
-        geom_type = getattr(aoi, "geom_type", None)
-        if geom_type is not None and any(
-            t in _POLYGONAL_GEOM_TYPES for t in geom_type.unique()
+        if crs is None and (
+            abs(min_lon) > 180.0
+            or abs(max_lon) > 180.0
+            or abs(min_lat) > 90.0
+            or abs(max_lat) > 90.0
         ):
+            # No CRS and the coordinates fall outside lon/lat range (e.g. UTM
+            # metres); assuming WGS84 would place the aoi far out to sea, and
+            # it would otherwise surface later as a pydantic ValidationError on
+            # latitude_min. Fail here, naming the cause.
+            raise ValueError(
+                "aoi file has no CRS and its coordinates are not lon/lat "
+                f"(bounds {(min_lon, min_lat, max_lon, max_lat)} look projected, "
+                "e.g. UTM metres); set a CRS on the file before using it as an aoi"
+            )
+        geom_types = (
+            set(aoi.geom_type.unique())
+            if getattr(aoi, "geom_type", None) is not None
+            else set()
+        )
+        if geom_types & _POLYGONAL_GEOM_TYPES:
             geom = aoi
+        elif (
+            geom_types <= {"Point", "MultiPoint"}
+            and min_lon == max_lon
+            and min_lat == max_lat
+        ):
+            # A single-point file: grown into a box by buffer= below, exactly
+            # like a (lon, lat) tuple.
+            point = (min_lon, min_lat)
     elif hasattr(aoi, "__geo_interface__"):  # shapely geometry, etc.
         gi = aoi.__geo_interface__
         min_lon, min_lat, max_lon, max_lat = _geojson_bounds(gi)
-        geom = _geojson_polygon(gi)
+        if gi.get("type") == "Point":
+            coords = gi["coordinates"]
+            point = (float(coords[0]), float(coords[1]))
+        else:
+            geom = _geojson_polygon(gi)
     elif isinstance(aoi, Sequence) and not isinstance(aoi, str):
         if len(aoi) == 4:
             min_lon, min_lat, max_lon, max_lat = (float(v) for v in aoi)
         elif len(aoi) == 2:
-            if buffer is None:
-                raise ValueError(
-                    "a point aoi=(lon, lat) requires buffer= (a half-width "
-                    "in degrees) to define an area"
-                )
-            lon, lat = float(aoi[0]), float(aoi[1])
-            min_lon, max_lon = lon - buffer, lon + buffer
-            min_lat, max_lat = lat - buffer, lat + buffer
-            min_lat, max_lat = max(min_lat, -90.0), min(max_lat, 90.0)
-            min_lon, max_lon = max(min_lon, -180.0), min(max_lon, 180.0)
+            # A (lon, lat) point: grown into a box by buffer= in the shared
+            # block below, alongside the shapely-Point and one-point-file forms.
+            point = (float(aoi[0]), float(aoi[1]))
+            min_lon = max_lon = point[0]
+            min_lat = max_lat = point[1]
         else:
             raise ValueError(
                 f"a bbox aoi must have 4 values [W, S, E, N] or a point 2 "
@@ -449,6 +543,24 @@ def resolve_aoi(
             "[W, S, E, N], a bbox mapping (min_lon / lonmin / minx / west "
             "keys), a (lon, lat) point with buffer=, a shapely geometry / "
             "GeoJSON / WKT, or a GeoDataFrame"
+        )
+
+    if point is not None:
+        if buffer is None:
+            raise ValueError(
+                "a point aoi=(lon, lat) requires buffer= (a half-width "
+                "in degrees) to define an area"
+            )
+        lon, lat = point
+        min_lon, max_lon = lon - buffer, lon + buffer
+        min_lat, max_lat = lat - buffer, lat + buffer
+        min_lat, max_lat = max(min_lat, -90.0), min(max_lat, 90.0)
+        min_lon, max_lon = max(min_lon, -180.0), min(max_lon, 180.0)
+        geom = None
+    elif buffer is not None:
+        raise ValueError(
+            "buffer= applies only to a single-point aoi (a (lon, lat) tuple, a "
+            "shapely Point, or a one-point file); the given aoi already has an area"
         )
 
     if min_lon > max_lon:
