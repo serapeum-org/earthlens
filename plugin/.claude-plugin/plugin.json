@@ -1,14 +1,22 @@
 {
-  "name": "earthlens",
-  "displayName": "earthlens",
-  "version": "0.35.1",
-  "description": "Download satellite, climate and hazard data by describing the area, the dates and the data you need.",
-  "author": {
-    "name": "Mostafa Farrag",
-    "url": "https://github.com/serapeum-org"
-  },
-  "homepage": "https://serapeum-org.github.io/earthlens/",
-  "repository": "https://github.com/serapeum-org/earthlens",
-  "license": "GPL-3.0-only",
-  "keywords": ["earth-observation", "remote-sensing", "climate", "rainfall", "era5", "chirps", "sentinel-2"]
+    "name": "earthlens",
+    "displayName": "earthlens",
+    "version": "0.35.1",
+    "description": "Download satellite, climate and hazard data by describing the area, the dates and the data you need.",
+    "author": {
+        "name": "Mostafa Farrag",
+        "url": "https://github.com/serapeum-org"
+    },
+    "homepage": "https://serapeum-org.github.io/earthlens/",
+    "repository": "https://github.com/serapeum-org/earthlens",
+    "license": "GPL-3.0-only",
+    "keywords": [
+        "earth-observation",
+        "remote-sensing",
+        "climate",
+        "rainfall",
+        "era5",
+        "chirps",
+        "sentinel-2"
+    ]
 }
