@@ -305,6 +305,15 @@ def _to_clip_gdf(geom: Any) -> Any:
 _VECTOR_SUFFIXES = frozenset({".geojson", ".json", ".gpkg", ".shp", ".fgb"})
 
 
+class AoiFileNotFoundError(FileNotFoundError):
+    """The vector file named by `aoi` does not exist.
+
+    A `FileNotFoundError`, so existing handlers still catch it; the distinct type
+    lets `earthlens download` tell a wrong request from any other missing path,
+    such as an output drive that is not mounted.
+    """
+
+
 def load_aoi(aoi: Any) -> Any:
     """Read `aoi` into a `FeatureCollection` when it names a vector file.
 
@@ -325,7 +334,7 @@ def load_aoi(aoi: Any) -> Any:
         otherwise `aoi` itself, unchanged.
 
     Raises:
-        FileNotFoundError: If `aoi` names a vector file that does not exist.
+        AoiFileNotFoundError: If `aoi` names a vector file that does not exist.
         ValueError: If the file exists but cannot be read as vector data.
 
     Examples:
@@ -348,7 +357,7 @@ def load_aoi(aoi: Any) -> Any:
     ):
         path = Path(aoi)
         if not path.exists():
-            raise FileNotFoundError(f"aoi file not found: {path}")
+            raise AoiFileNotFoundError(f"aoi file not found: {path}")
         from pyramids.feature import FeatureCollection
 
         try:
@@ -421,7 +430,7 @@ def resolve_aoi(
             crossing and must be split into two requests. Also if `aoi` is a
             string that is neither a supported vector file nor valid WKT, or
             names a file that cannot be read.
-        FileNotFoundError: If `aoi` names a vector file that does not exist.
+        AoiFileNotFoundError: If `aoi` names a vector file that does not exist.
         TypeError: If `aoi` is of an unsupported type.
 
     Examples:

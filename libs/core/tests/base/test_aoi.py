@@ -3,6 +3,7 @@ from __future__ import annotations
 import pytest
 
 from earthlens.base.spatial import (
+    AoiFileNotFoundError,
     crop_to_aoi,
     estimate_pixel_dims,
     load_aoi,
@@ -562,7 +563,7 @@ class TestResolveAoiFile:
 
     def test_missing_file_raises_filenotfound(self):
         """A vector-suffixed path that does not exist raises FileNotFoundError naming it."""
-        with pytest.raises(FileNotFoundError, match="missing.geojson"):
+        with pytest.raises(AoiFileNotFoundError, match="missing.geojson"):
             resolve_aoi("missing.geojson")
 
     def test_one_point_file_with_buffer_grows_to_square(self, tmp_path):

@@ -17,6 +17,7 @@ import typer
 import yaml
 
 from earthlens.base import AuthenticationError, UpstreamUnavailableError
+from earthlens.base.spatial import AoiFileNotFoundError
 from earthlens.cli.adapter import list_backends
 from earthlens.core import download as _download
 from earthlens.earthlens import EarthLens, UnknownOptionError
@@ -354,9 +355,9 @@ def download_command(
             f"({exc.name}){hint}."
         )
         raise _failure(message, 1) from exc
-    except FileNotFoundError as exc:
-        # A missing `--aoi` file. An `OSError`, so it has to come before the next
-        # clause, which would report a wrong request as a failed one.
+    except AoiFileNotFoundError as exc:
+        # An `OSError`, so it has to come before the next clause, which would
+        # report a wrong request as a failed one.
         raise _failure(exc, 2) from exc
     except (
         ImportError,

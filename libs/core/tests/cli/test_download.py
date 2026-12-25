@@ -10,6 +10,7 @@ from typer.testing import CliRunner
 
 import earthlens.cli.download as dl
 from earthlens.base import AuthenticationError, UpstreamUnavailableError
+from earthlens.base.spatial import AoiFileNotFoundError
 from earthlens.cli.app import app
 from earthlens.earthlens import UnknownOptionError
 
@@ -475,7 +476,7 @@ class TestErrorReporting:
 
     def test_missing_file_exits_2_naming_the_file(self, monkeypatch):
         """A missing aoi file exits 2 with the path, not a FileNotFoundError traceback."""
-        exc = FileNotFoundError("aoi file not found: missing.geojson")
+        exc = AoiFileNotFoundError("aoi file not found: missing.geojson")
         monkeypatch.setattr(dl, "_download", _RaisingDownload(exc))
         result = runner.invoke(app, ["download", "chc"])
         assert result.exit_code == 2, result.output
@@ -513,7 +514,7 @@ class TestErrorReporting:
     def test_long_message_is_not_wrapped(self, monkeypatch):
         """A long path stays on one line when stderr is captured."""
         path = "inputs/" + "upper_magdalena_basin_" * 8 + ".geojson"
-        exc = FileNotFoundError(f"aoi file not found: {path}")
+        exc = AoiFileNotFoundError(f"aoi file not found: {path}")
         monkeypatch.setattr(dl, "_download", _RaisingDownload(exc))
         result = runner.invoke(app, ["download", "chc"])
         assert path in result.output, result.output
@@ -525,9 +526,10 @@ class TestErrorReporting:
             (requests.ConnectionError("connection refused"), 1),
             (requests.exceptions.JSONDecodeError("not JSON", "", 0), 1),
             (PermissionError("403 for s3://bucket/key"), 1),
+            (FileNotFoundError("cannot find the path: Q:/data"), 1),
             (NotImplementedError("pass allow_large_archive=True"), 2),
         ],
-        ids=["outage", "network", "bad-json", "forbidden", "unsupported"],
+        ids=["outage", "network", "bad-json", "forbidden", "no-path", "unsupported"],
     )
     def test_provider_errors_exit_without_traceback(self, monkeypatch, exc, code):
         """An outage exits 1 and an unsupported request exits 2, each with its message."""
