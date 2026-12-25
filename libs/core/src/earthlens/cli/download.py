@@ -350,9 +350,9 @@ def download_command(
     except ModuleNotFoundError as exc:
         extra = _extra_for(data_source)
         hint = f" — install it with `pip install earthlens[{extra}]`" if extra else ""
+        module = f" ({exc.name})" if exc.name else ""
         message = (
-            f"the {source!r} backend needs an SDK that is not installed "
-            f"({exc.name}){hint}."
+            f"the {source!r} backend needs an SDK that is not installed{module}{hint}."
         )
         raise _failure(message, 1) from exc
     except (AoiFileNotFoundError, NotImplementedError) as exc:

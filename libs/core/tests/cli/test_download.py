@@ -475,6 +475,14 @@ class TestErrorReporting:
         assert result.exit_code == 1, result.output
         assert "earthlens[s3]" in result.output, result.output
 
+    def test_missing_sdk_without_a_module_name(self, monkeypatch):
+        """An import error that carries no module name does not print `(None)`."""
+        exc = ModuleNotFoundError("isimip-client is not installed")
+        monkeypatch.setattr(dl, "_download", _RaisingDownload(exc))
+        result = runner.invoke(app, ["download", "isimip"])
+        assert "None" not in result.output, result.output
+        assert "earthlens[isimip]" in result.output, result.output
+
     def test_missing_file_exits_2_naming_the_file(self, monkeypatch):
         """A missing aoi file exits 2 with the path, not a FileNotFoundError traceback."""
         exc = AoiFileNotFoundError("aoi file not found: missing.geojson")
