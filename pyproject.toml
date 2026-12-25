@@ -470,6 +470,7 @@ changelog_file = "docs/change-log.md"
 # this file's own `[project] version`; `version_files` carries the same bump to
 # every member's version and to every `==` pin, so a release can never ship a
 # provider built against a different core.
+# The Claude Code plugin carries the same version, so its users are offered an update with each release.
 version_files = [
     "libs/core/pyproject.toml:^version = ",
     "libs/providers/atmosphere/pyproject.toml:^version = ",
@@ -488,6 +489,7 @@ version_files = [
     "libs/providers/imagery/pyproject.toml:earthlens-core ==",
     "libs/providers/land/pyproject.toml:earthlens-core ==",
     "libs/providers/hazards/pyproject.toml:earthlens-core ==",
+    "plugin/.claude-plugin/plugin.json:\"version\"",
 ]
 update_changelog_on_bump = true
 major_version_zero = true       # while < 1.0
