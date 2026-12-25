@@ -447,7 +447,8 @@ class TestErrorReporting:
         _patch(monkeypatch, result=[])
         result = runner.invoke(app, ["download", "ecmwf", "--json"])
         assert result.exit_code == 1, result.output
-        assert '"outputs": []' in result.output, result.output
+        assert json.loads(result.stdout)["outputs"] == [], result.stdout
+        assert "no files were written" in result.stderr, result.stderr
 
     def test_authentication_error_exits_1_without_traceback(self, monkeypatch):
         """A backend auth failure shows its message and exits 1, no traceback."""
