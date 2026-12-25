@@ -510,6 +510,15 @@ class TestResolveAoiFile:
             resolve_aoi("basin.kml")
         assert "basin.kml" in str(exc.value), str(exc.value)
 
+    @pytest.mark.parametrize("name", ["bad.geojson", "bad.gpkg", "bad.shp", "bad.fgb"])
+    def test_unreadable_file_raises_valueerror(self, tmp_path, name):
+        """A file that exists but cannot be read raises a ValueError naming it."""
+        path = tmp_path / name
+        path.write_bytes(b"not a vector file")
+        with pytest.raises(ValueError, match="could not be read") as exc:
+            resolve_aoi(str(path))
+        assert name in str(exc.value), str(exc.value)
+
     def test_str_path_matches_handloaded(self, tmp_path):
         """A string file path resolves to the same result as loading it by hand."""
         shapely = pytest.importorskip("shapely")

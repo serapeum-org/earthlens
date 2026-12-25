@@ -326,6 +326,7 @@ def load_aoi(aoi: Any) -> Any:
 
     Raises:
         FileNotFoundError: If `aoi` names a vector file that does not exist.
+        ValueError: If the file exists but cannot be read as vector data.
 
     Examples:
         - A non-path string is returned unchanged:
@@ -350,7 +351,11 @@ def load_aoi(aoi: Any) -> Any:
             raise FileNotFoundError(f"aoi file not found: {path}")
         from pyramids.feature import FeatureCollection
 
-        result = FeatureCollection.read_file(path)
+        try:
+            result = FeatureCollection.read_file(path)
+        except RuntimeError as exc:
+            # pyogrio's DataSourceError; core does not depend on pyogrio directly.
+            raise ValueError(f"aoi file {path} could not be read: {exc}") from exc
     return result
 
 
@@ -414,7 +419,8 @@ def resolve_aoi(
             `buffer`, or the resulting box is degenerate / inverted —
             including a west-of-east box, which denotes an antimeridian
             crossing and must be split into two requests. Also if `aoi` is a
-            string that is neither a supported vector file nor valid WKT.
+            string that is neither a supported vector file nor valid WKT, or
+            names a file that cannot be read.
         FileNotFoundError: If `aoi` names a vector file that does not exist.
         TypeError: If `aoi` is of an unsupported type.
 
