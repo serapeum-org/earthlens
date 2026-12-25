@@ -2,6 +2,8 @@
 
 datasets:
   derived-era5-land-daily-statistics:
+    cadence: daily
+    spatial_resolution: 0.1
     product_type:
     - reanalysis
     extras:
@@ -298,6 +300,8 @@ datasets:
         extras:
           vertical_resolution: single_level
   derived-era5-single-levels-daily-statistics:
+    cadence: daily
+    spatial_resolution: 0.25
     product_type:
     - reanalysis
     extras:
@@ -1368,6 +1372,8 @@ datasets:
         nc_variable: deg0l
         units: m
   derived-era5-pressure-levels-daily-statistics:
+    cadence: daily
+    spatial_resolution: 0.25
     product_type:
     - reanalysis
     pressure_level:
@@ -1778,6 +1784,10 @@ datasets:
         nc_variable: precipitation
         units: unknown
   insitu-gridded-observations-europe:
+    cadence: daily
+    spatial_resolution:
+    - 0.1
+    - 0.25
     endpoint: cds
     request_kind: form
     extras:
@@ -3371,6 +3381,8 @@ datasets:
           temporal_aggregation: [season]
           version: ['1_0', '1_1']
   sis-agrometeorological-indicators:
+    cadence: daily
+    spatial_resolution: 0.1
     endpoint: cds
     request_kind: form
     extras:

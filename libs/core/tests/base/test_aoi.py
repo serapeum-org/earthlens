@@ -5,6 +5,7 @@ import pytest
 from earthlens.base.spatial import (
     crop_to_aoi,
     estimate_pixel_dims,
+    load_aoi,
     mask_to_geometry,
     normalize_aoi,
     resolve_aoi,
@@ -284,7 +285,8 @@ class TestResolveAoiGeometry:
         pytest.importorskip("geopandas")
         lat_lim, lon_lim, geom = resolve_aoi(_TRIANGLE_WKT)
         assert (lat_lim, lon_lim) == EXPECTED, f"envelope mismatch: {lat_lim}"
-        assert geom is not None and geom.crs.to_epsg() == 4326, f"bad mask: {geom!r}"
+        assert geom is not None, f"bad mask: {geom!r}"
+        assert geom.crs.to_epsg() == 4326, f"bad mask: {geom!r}"
 
     def test_wkt_bbox_polygon_is_still_a_mask(self):
         """Even a rectangular WKT polygon is carried as a mask (it is a Polygon)."""
@@ -316,7 +318,8 @@ class TestResolveAoiGeometry:
             geometry=[shapely.geometry.box(-75, 4, -74, 5)], crs="EPSG:4326"
         )
         _, _, geom = resolve_aoi(gdf)
-        assert geom is not None and geom.crs.to_epsg() == 4326, f"bad mask: {geom!r}"
+        assert geom is not None, f"bad mask: {geom!r}"
+        assert geom.crs.to_epsg() == 4326, f"bad mask: {geom!r}"
 
     def test_geoseries_polygon_wrapped_as_geodataframe(self):
         """A GeoSeries mask is wrapped into a single-CRS GeoDataFrame."""
@@ -485,3 +488,145 @@ class TestMaskToGeometry:
         finally:
             logger.remove(sink_id)
         assert not any("no no-data value" in m for m in messages), f"warned: {messages}"
+
+
+def _vector_file(tmp_path, geom, name, crs="EPSG:4326"):
+    """Write one geometry to a vector file under tmp_path and return its path."""
+    gpd = pytest.importorskip("geopandas")
+    frame = gpd.GeoDataFrame(geometry=[geom], crs=crs)
+    path = tmp_path / name
+    frame.to_file(path)
+    return path
+
+
+class TestResolveAoiFile:
+    """`aoi=` accepting a vector file path (#1448)."""
+
+    def test_str_path_matches_handloaded(self, tmp_path):
+        """A string file path resolves to the same result as loading it by hand."""
+        shapely = pytest.importorskip("shapely")
+        from pyramids.feature import FeatureCollection
+
+        path = _vector_file(
+            tmp_path, shapely.geometry.box(-75, 4, -74, 5), "poly.geojson"
+        )
+        by_hand = resolve_aoi(FeatureCollection.read_file(path))
+        assert resolve_aoi(str(path))[:2] == by_hand[:2], (
+            "str path should match hand-load"
+        )
+
+    def test_path_object_matches_handloaded(self, tmp_path):
+        """A pathlib.Path resolves the same as a string path and as a hand-load."""
+        shapely = pytest.importorskip("shapely")
+        from pyramids.feature import FeatureCollection
+
+        path = _vector_file(
+            tmp_path, shapely.geometry.box(-75, 4, -74, 5), "poly.geojson"
+        )
+        by_hand = resolve_aoi(FeatureCollection.read_file(path))
+        assert resolve_aoi(path)[:2] == by_hand[:2], "Path should match hand-load"
+
+    def test_polygon_file_returns_clip_geometry(self, tmp_path):
+        """A polygon file yields a non-None clip geometry, not just a bbox."""
+        shapely = pytest.importorskip("shapely")
+        path = _vector_file(
+            tmp_path, shapely.geometry.box(-75, 4, -74, 5), "poly.geojson"
+        )
+        lat_lim, lon_lim, geometry = resolve_aoi(path)
+        bounds = (lat_lim, lon_lim)
+        assert bounds == EXPECTED, f"got {bounds}"
+        assert geometry is not None, "a polygon file must return a clip geometry"
+
+    def test_gpkg_suffix_is_read(self, tmp_path):
+        """A .gpkg path is read as a vector file, not parsed as WKT."""
+        shapely = pytest.importorskip("shapely")
+        path = _vector_file(tmp_path, shapely.geometry.box(-75, 4, -74, 5), "poly.gpkg")
+        assert resolve_aoi(path)[:2] == EXPECTED, "a .gpkg path should load and resolve"
+
+    def test_missing_file_raises_filenotfound(self):
+        """A vector-suffixed path that does not exist raises FileNotFoundError naming it."""
+        with pytest.raises(FileNotFoundError, match="missing.geojson"):
+            resolve_aoi("missing.geojson")
+
+    def test_one_point_file_with_buffer_grows_to_square(self, tmp_path):
+        """A one-point file grows to a square box under buffer, like a (lon, lat) tuple."""
+        shapely = pytest.importorskip("shapely")
+        path = _vector_file(tmp_path, shapely.geometry.Point(-74.5, 4.5), "pt.geojson")
+        assert resolve_aoi(path, buffer=0.5)[:2] == EXPECTED, (
+            "point file + buffer should box"
+        )
+
+    def test_one_point_file_without_buffer_raises(self, tmp_path):
+        """A one-point file without buffer raises the same error as a (lon, lat) tuple."""
+        shapely = pytest.importorskip("shapely")
+        path = _vector_file(tmp_path, shapely.geometry.Point(-74.5, 4.5), "pt.geojson")
+        with pytest.raises(ValueError, match="requires buffer"):
+            resolve_aoi(path)
+
+    def test_buffer_with_polygon_file_raises(self, tmp_path):
+        """buffer= is only for points; a polygon file with buffer is rejected."""
+        shapely = pytest.importorskip("shapely")
+        path = _vector_file(
+            tmp_path, shapely.geometry.box(-75, 4, -74, 5), "poly.geojson"
+        )
+        with pytest.raises(ValueError, match="buffer"):
+            resolve_aoi(path, buffer=0.5)
+
+    def test_no_crs_utm_file_raises_naming_crs(self, tmp_path):
+        """A CRS-less file whose coordinates are UTM metres raises, naming the missing CRS."""
+        shapely = pytest.importorskip("shapely")
+        path = _vector_file(
+            tmp_path,
+            shapely.geometry.box(500000, 4500000, 510000, 4510000),
+            "utm.gpkg",
+            crs=None,
+        )
+        with pytest.raises(ValueError, match="(?i)crs"):
+            resolve_aoi(path)
+
+
+class TestResolveAoiShapelyPointBuffer:
+    """buffer= applied to a single shapely Point (#1448)."""
+
+    def test_shapely_point_with_buffer_grows_to_square(self):
+        """A shapely Point with buffer grows to a square box, not a degenerate point."""
+        shapely = pytest.importorskip("shapely")
+        assert (
+            resolve_aoi(shapely.geometry.Point(-74.5, 4.5), buffer=0.5)[:2] == EXPECTED
+        )
+
+    def test_shapely_point_without_buffer_raises(self):
+        """A shapely Point without buffer raises the existing requires-buffer error."""
+        shapely = pytest.importorskip("shapely")
+        point = shapely.geometry.Point(-74.5, 4.5)
+        with pytest.raises(ValueError, match="requires buffer"):
+            resolve_aoi(point)
+
+    def test_wkt_point_with_buffer_grows_to_square(self):
+        """A WKT POINT with buffer grows to a square box, like the other point forms."""
+        assert resolve_aoi("POINT (-74.5 4.5)", buffer=0.5)[:2] == EXPECTED
+
+
+class TestLoadAoi:
+    """`load_aoi` reads a file path and passes anything else through unchanged (#1448)."""
+
+    def test_iso3_string_passes_through(self):
+        """A WorldPop ISO3 code has no vector suffix, so it is returned unchanged."""
+        assert load_aoi("NPL") == "NPL", "an ISO3 code must reach the backend unchanged"
+
+    def test_bbox_sequence_passes_through(self):
+        """A bbox list is not a file path and is returned unchanged."""
+        bbox = [-75.0, 4.0, -74.0, 5.0]
+        assert load_aoi(bbox) is bbox, "a bbox must pass through load_aoi untouched"
+
+    def test_path_is_loaded_to_feature_collection(self, tmp_path):
+        """A vector file path is read into a pyramids FeatureCollection."""
+        shapely = pytest.importorskip("shapely")
+        from pyramids.feature import FeatureCollection
+
+        path = _vector_file(
+            tmp_path, shapely.geometry.box(-75, 4, -74, 5), "poly.geojson"
+        )
+        assert isinstance(load_aoi(path), FeatureCollection), (
+            "a path should load to a frame"
+        )

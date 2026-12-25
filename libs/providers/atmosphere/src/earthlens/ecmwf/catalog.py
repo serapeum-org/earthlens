@@ -291,6 +291,8 @@ def _build_dataset_map(
         ds_request_kind = ds_body.get("request_kind", "form")
         ds_endpoint = ds_body.get("endpoint", "cds")
         ds_grid_resolution = ds_body.get("grid_resolution")
+        ds_cadence = ds_body.get("cadence")
+        ds_spatial_resolution = ds_body.get("spatial_resolution")
         ds_vars: dict[str, Variable] = {}
         for code, entry in (ds_body.get("variables") or {}).items():
             merged = dict(entry)
@@ -348,6 +350,8 @@ def _build_dataset_map(
             request_kind=ds_request_kind,
             endpoint=ds_endpoint,
             grid_resolution=ds_grid_resolution,
+            cadence=ds_cadence,
+            spatial_resolution=ds_spatial_resolution,
             provider=_provider_for_dataset(ds_name),
             variables=ds_vars,
         )
@@ -408,6 +412,10 @@ def _synthesize_monthly_entries(
             request_kind=ds.request_kind,
             endpoint=ds.endpoint,
             grid_resolution=ds.grid_resolution,
+            # The synthesized sibling IS the monthly-means variant, so it is
+            # monthly regardless of the parent's cadence; its grid is unchanged.
+            cadence="monthly" if ds.cadence is not None else None,
+            spatial_resolution=ds.spatial_resolution,
             provider=_provider_for_dataset(ds.monthly),
             variables=rebranded,
         )
@@ -898,6 +906,19 @@ class Dataset(SummarisedLeaf):
         grid_resolution: Native grid spacing in degrees (e.g. `0.05`
             for GloFAS), or `None` to use the ERA5 default. Inherited
             by every child variable.
+        cadence: Descriptive temporal-resolution token for the dataset
+            (e.g. `"hourly"`, `"daily"`, `"monthly"`), surfaced by
+            `earthlens datasets search` for filtering. `None` when the
+            dataset has no single representative cadence. Purely
+            descriptive — it does not affect how a request is built.
+        spatial_resolution: Descriptive horizontal grid spacing in
+            degrees for the dataset's main grid (e.g. `0.25` for ERA5,
+            `0.1` for ERA5-Land), or a list when a dataset ships more
+            than one grid (e.g. `[0.1, 0.25]` for E-OBS europe). `None`
+            when no single value is representative. Ocean-wave and
+            ensemble products use coarser grids than the main
+            atmospheric one quoted here. Purely descriptive — unlike
+            `grid_resolution`, it does not snap the request box.
         variables: Per-variable map keyed by the slugified short code
             (e.g. `"2m-temperature"`).
 
@@ -949,6 +970,8 @@ class Dataset(SummarisedLeaf):
     request_kind: str = "form"
     endpoint: str = "cds"
     grid_resolution: float | None = None
+    cadence: str | None = None
+    spatial_resolution: float | list[float] | None = None
     provider: str | None = None
     variables: dict[str, Variable] = Field(default_factory=dict)
 

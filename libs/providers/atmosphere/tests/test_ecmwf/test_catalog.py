@@ -961,6 +961,69 @@ class TestCatalog:
             Catalog()
 
 
+class TestCadenceAndResolution:
+    """The descriptive `cadence` / `spatial_resolution` fields (issue #1452)."""
+
+    def test_era5_single_levels_publishes_hourly_quarter_degree(self):
+        """ERA5 single-levels reports an hourly cadence on a 0.25 degree grid."""
+        ds = Catalog().datasets["reanalysis-era5-single-levels"]
+        assert ds.cadence == "hourly"
+        assert ds.spatial_resolution == 0.25
+
+    def test_era5_land_publishes_hourly_tenth_degree(self):
+        """ERA5-Land reports an hourly cadence on a 0.1 degree grid."""
+        ds = Catalog().datasets["reanalysis-era5-land"]
+        assert ds.cadence == "hourly"
+        assert ds.spatial_resolution == 0.1
+
+    def test_daily_statistics_publish_daily_cadence(self):
+        """The three derived daily-statistics datasets report a daily cadence."""
+        datasets = Catalog().datasets
+        for name in (
+            "derived-era5-single-levels-daily-statistics",
+            "derived-era5-pressure-levels-daily-statistics",
+            "derived-era5-land-daily-statistics",
+        ):
+            assert datasets[name].cadence == "daily", name
+
+    def test_insitu_europe_publishes_dual_resolution(self):
+        """E-OBS europe carries both of its grids as a two-element resolution."""
+        ds = Catalog().datasets["insitu-gridded-observations-europe"]
+        assert ds.cadence == "daily"
+        assert ds.spatial_resolution == [0.1, 0.25]
+
+    def test_monthly_means_inherit_grid_and_report_monthly(self):
+        """A synthesized monthly-means sibling is monthly on its parent's grid."""
+        datasets = Catalog().datasets
+        monthly = datasets["reanalysis-era5-single-levels-monthly-means"]
+        assert monthly.cadence == "monthly"
+        assert monthly.spatial_resolution == 0.25
+        land_monthly = datasets["reanalysis-era5-land-monthly-means"]
+        assert land_monthly.cadence == "monthly"
+        assert land_monthly.spatial_resolution == 0.1
+
+    def test_cadence_facet_counts_match_the_main_era5_datasets(self):
+        """Exactly 3 hourly, 5 daily and 3 monthly ECMWF datasets carry a cadence."""
+        datasets = Catalog().datasets.values()
+        counts = {"hourly": 0, "daily": 0, "monthly": 0}
+        for ds in datasets:
+            if ds.cadence in counts:
+                counts[ds.cadence] += 1
+        assert counts == {"hourly": 3, "daily": 5, "monthly": 3}
+
+    def test_uncurated_dataset_loads_with_blank_fields(self):
+        """A dataset outside the filled set still loads with no cadence/resolution."""
+        ds = Catalog().datasets["reanalysis-cerra-single-levels"]
+        assert ds.cadence is None
+        assert ds.spatial_resolution is None
+
+    def test_new_fields_do_not_touch_the_request_grid(self):
+        """Publishing cadence/resolution leaves `grid_resolution` (the snap) untouched."""
+        ds = Catalog().datasets["reanalysis-era5-single-levels"]
+        assert ds.spatial_resolution == 0.25
+        assert ds.grid_resolution is None
+
+
 class TestGlofasIntermediate:
     """The GloFAS historical intermediate stream and its cds_dataset override."""
 

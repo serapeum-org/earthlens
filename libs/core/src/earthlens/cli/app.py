@@ -12,6 +12,7 @@ from __future__ import annotations
 import typer
 
 from earthlens.cli.datasets import datasets_app
+from earthlens.cli.download import download_command
 from earthlens.cli.providers import providers_app
 
 #: Top-level modules that `earthlens-core` itself ships under the
@@ -49,6 +50,7 @@ app = typer.Typer(
 
 app.add_typer(datasets_app, name="datasets")
 app.add_typer(providers_app, name="providers")
+app.command("download")(download_command)
 
 
 def _provider_backend_hint(exc: ModuleNotFoundError) -> str | None:
