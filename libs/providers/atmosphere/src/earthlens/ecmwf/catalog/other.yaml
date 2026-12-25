@@ -1785,7 +1785,9 @@ datasets:
         units: unknown
   insitu-gridded-observations-europe:
     cadence: daily
-    spatial_resolution: [0.1, 0.25]
+    spatial_resolution:
+    - 0.1
+    - 0.25
     endpoint: cds
     request_kind: form
     extras:
