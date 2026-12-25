@@ -16,7 +16,7 @@ from typing import Any, cast
 import typer
 import yaml
 
-from earthlens.base import AuthenticationError
+from earthlens.base import AuthenticationError, UpstreamUnavailableError
 from earthlens.cli.adapter import list_backends
 from earthlens.core import download as _download
 from earthlens.earthlens import EarthLens, UnknownOptionError
@@ -308,8 +308,9 @@ def download_command(
     object. Credentials come from the environment or the provider's own
     configuration file, never from `--option`.
 
-    Exits 1 when no files were written, a login fails or a backend SDK is not
-    installed, and 2 when the request itself is wrong.
+    Exits 1 when no files were written, a login fails, the provider cannot be
+    reached or a backend SDK is not installed, and 2 when the request itself is
+    wrong.
     """
     data_source = _resolve_source(source)
     options = _parse_options(option)
@@ -344,6 +345,7 @@ def download_command(
         result = _download(
             data_source=data_source, progress_bar=not json_output, **request, **options
         )
+        outputs = _write_result(result, data_source, out)
     except ModuleNotFoundError as exc:
         extra = _extra_for(data_source)
         hint = f" — install it with `pip install earthlens[{extra}]`" if extra else ""
@@ -352,18 +354,27 @@ def download_command(
             f"({exc.name}){hint}."
         )
         raise _failure(message, 1) from exc
-    except (ImportError, AuthenticationError) as exc:
-        # A broken optional import or a failed backend login: show the message,
-        # not a traceback. Exit 1 — the request was valid, the environment is not.
+    except FileNotFoundError as exc:
+        # A missing `--aoi` file. An `OSError`, so it has to come before the next
+        # clause, which would report a wrong request as a failed one.
+        raise _failure(exc, 2) from exc
+    except (
+        ImportError,
+        AuthenticationError,
+        UpstreamUnavailableError,
+        OSError,
+    ) as exc:
+        # The request was valid but could not be served: a broken import, a failed
+        # login, a provider that is down, or a network / file-system error
+        # (`requests` errors are `OSError`s).
         raise _failure(exc, 1) from exc
-    except (ValueError, KeyError, FileNotFoundError, UnknownOptionError) as exc:
+    except (ValueError, KeyError, NotImplementedError, UnknownOptionError) as exc:
         # A bad source / option / aoi / request shape: show its message, not a
         # traceback. A KeyError's `str()` repr-quotes the message, so read its
         # first arg; everything else prints its own message verbatim.
         text = exc.args[0] if isinstance(exc, KeyError) and exc.args else exc
         raise _failure(text, 2) from exc
 
-    outputs = _write_result(result, data_source, out)
     if json_output:
         typer.echo(json.dumps({"source": data_source, "outputs": outputs}))
     else:

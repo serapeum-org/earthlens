@@ -5,10 +5,11 @@ from __future__ import annotations
 import json
 
 import pytest
+import requests
 from typer.testing import CliRunner
 
 import earthlens.cli.download as dl
-from earthlens.base import AuthenticationError
+from earthlens.base import AuthenticationError, UpstreamUnavailableError
 from earthlens.cli.app import app
 from earthlens.earthlens import UnknownOptionError
 
@@ -516,3 +517,34 @@ class TestErrorReporting:
         monkeypatch.setattr(dl, "_download", _RaisingDownload(exc))
         result = runner.invoke(app, ["download", "chc"])
         assert path in result.output, result.output
+
+    @pytest.mark.parametrize(
+        ("exc", "code"),
+        [
+            (UpstreamUnavailableError("GDACS was unavailable"), 1),
+            (requests.ConnectionError("connection refused"), 1),
+            (requests.exceptions.JSONDecodeError("not JSON", "", 0), 1),
+            (PermissionError("403 for s3://bucket/key"), 1),
+            (NotImplementedError("pass allow_large_archive=True"), 2),
+        ],
+        ids=["outage", "network", "bad-json", "forbidden", "unsupported"],
+    )
+    def test_provider_errors_exit_without_traceback(self, monkeypatch, exc, code):
+        """An outage exits 1 and an unsupported request exits 2, each with its message."""
+        monkeypatch.setattr(dl, "_download", _RaisingDownload(exc))
+        result = runner.invoke(app, ["download", "chc"])
+        assert result.exit_code == code, result.output
+        assert str(exc) in result.output, result.output
+        assert isinstance(result.exception, SystemExit), repr(result.exception)
+
+    def test_unwritable_out_exits_1(self, monkeypatch, tmp_path):
+        """An --out that is already a file exits 1 with a message naming it."""
+        import pandas as pd
+
+        out = tmp_path / "taken"
+        out.write_text("", encoding="utf-8")
+        _patch(monkeypatch, result=pd.DataFrame({"value": [1]}))
+        result = runner.invoke(app, ["download", "openaq", "--out", str(out)])
+        assert result.exit_code == 1, result.output
+        assert "taken" in result.output, result.output
+        assert isinstance(result.exception, SystemExit), repr(result.exception)
