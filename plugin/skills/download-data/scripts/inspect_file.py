@@ -1,0 +1,125 @@
+"""Report what is in a location file or a downloaded file, as one JSON object per line.
+
+Run it with the Python that has earthlens installed:
+
+    python inspect_file.py basin.geojson
+    python inspect_file.py data/*.tif
+
+A vector file reports its CRS, geometry types and lon/lat box. A raster or NetCDF file
+reports its CRS, box, shape and dates, and for each variable how many cells hold data.
+"""
+
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+from typing import Any
+
+from pyramids.dataset import Dataset
+from pyramids.feature import FeatureCollection
+from pyramids.netcdf import NetCDF
+
+VECTOR_SUFFIXES = {".geojson", ".json", ".gpkg", ".shp", ".fgb"}
+RASTER_SUFFIXES = {".tif", ".tiff"}
+NETCDF_SUFFIXES = {".nc", ".nc4"}
+
+#: Names the time axis goes by in the files earthlens writes.
+TIME_NAMES = ("time", "valid_time")
+
+
+def describe_vector(path: Path) -> dict[str, Any]:
+    """Return the CRS, geometry types and `[W, S, E, N]` lon/lat box of a vector file."""
+    features = FeatureCollection.read_file(path)
+    has_crs = features.crs is not None
+    located = features.to_crs(4326) if has_crs else features
+    return {
+        "crs": str(features.crs) if has_crs else None,
+        "types": sorted(set(features.geom_type)),
+        "features": len(features),
+        "bbox": [float(value) for value in located.total_bounds],
+    }
+
+
+def describe_values(dataset: Any) -> dict[str, Any]:
+    """Return how many cells of a dataset hold data, and their smallest and largest value."""
+    values = dataset.io.read_array(masked=True)
+    valid = int(values.count())
+    return {
+        "cells": int(values.size),
+        "cells_with_data": valid,
+        "min": float(values.min()) if valid else None,
+        "max": float(values.max()) if valid else None,
+    }
+
+
+def describe_grid(dataset: Any) -> dict[str, Any]:
+    """Return the CRS, box and `[bands, rows, columns]` shape of a raster."""
+    return {
+        "crs": f"EPSG:{dataset.epsg}",
+        "bbox": [float(value) for value in dataset.total_bounds],
+        "shape": [int(size) for size in dataset.shape],
+    }
+
+
+def describe_raster(path: Path) -> dict[str, Any]:
+    """Return the grid and the values of a GeoTIFF."""
+    dataset = Dataset.read_file(path)
+    return {**describe_grid(dataset), **describe_values(dataset)}
+
+
+def describe_netcdf(path: Path) -> dict[str, Any]:
+    """Return the dates of a NetCDF file, and the grid and values of each variable."""
+    container = NetCDF.read_file(path)
+    times: list[str] = []
+    for name in TIME_NAMES:
+        times = times or container.get_time_variable(name, "%Y-%m-%d %H:%M") or []
+    variables = {}
+    for name in container.variable_names:
+        variable = container.get_variable(name)
+        variables[name] = {**describe_grid(variable), **describe_values(variable)}
+    return {
+        "steps": len(times),
+        "first": min(times, default=None),
+        "last": max(times, default=None),
+        "variables": variables,
+    }
+
+
+def describe(path: Path) -> dict[str, Any]:
+    """Describe one file by its suffix.
+
+    Raises:
+        FileNotFoundError: If the file does not exist.
+        ValueError: If the suffix is not a vector, GeoTIFF or NetCDF one.
+    """
+    if not path.exists():
+        raise FileNotFoundError(f"file not found: {path}")
+    suffix = path.suffix.lower()
+    if suffix in VECTOR_SUFFIXES:
+        details = describe_vector(path)
+    elif suffix in RASTER_SUFFIXES:
+        details = describe_raster(path)
+    elif suffix in NETCDF_SUFFIXES:
+        details = describe_netcdf(path)
+    else:
+        raise ValueError(f"cannot describe a {suffix or 'suffix-less'} file: {path}")
+    return {"file": str(path), **details}
+
+
+def main(arguments: list[str]) -> int:
+    """Describe each file; print failures to stderr and return 1 if there were any."""
+    failed = not arguments
+    if failed:
+        print("usage: python inspect_file.py FILE [FILE ...]", file=sys.stderr)
+    for argument in arguments:
+        try:
+            print(json.dumps(describe(Path(argument))))
+        except Exception as exc:  # noqa: BLE001 - one unreadable file must not hide the rest
+            failed = True
+            print(f"{argument}: {exc}", file=sys.stderr)
+    return int(failed)
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

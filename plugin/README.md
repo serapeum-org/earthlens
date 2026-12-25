@@ -4,8 +4,8 @@ Ask for Earth data in plain words and get checked files back. You give an area, 
 data. The plugin tells Claude how to find the dataset and download it with
 [earthlens](https://github.com/serapeum-org/earthlens).
 
-> **Status: in development.** The structure and the reference guides are here. The download workflow itself is still a
-> stub, so the skill does not start on its own yet.
+> **Status: in development.** The plugin needs `earthlens download`, which is not in a released version yet. Until the
+> next release, use it with earthlens installed from this repository.
 
 ## Requirements
 
@@ -19,16 +19,21 @@ data. The plugin tells Claude how to find the dataset and download it with
 claude --plugin-dir ./plugin
 ```
 
-Then run `/earthlens:download-data`.
+Then ask for data, for example:
+
+> Get me daily CHIRPS rainfall for `basin.geojson`, June 2022.
+
+You can also start the skill yourself with `/earthlens:download-data`.
 
 ## Layout
 
 ```
 plugin/
-  .claude-plugin/plugin.json      name, version and description
+  .claude-plugin/plugin.json      name, version (set by the release) and description
   skills/download-data/
     SKILL.md                      the workflow
     references/                   guides that Claude opens when it needs them
+    scripts/inspect_file.py       reports what is in a location file or a downloaded file
 ```
 
 ## Check a change
