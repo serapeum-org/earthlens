@@ -100,7 +100,7 @@
   
 
   <meta name="panzoom-theme" content="material">
-<meta name="panzoom-data" content='{"selectors": [".d2", ".mermaid"], "initial_zoom_level": 1.0}'> </head>
+<meta name="panzoom-data" content='{"selectors": [".mermaid", ".d2"], "initial_zoom_level": 1.0}'> </head>
   
   
     
@@ -975,6 +975,34 @@
     <span class="md-ellipsis">
       
         list — the backends and their health
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#earthlens-download" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        earthlens download
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="earthlens download">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#-dry-run-plan-the-request-without-fetching" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        --dry-run — plan the request without fetching
       
     </span>
   </a>
@@ -24243,6 +24271,34 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#earthlens-download" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        earthlens download
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="earthlens download">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#-dry-run-plan-the-request-without-fetching" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        --dry-run — plan the request without fetching
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#verb-cheat-sheet" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -24287,10 +24343,11 @@
 
 
 <h1 id="command-line-interface-earthlens"><a class="toclink" href="#command-line-interface-earthlens">Command-line interface (<code>earthlens</code>)</a><a class="headerlink" href="#command-line-interface-earthlens" title="Permanent link">#</a></h1>
-<p>The <code>earthlens</code> console script is a <strong>federated, read-first catalog tool</strong>: it queries every backend's
-bundled catalog from one shell entry point, and adds maintainer verbs for keeping those catalogs in sync
-with what each provider serves live. It never downloads science data — for that you use the Python
-<code>EarthLens</code> facade.</p>
+<p>The <code>earthlens</code> console script is a <strong>federated catalog tool with a download verb</strong>: it queries every
+backend's bundled catalog from one shell entry point, adds maintainer verbs for keeping those catalogs in
+sync with what each provider serves live, and fetches data with <code>earthlens download &lt;source&gt;</code> — a request
+run end to end from the shell, for a script, a cron job or a CI step. The richer options (chained
+aggregation, Earth Engine exports to Drive / Cloud Storage) still live on the Python <code>EarthLens</code> facade.</p>
 <h2 id="install-invoke"><a class="toclink" href="#install-invoke">Install &amp; invoke</a><a class="headerlink" href="#install-invoke" title="Permanent link">#</a></h2>
 <p>The CLI ships with the base package — <code>typer</code> + <code>rich</code> are core dependencies, so a plain install gives a
 working <code>earthlens</code> command:</p>
@@ -24770,6 +24827,53 @@ availability and bundled catalog dataset count.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>earthlens<span class="w"> </span>providers<span class="w"> </span>list
 <a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>earthlens<span class="w"> </span>providers<span class="w"> </span>list<span class="w"> </span>--check<span class="w">          </span><span class="c1"># which optional SDKs are installed</span>
 </code></pre></div>
+<hr />
+<h2 id="earthlens-download"><a class="toclink" href="#earthlens-download"><code>earthlens download</code></a><a class="headerlink" href="#earthlens-download" title="Permanent link">#</a></h2>
+<p>Fetch one provider's data from the shell — the companion to the read-only catalog verbs above. It parses
+the request, calls the Python <code>download</code> facade, writes any in-memory (vector / tabular) result to <code>--out</code>,
+and prints the written paths.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>earthlens<span class="w"> </span>download<span class="w"> </span>chc<span class="w"> </span>--dataset<span class="w"> </span>global-daily<span class="w"> </span>--variable<span class="w"> </span>precipitation<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a><span class="w">    </span>--start<span class="w"> </span><span class="m">2020</span>-01-01<span class="w"> </span>--end<span class="w"> </span><span class="m">2020</span>-01-02<span class="w"> </span>--aoi<span class="w"> </span>basin.geojson<span class="w"> </span>--out<span class="w"> </span>data/<span class="w"> </span>--json
+</code></pre></div>
+<ul>
+<li><strong><code>source</code></strong> (argument) — a provider id or alias, any id from <code>earthlens providers list</code>. A facade key is
+  used as-is; a provider id resolves to its canonical key (<code>s3</code> → <code>amazon-s3</code>, <code>usgs_water</code> → <code>usgs-water</code>).
+  For a multi-dataset provider such as <code>risk_indicators</code> the key only selects the backend — pick the product
+  with <code>--dataset</code> (e.g. <code>--dataset thinkhazard:flood_river</code>).</li>
+<li><strong><code>-d, --dataset</code></strong> — dataset / collection key.</li>
+<li><strong><code>-v, --variable</code></strong> — a variable to fetch; repeatable.</li>
+<li><strong><code>--start</code>, <code>--end</code></strong> — inclusive date bounds.</li>
+<li><strong><code>--aoi</code></strong> — a vector file path, a <code>W,S,E,N</code> bbox, a <code>lon,lat</code> point, or a WKT string.</li>
+<li><strong><code>--buffer</code></strong> — half-width in degrees for a <code>lon,lat</code> point <code>--aoi</code>.</li>
+<li><strong><code>--cadence</code></strong> — temporal cadence (e.g. <code>daily</code>, <code>monthly</code>).</li>
+<li><strong><code>-o, --out</code></strong> — output directory.</li>
+<li><strong><code>--option key=value</code></strong> — a backend option, read as a YAML scalar (<code>scale=30</code> is the integer <code>30</code>);
+  repeatable. Never credentials — those come from the environment or the provider's own config file.</li>
+<li><strong><code>-j, --json</code></strong> — print <code>{"source": ..., "outputs": [...]}</code> on stdout; logs and progress go to stderr.</li>
+</ul>
+<p>A file-writing backend (CHC, S3, ECMWF, GEE, …) returns the written paths. A vector or tabular backend
+(FDSN, OpenAQ, USGS Water, …) returns data in memory, which the command writes to <code>--out</code> as a <code>.geojson</code>
+(a <code>FeatureCollection</code> / <code>GeoDataFrame</code>) or a <code>.csv</code> (a <code>DataFrame</code>), so every run ends with files.</p>
+<p>An unknown source or a malformed <code>--option</code> exits <code>2</code> with a one-line message and no traceback; a missing
+backend SDK exits non-zero and names the pip extra to install.</p>
+<h3 id="-dry-run-plan-the-request-without-fetching"><a class="toclink" href="#-dry-run-plan-the-request-without-fetching"><code>--dry-run</code> — plan the request without fetching</a><a class="headerlink" href="#-dry-run-plan-the-request-without-fetching" title="Permanent link">#</a></h3>
+<p><code>--dry-run</code> builds the request, reports what it would fetch, and exits without downloading anything. It is
+how you catch a surprise before the transfer: one day of one ERA5 variable over a small box plans a single
+~1.1 GB file on <code>amazon-s3</code>, because that source stores a global file per month.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>earthlens<span class="w"> </span>download<span class="w"> </span>amazon-s3<span class="w"> </span>-d<span class="w"> </span>era5<span class="w"> </span>-v<span class="w"> </span>t2m<span class="w"> </span>--start<span class="w"> </span><span class="m">2022</span>-06-01<span class="w"> </span>--end<span class="w"> </span><span class="m">2022</span>-06-01<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a><span class="w">    </span>--aoi<span class="o">=</span>-74.9,4.1,-74.7,4.3<span class="w"> </span>--dry-run<span class="w"> </span>--json
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a><span class="p">{</span><span class="nt">&quot;source&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;amazon-s3&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;dataset&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;era5&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;bbox&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="mf">-74.9</span><span class="p">,</span><span class="w"> </span><span class="mf">4.1</span><span class="p">,</span><span class="w"> </span><span class="mf">-74.7</span><span class="p">,</span><span class="w"> </span><span class="mf">4.3</span><span class="p">],</span><span class="w"> </span><span class="nt">&quot;products&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;size_bytes&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">1092802192</span><span class="p">}</span>
+</code></pre></div>
+<ul>
+<li><code>products</code> is the number of items <code>search()</code> finds, or <code>null</code> when the backend keeps no product list
+  (CHC, ECMWF). Earth Engine has no product list either; its size comes from <code>estimate_cost()</code> when the
+  <code>eedai</code> extra is installed.</li>
+<li><code>size_bytes</code> is the sum <strong>only</strong> when every product records a size; if any is missing it is <code>null</code>, never
+  a partial total. The table view prints <code>unknown</code> for a <code>null</code>.</li>
+<li>A dry run may still contact the provider and need credentials, because planning queries the provider's
+  index — but it never calls the backend's <code>download</code>.</li>
+</ul>
 <hr />
 <h2 id="verb-cheat-sheet"><a class="toclink" href="#verb-cheat-sheet">Verb cheat-sheet</a><a class="headerlink" href="#verb-cheat-sheet" title="Permanent link">#</a></h2>
 <table>

@@ -100,7 +100,7 @@
   
 
   <meta name="panzoom-theme" content="material">
-<meta name="panzoom-data" content='{"selectors": [".d2", ".mermaid"], "initial_zoom_level": 1.0}'> </head>
+<meta name="panzoom-data" content='{"selectors": [".mermaid", ".d2"], "initial_zoom_level": 1.0}'> </head>
   
   
     
@@ -24244,7 +24244,12 @@ lat-then-lon two-list convention. Accepted forms:</p>
 <li>a GeoJSON geometry / <code>Feature</code> / <code>FeatureCollection</code> mapping;</li>
 <li>a WKT string (parsed with shapely);</li>
 <li>a <code>GeoDataFrame</code> / <code>GeoSeries</code> (via its <code>total_bounds</code>, reprojected
-  to WGS84 first when the frame declares another CRS).</li>
+  to WGS84 first when the frame declares another CRS);</li>
+<li>a path to a vector file — a <code>str</code> or <code>pathlib.Path</code> ending in
+  <code>.geojson</code> / <code>.json</code> / <code>.gpkg</code> / <code>.shp</code> / <code>.fgb</code> — read with pyramids
+  (<code>load_aoi</code>); a one-point file behaves like the <code>(lon, lat)</code> point form
+  and needs <code>buffer</code>, and a file whose coordinates are not lon/lat and that
+  declares no CRS is rejected.</li>
 </ul>
 <p>All coordinates are WGS84 degrees, and the returned pairs use the
 internal <code>[min, max]</code> shape that every backend's <code>_create_grid</code>
@@ -24278,7 +24283,8 @@ the bounding box and emit a <code>PolygonAoiWarning</code>.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The area of interest in any of the accepted forms above.</p>
+                <p>The area of interest in any of the accepted forms above,
+including a path to a vector file.</p>
               </div>
             </td>
             <td>
@@ -24294,9 +24300,12 @@ the bounding box and emit a <code>PolygonAoiWarning</code>.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Half-width in degrees. Required for, and only used by,
-the <code>(lon, lat)</code> point form; a buffered point near a pole is
-clamped to the valid latitude / longitude ranges.</p>
+                <p>Half-width in degrees. Required for, and only used by, a
+single-point aoi — a <code>(lon, lat)</code> tuple, a shapely <code>Point</code>, or a
+one-point file; a buffered point near a pole is clamped to the
+valid latitude / longitude ranges. Passing it for an aoi that
+already has an area (a bbox, polygon, or multi-feature frame)
+raises.</p>
               </div>
             </td>
             <td>
@@ -24437,63 +24446,7 @@ crop_to_aoi: Applies the resolved bbox and mask to a dataset.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>libs/core/src/earthlens/base/spatial.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-301">301</a></span>
-<span class="normal"><a href="#__codelineno-0-302">302</a></span>
-<span class="normal"><a href="#__codelineno-0-303">303</a></span>
-<span class="normal"><a href="#__codelineno-0-304">304</a></span>
-<span class="normal"><a href="#__codelineno-0-305">305</a></span>
-<span class="normal"><a href="#__codelineno-0-306">306</a></span>
-<span class="normal"><a href="#__codelineno-0-307">307</a></span>
-<span class="normal"><a href="#__codelineno-0-308">308</a></span>
-<span class="normal"><a href="#__codelineno-0-309">309</a></span>
-<span class="normal"><a href="#__codelineno-0-310">310</a></span>
-<span class="normal"><a href="#__codelineno-0-311">311</a></span>
-<span class="normal"><a href="#__codelineno-0-312">312</a></span>
-<span class="normal"><a href="#__codelineno-0-313">313</a></span>
-<span class="normal"><a href="#__codelineno-0-314">314</a></span>
-<span class="normal"><a href="#__codelineno-0-315">315</a></span>
-<span class="normal"><a href="#__codelineno-0-316">316</a></span>
-<span class="normal"><a href="#__codelineno-0-317">317</a></span>
-<span class="normal"><a href="#__codelineno-0-318">318</a></span>
-<span class="normal"><a href="#__codelineno-0-319">319</a></span>
-<span class="normal"><a href="#__codelineno-0-320">320</a></span>
-<span class="normal"><a href="#__codelineno-0-321">321</a></span>
-<span class="normal"><a href="#__codelineno-0-322">322</a></span>
-<span class="normal"><a href="#__codelineno-0-323">323</a></span>
-<span class="normal"><a href="#__codelineno-0-324">324</a></span>
-<span class="normal"><a href="#__codelineno-0-325">325</a></span>
-<span class="normal"><a href="#__codelineno-0-326">326</a></span>
-<span class="normal"><a href="#__codelineno-0-327">327</a></span>
-<span class="normal"><a href="#__codelineno-0-328">328</a></span>
-<span class="normal"><a href="#__codelineno-0-329">329</a></span>
-<span class="normal"><a href="#__codelineno-0-330">330</a></span>
-<span class="normal"><a href="#__codelineno-0-331">331</a></span>
-<span class="normal"><a href="#__codelineno-0-332">332</a></span>
-<span class="normal"><a href="#__codelineno-0-333">333</a></span>
-<span class="normal"><a href="#__codelineno-0-334">334</a></span>
-<span class="normal"><a href="#__codelineno-0-335">335</a></span>
-<span class="normal"><a href="#__codelineno-0-336">336</a></span>
-<span class="normal"><a href="#__codelineno-0-337">337</a></span>
-<span class="normal"><a href="#__codelineno-0-338">338</a></span>
-<span class="normal"><a href="#__codelineno-0-339">339</a></span>
-<span class="normal"><a href="#__codelineno-0-340">340</a></span>
-<span class="normal"><a href="#__codelineno-0-341">341</a></span>
-<span class="normal"><a href="#__codelineno-0-342">342</a></span>
-<span class="normal"><a href="#__codelineno-0-343">343</a></span>
-<span class="normal"><a href="#__codelineno-0-344">344</a></span>
-<span class="normal"><a href="#__codelineno-0-345">345</a></span>
-<span class="normal"><a href="#__codelineno-0-346">346</a></span>
-<span class="normal"><a href="#__codelineno-0-347">347</a></span>
-<span class="normal"><a href="#__codelineno-0-348">348</a></span>
-<span class="normal"><a href="#__codelineno-0-349">349</a></span>
-<span class="normal"><a href="#__codelineno-0-350">350</a></span>
-<span class="normal"><a href="#__codelineno-0-351">351</a></span>
-<span class="normal"><a href="#__codelineno-0-352">352</a></span>
-<span class="normal"><a href="#__codelineno-0-353">353</a></span>
-<span class="normal"><a href="#__codelineno-0-354">354</a></span>
-<span class="normal"><a href="#__codelineno-0-355">355</a></span>
-<span class="normal"><a href="#__codelineno-0-356">356</a></span>
-<span class="normal"><a href="#__codelineno-0-357">357</a></span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-357">357</a></span>
 <span class="normal"><a href="#__codelineno-0-358">358</a></span>
 <span class="normal"><a href="#__codelineno-0-359">359</a></span>
 <span class="normal"><a href="#__codelineno-0-360">360</a></span>
@@ -24604,174 +24557,342 @@ crop_to_aoi: Applies the resolved bbox and mask to a dataset.</p>
 <span class="normal"><a href="#__codelineno-0-465">465</a></span>
 <span class="normal"><a href="#__codelineno-0-466">466</a></span>
 <span class="normal"><a href="#__codelineno-0-467">467</a></span>
-<span class="normal"><a href="#__codelineno-0-468">468</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-301" name="__codelineno-0-301"></a><span class="k">def</span><span class="w"> </span><span class="nf">resolve_aoi</span><span class="p">(</span>
-<a id="__codelineno-0-302" name="__codelineno-0-302"></a>    <span class="n">aoi</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">buffer</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
-<a id="__codelineno-0-303" name="__codelineno-0-303"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span> <span class="n">Any</span><span class="p">]:</span>
-<a id="__codelineno-0-304" name="__codelineno-0-304"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Coerce a flexible area-of-interest into `(lat_lim, lon_lim, geometry)`.</span>
-<a id="__codelineno-0-305" name="__codelineno-0-305"></a>
-<a id="__codelineno-0-306" name="__codelineno-0-306"></a><span class="sd">    The single `aoi` channel accepts every shape the popular EO packages</span>
-<a id="__codelineno-0-307" name="__codelineno-0-307"></a><span class="sd">    accept, so a caller never has to remember EarthLens&#39;s legacy</span>
-<a id="__codelineno-0-308" name="__codelineno-0-308"></a><span class="sd">    lat-then-lon two-list convention. Accepted forms:</span>
-<a id="__codelineno-0-309" name="__codelineno-0-309"></a>
-<a id="__codelineno-0-310" name="__codelineno-0-310"></a><span class="sd">    * a bbox sequence `[min_lon, min_lat, max_lon, max_lat]` — the</span>
-<a id="__codelineno-0-311" name="__codelineno-0-311"></a><span class="sd">      GeoJSON / STAC **W, S, E, N** order;</span>
-<a id="__codelineno-0-312" name="__codelineno-0-312"></a><span class="sd">    * a bbox mapping with any spelling of the four edges (`min_lon` /</span>
-<a id="__codelineno-0-313" name="__codelineno-0-313"></a><span class="sd">      `lonmin` / `minx` / `west`, …);</span>
-<a id="__codelineno-0-314" name="__codelineno-0-314"></a><span class="sd">    * a `(lon, lat)` point — requires `buffer` (a half-width in degrees),</span>
-<a id="__codelineno-0-315" name="__codelineno-0-315"></a><span class="sd">      which is grown into a square box;</span>
-<a id="__codelineno-0-316" name="__codelineno-0-316"></a><span class="sd">    * a shapely geometry, or any object exposing `__geo_interface__`</span>
-<a id="__codelineno-0-317" name="__codelineno-0-317"></a><span class="sd">      (e.g. a `geopandas` row);</span>
-<a id="__codelineno-0-318" name="__codelineno-0-318"></a><span class="sd">    * a GeoJSON geometry / `Feature` / `FeatureCollection` mapping;</span>
-<a id="__codelineno-0-319" name="__codelineno-0-319"></a><span class="sd">    * a WKT string (parsed with shapely);</span>
-<a id="__codelineno-0-320" name="__codelineno-0-320"></a><span class="sd">    * a `GeoDataFrame` / `GeoSeries` (via its `total_bounds`, reprojected</span>
-<a id="__codelineno-0-321" name="__codelineno-0-321"></a><span class="sd">      to WGS84 first when the frame declares another CRS).</span>
-<a id="__codelineno-0-322" name="__codelineno-0-322"></a>
-<a id="__codelineno-0-323" name="__codelineno-0-323"></a><span class="sd">    All coordinates are WGS84 degrees, and the returned pairs use the</span>
-<a id="__codelineno-0-324" name="__codelineno-0-324"></a><span class="sd">    internal `[min, max]` shape that every backend&#39;s `_create_grid`</span>
-<a id="__codelineno-0-325" name="__codelineno-0-325"></a><span class="sd">    consumes.</span>
-<a id="__codelineno-0-326" name="__codelineno-0-326"></a>
-<a id="__codelineno-0-327" name="__codelineno-0-327"></a><span class="sd">    Unlike `normalize_aoi`, this also returns the polygon mask when the</span>
-<a id="__codelineno-0-328" name="__codelineno-0-328"></a><span class="sd">    area of interest had a real (non-rectangular) shape: a (multi)polygon</span>
-<a id="__codelineno-0-329" name="__codelineno-0-329"></a><span class="sd">    keeps its geometry, while a bbox, a point, or a points / lines frame</span>
-<a id="__codelineno-0-330" name="__codelineno-0-330"></a><span class="sd">    yields `None` and a plain bbox clip is exact. Raster backends pass the</span>
-<a id="__codelineno-0-331" name="__codelineno-0-331"></a><span class="sd">    mask to `pyramids.Dataset.crop` as its `mask=` argument — but only</span>
-<a id="__codelineno-0-332" name="__codelineno-0-332"></a><span class="sd">    those advertising `SUPPORTS_POLYGON_AOI` do so. The rest fall back to</span>
-<a id="__codelineno-0-333" name="__codelineno-0-333"></a><span class="sd">    the bounding box and emit a `PolygonAoiWarning`.</span>
-<a id="__codelineno-0-334" name="__codelineno-0-334"></a>
-<a id="__codelineno-0-335" name="__codelineno-0-335"></a><span class="sd">    Args:</span>
-<a id="__codelineno-0-336" name="__codelineno-0-336"></a><span class="sd">        aoi: The area of interest in any of the accepted forms above.</span>
-<a id="__codelineno-0-337" name="__codelineno-0-337"></a><span class="sd">        buffer: Half-width in degrees. Required for, and only used by,</span>
-<a id="__codelineno-0-338" name="__codelineno-0-338"></a><span class="sd">            the `(lon, lat)` point form; a buffered point near a pole is</span>
-<a id="__codelineno-0-339" name="__codelineno-0-339"></a><span class="sd">            clamped to the valid latitude / longitude ranges.</span>
-<a id="__codelineno-0-340" name="__codelineno-0-340"></a>
-<a id="__codelineno-0-341" name="__codelineno-0-341"></a><span class="sd">    Returns:</span>
-<a id="__codelineno-0-342" name="__codelineno-0-342"></a><span class="sd">        `(lat_lim, lon_lim, geometry)` where the pairs are `[min, max]`</span>
-<a id="__codelineno-0-343" name="__codelineno-0-343"></a><span class="sd">        floats in degrees and `geometry` is a WGS84 `GeoDataFrame` polygon</span>
-<a id="__codelineno-0-344" name="__codelineno-0-344"></a><span class="sd">        mask (or `None` for a bbox / point aoi, or when `geopandas` is</span>
-<a id="__codelineno-0-345" name="__codelineno-0-345"></a><span class="sd">        unavailable).</span>
-<a id="__codelineno-0-346" name="__codelineno-0-346"></a>
-<a id="__codelineno-0-347" name="__codelineno-0-347"></a><span class="sd">    Raises:</span>
-<a id="__codelineno-0-348" name="__codelineno-0-348"></a><span class="sd">        ValueError: If `aoi` is malformed, a point is given without</span>
-<a id="__codelineno-0-349" name="__codelineno-0-349"></a><span class="sd">            `buffer`, or the resulting box is degenerate / inverted —</span>
-<a id="__codelineno-0-350" name="__codelineno-0-350"></a><span class="sd">            including a west-of-east box, which denotes an antimeridian</span>
-<a id="__codelineno-0-351" name="__codelineno-0-351"></a><span class="sd">            crossing and must be split into two requests.</span>
-<a id="__codelineno-0-352" name="__codelineno-0-352"></a><span class="sd">        TypeError: If `aoi` is of an unsupported type.</span>
-<a id="__codelineno-0-353" name="__codelineno-0-353"></a>
-<a id="__codelineno-0-354" name="__codelineno-0-354"></a><span class="sd">    Examples:</span>
-<a id="__codelineno-0-355" name="__codelineno-0-355"></a><span class="sd">        - A bbox is read as W, S, E, N and needs no mask:</span>
-<a id="__codelineno-0-356" name="__codelineno-0-356"></a><span class="sd">            ```python</span>
-<a id="__codelineno-0-357" name="__codelineno-0-357"></a><span class="sd">            &gt;&gt;&gt; lat_lim, lon_lim, geometry = resolve_aoi([-75.0, 4.0, -74.0, 5.0])</span>
-<a id="__codelineno-0-358" name="__codelineno-0-358"></a><span class="sd">            &gt;&gt;&gt; lat_lim, lon_lim</span>
-<a id="__codelineno-0-359" name="__codelineno-0-359"></a><span class="sd">            ([4.0, 5.0], [-75.0, -74.0])</span>
-<a id="__codelineno-0-360" name="__codelineno-0-360"></a><span class="sd">            &gt;&gt;&gt; geometry is None</span>
-<a id="__codelineno-0-361" name="__codelineno-0-361"></a><span class="sd">            True</span>
-<a id="__codelineno-0-362" name="__codelineno-0-362"></a>
-<a id="__codelineno-0-363" name="__codelineno-0-363"></a><span class="sd">            ```</span>
-<a id="__codelineno-0-364" name="__codelineno-0-364"></a><span class="sd">        - A WKT polygon keeps its shape as a WGS84 clip mask:</span>
-<a id="__codelineno-0-365" name="__codelineno-0-365"></a><span class="sd">            ```python</span>
-<a id="__codelineno-0-366" name="__codelineno-0-366"></a><span class="sd">            &gt;&gt;&gt; lat_lim, lon_lim, geometry = resolve_aoi(</span>
-<a id="__codelineno-0-367" name="__codelineno-0-367"></a><span class="sd">            ...     &quot;POLYGON ((-75 4, -74 4, -74 5, -75 5, -75 4))&quot;</span>
-<a id="__codelineno-0-368" name="__codelineno-0-368"></a><span class="sd">            ... )</span>
-<a id="__codelineno-0-369" name="__codelineno-0-369"></a><span class="sd">            &gt;&gt;&gt; lon_lim</span>
-<a id="__codelineno-0-370" name="__codelineno-0-370"></a><span class="sd">            [-75.0, -74.0]</span>
-<a id="__codelineno-0-371" name="__codelineno-0-371"></a><span class="sd">            &gt;&gt;&gt; geometry.crs.to_epsg()</span>
-<a id="__codelineno-0-372" name="__codelineno-0-372"></a><span class="sd">            4326</span>
-<a id="__codelineno-0-373" name="__codelineno-0-373"></a><span class="sd">            &gt;&gt;&gt; geometry.geometry.iloc[0].geom_type</span>
-<a id="__codelineno-0-374" name="__codelineno-0-374"></a><span class="sd">            &#39;Polygon&#39;</span>
-<a id="__codelineno-0-375" name="__codelineno-0-375"></a>
-<a id="__codelineno-0-376" name="__codelineno-0-376"></a><span class="sd">            ```</span>
-<a id="__codelineno-0-377" name="__codelineno-0-377"></a><span class="sd">        - A point is grown into a square box by `buffer`:</span>
-<a id="__codelineno-0-378" name="__codelineno-0-378"></a><span class="sd">            ```python</span>
-<a id="__codelineno-0-379" name="__codelineno-0-379"></a><span class="sd">            &gt;&gt;&gt; resolve_aoi((-74.5, 4.5), buffer=0.5)[:2]</span>
-<a id="__codelineno-0-380" name="__codelineno-0-380"></a><span class="sd">            ([4.0, 5.0], [-75.0, -74.0])</span>
-<a id="__codelineno-0-381" name="__codelineno-0-381"></a>
-<a id="__codelineno-0-382" name="__codelineno-0-382"></a><span class="sd">            ```</span>
-<a id="__codelineno-0-383" name="__codelineno-0-383"></a><span class="sd">        - Omitting `buffer` for a point raises:</span>
-<a id="__codelineno-0-384" name="__codelineno-0-384"></a><span class="sd">            ```python</span>
-<a id="__codelineno-0-385" name="__codelineno-0-385"></a><span class="sd">            &gt;&gt;&gt; resolve_aoi((-74.5, 4.5))</span>
-<a id="__codelineno-0-386" name="__codelineno-0-386"></a><span class="sd">            Traceback (most recent call last):</span>
-<a id="__codelineno-0-387" name="__codelineno-0-387"></a><span class="sd">                ...</span>
-<a id="__codelineno-0-388" name="__codelineno-0-388"></a><span class="sd">            ValueError: a point aoi=(lon, lat) requires buffer= (a half-width in degrees) to define an area</span>
-<a id="__codelineno-0-389" name="__codelineno-0-389"></a>
-<a id="__codelineno-0-390" name="__codelineno-0-390"></a><span class="sd">            ```</span>
-<a id="__codelineno-0-391" name="__codelineno-0-391"></a>
-<a id="__codelineno-0-392" name="__codelineno-0-392"></a><span class="sd">    See Also:</span>
-<a id="__codelineno-0-393" name="__codelineno-0-393"></a><span class="sd">        normalize_aoi: The same channel, bbox only, when no mask is needed.</span>
-<a id="__codelineno-0-394" name="__codelineno-0-394"></a><span class="sd">        crop_to_aoi: Applies the resolved bbox and mask to a dataset.</span>
-<a id="__codelineno-0-395" name="__codelineno-0-395"></a><span class="sd">    &quot;&quot;&quot;</span>
-<a id="__codelineno-0-396" name="__codelineno-0-396"></a>    <span class="n">geom</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="kc">None</span>
-<a id="__codelineno-0-397" name="__codelineno-0-397"></a>    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">aoi</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
-<a id="__codelineno-0-398" name="__codelineno-0-398"></a>        <span class="kn">from</span><span class="w"> </span><span class="nn">shapely</span><span class="w"> </span><span class="kn">import</span> <span class="n">wkt</span>
-<a id="__codelineno-0-399" name="__codelineno-0-399"></a>
-<a id="__codelineno-0-400" name="__codelineno-0-400"></a>        <span class="n">shape</span> <span class="o">=</span> <span class="n">wkt</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">aoi</span><span class="p">)</span>
-<a id="__codelineno-0-401" name="__codelineno-0-401"></a>        <span class="n">min_lon</span><span class="p">,</span> <span class="n">min_lat</span><span class="p">,</span> <span class="n">max_lon</span><span class="p">,</span> <span class="n">max_lat</span> <span class="o">=</span> <span class="n">shape</span><span class="o">.</span><span class="n">bounds</span>
-<a id="__codelineno-0-402" name="__codelineno-0-402"></a>        <span class="n">geom</span> <span class="o">=</span> <span class="n">_polygon_or_none</span><span class="p">(</span><span class="n">shape</span><span class="p">)</span>
-<a id="__codelineno-0-403" name="__codelineno-0-403"></a>    <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">aoi</span><span class="p">,</span> <span class="n">Mapping</span><span class="p">):</span>
-<a id="__codelineno-0-404" name="__codelineno-0-404"></a>        <span class="k">if</span> <span class="s2">&quot;type&quot;</span> <span class="ow">in</span> <span class="n">aoi</span> <span class="ow">or</span> <span class="s2">&quot;coordinates&quot;</span> <span class="ow">in</span> <span class="n">aoi</span> <span class="ow">or</span> <span class="s2">&quot;bbox&quot;</span> <span class="ow">in</span> <span class="n">aoi</span><span class="p">:</span>
-<a id="__codelineno-0-405" name="__codelineno-0-405"></a>            <span class="n">min_lon</span><span class="p">,</span> <span class="n">min_lat</span><span class="p">,</span> <span class="n">max_lon</span><span class="p">,</span> <span class="n">max_lat</span> <span class="o">=</span> <span class="n">_geojson_bounds</span><span class="p">(</span><span class="n">aoi</span><span class="p">)</span>
-<a id="__codelineno-0-406" name="__codelineno-0-406"></a>            <span class="n">geom</span> <span class="o">=</span> <span class="n">_geojson_polygon</span><span class="p">(</span><span class="n">aoi</span><span class="p">)</span>
-<a id="__codelineno-0-407" name="__codelineno-0-407"></a>        <span class="k">else</span><span class="p">:</span>
-<a id="__codelineno-0-408" name="__codelineno-0-408"></a>            <span class="n">min_lon</span><span class="p">,</span> <span class="n">min_lat</span><span class="p">,</span> <span class="n">max_lon</span><span class="p">,</span> <span class="n">max_lat</span> <span class="o">=</span> <span class="n">_bbox_dict_bounds</span><span class="p">(</span><span class="n">aoi</span><span class="p">)</span>
-<a id="__codelineno-0-409" name="__codelineno-0-409"></a>    <span class="k">elif</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">aoi</span><span class="p">,</span> <span class="s2">&quot;total_bounds&quot;</span><span class="p">):</span>  <span class="c1"># geopandas GeoDataFrame / GeoSeries</span>
-<a id="__codelineno-0-410" name="__codelineno-0-410"></a>        <span class="c1"># `total_bounds` is in the frame&#39;s own CRS; reproject to WGS84</span>
-<a id="__codelineno-0-411" name="__codelineno-0-411"></a>        <span class="c1"># lon/lat first so a projected frame (e.g. UTM / Web Mercator)</span>
-<a id="__codelineno-0-412" name="__codelineno-0-412"></a>        <span class="c1"># does not yield a metre-valued, out-of-range bbox. A frame with</span>
-<a id="__codelineno-0-413" name="__codelineno-0-413"></a>        <span class="c1"># no CRS is taken as-is (already lon/lat).</span>
-<a id="__codelineno-0-414" name="__codelineno-0-414"></a>        <span class="n">crs</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">aoi</span><span class="p">,</span> <span class="s2">&quot;crs&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
-<a id="__codelineno-0-415" name="__codelineno-0-415"></a>        <span class="k">if</span> <span class="n">crs</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">crs</span><span class="o">.</span><span class="n">to_epsg</span><span class="p">()</span> <span class="o">!=</span> <span class="mi">4326</span><span class="p">:</span>
-<a id="__codelineno-0-416" name="__codelineno-0-416"></a>            <span class="n">aoi</span> <span class="o">=</span> <span class="n">aoi</span><span class="o">.</span><span class="n">to_crs</span><span class="p">(</span><span class="mi">4326</span><span class="p">)</span>
-<a id="__codelineno-0-417" name="__codelineno-0-417"></a>        <span class="n">min_lon</span><span class="p">,</span> <span class="n">min_lat</span><span class="p">,</span> <span class="n">max_lon</span><span class="p">,</span> <span class="n">max_lat</span> <span class="o">=</span> <span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">v</span><span class="p">)</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">aoi</span><span class="o">.</span><span class="n">total_bounds</span><span class="p">)</span>
-<a id="__codelineno-0-418" name="__codelineno-0-418"></a>        <span class="n">geom_type</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">aoi</span><span class="p">,</span> <span class="s2">&quot;geom_type&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
-<a id="__codelineno-0-419" name="__codelineno-0-419"></a>        <span class="k">if</span> <span class="n">geom_type</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">any</span><span class="p">(</span>
-<a id="__codelineno-0-420" name="__codelineno-0-420"></a>            <span class="n">t</span> <span class="ow">in</span> <span class="n">_POLYGONAL_GEOM_TYPES</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">geom_type</span><span class="o">.</span><span class="n">unique</span><span class="p">()</span>
-<a id="__codelineno-0-421" name="__codelineno-0-421"></a>        <span class="p">):</span>
-<a id="__codelineno-0-422" name="__codelineno-0-422"></a>            <span class="n">geom</span> <span class="o">=</span> <span class="n">aoi</span>
-<a id="__codelineno-0-423" name="__codelineno-0-423"></a>    <span class="k">elif</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">aoi</span><span class="p">,</span> <span class="s2">&quot;__geo_interface__&quot;</span><span class="p">):</span>  <span class="c1"># shapely geometry, etc.</span>
-<a id="__codelineno-0-424" name="__codelineno-0-424"></a>        <span class="n">gi</span> <span class="o">=</span> <span class="n">aoi</span><span class="o">.</span><span class="n">__geo_interface__</span>
-<a id="__codelineno-0-425" name="__codelineno-0-425"></a>        <span class="n">min_lon</span><span class="p">,</span> <span class="n">min_lat</span><span class="p">,</span> <span class="n">max_lon</span><span class="p">,</span> <span class="n">max_lat</span> <span class="o">=</span> <span class="n">_geojson_bounds</span><span class="p">(</span><span class="n">gi</span><span class="p">)</span>
-<a id="__codelineno-0-426" name="__codelineno-0-426"></a>        <span class="n">geom</span> <span class="o">=</span> <span class="n">_geojson_polygon</span><span class="p">(</span><span class="n">gi</span><span class="p">)</span>
-<a id="__codelineno-0-427" name="__codelineno-0-427"></a>    <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">aoi</span><span class="p">,</span> <span class="n">Sequence</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">aoi</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
-<a id="__codelineno-0-428" name="__codelineno-0-428"></a>        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">aoi</span><span class="p">)</span> <span class="o">==</span> <span class="mi">4</span><span class="p">:</span>
-<a id="__codelineno-0-429" name="__codelineno-0-429"></a>            <span class="n">min_lon</span><span class="p">,</span> <span class="n">min_lat</span><span class="p">,</span> <span class="n">max_lon</span><span class="p">,</span> <span class="n">max_lat</span> <span class="o">=</span> <span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">v</span><span class="p">)</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">aoi</span><span class="p">)</span>
-<a id="__codelineno-0-430" name="__codelineno-0-430"></a>        <span class="k">elif</span> <span class="nb">len</span><span class="p">(</span><span class="n">aoi</span><span class="p">)</span> <span class="o">==</span> <span class="mi">2</span><span class="p">:</span>
-<a id="__codelineno-0-431" name="__codelineno-0-431"></a>            <span class="k">if</span> <span class="n">buffer</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-<a id="__codelineno-0-432" name="__codelineno-0-432"></a>                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-<a id="__codelineno-0-433" name="__codelineno-0-433"></a>                    <span class="s2">&quot;a point aoi=(lon, lat) requires buffer= (a half-width &quot;</span>
-<a id="__codelineno-0-434" name="__codelineno-0-434"></a>                    <span class="s2">&quot;in degrees) to define an area&quot;</span>
-<a id="__codelineno-0-435" name="__codelineno-0-435"></a>                <span class="p">)</span>
-<a id="__codelineno-0-436" name="__codelineno-0-436"></a>            <span class="n">lon</span><span class="p">,</span> <span class="n">lat</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">aoi</span><span class="p">[</span><span class="mi">0</span><span class="p">]),</span> <span class="nb">float</span><span class="p">(</span><span class="n">aoi</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
-<a id="__codelineno-0-437" name="__codelineno-0-437"></a>            <span class="n">min_lon</span><span class="p">,</span> <span class="n">max_lon</span> <span class="o">=</span> <span class="n">lon</span> <span class="o">-</span> <span class="n">buffer</span><span class="p">,</span> <span class="n">lon</span> <span class="o">+</span> <span class="n">buffer</span>
-<a id="__codelineno-0-438" name="__codelineno-0-438"></a>            <span class="n">min_lat</span><span class="p">,</span> <span class="n">max_lat</span> <span class="o">=</span> <span class="n">lat</span> <span class="o">-</span> <span class="n">buffer</span><span class="p">,</span> <span class="n">lat</span> <span class="o">+</span> <span class="n">buffer</span>
-<a id="__codelineno-0-439" name="__codelineno-0-439"></a>            <span class="n">min_lat</span><span class="p">,</span> <span class="n">max_lat</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">min_lat</span><span class="p">,</span> <span class="o">-</span><span class="mf">90.0</span><span class="p">),</span> <span class="nb">min</span><span class="p">(</span><span class="n">max_lat</span><span class="p">,</span> <span class="mf">90.0</span><span class="p">)</span>
-<a id="__codelineno-0-440" name="__codelineno-0-440"></a>            <span class="n">min_lon</span><span class="p">,</span> <span class="n">max_lon</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">min_lon</span><span class="p">,</span> <span class="o">-</span><span class="mf">180.0</span><span class="p">),</span> <span class="nb">min</span><span class="p">(</span><span class="n">max_lon</span><span class="p">,</span> <span class="mf">180.0</span><span class="p">)</span>
-<a id="__codelineno-0-441" name="__codelineno-0-441"></a>        <span class="k">else</span><span class="p">:</span>
-<a id="__codelineno-0-442" name="__codelineno-0-442"></a>            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-<a id="__codelineno-0-443" name="__codelineno-0-443"></a>                <span class="sa">f</span><span class="s2">&quot;a bbox aoi must have 4 values [W, S, E, N] or a point 2 &quot;</span>
-<a id="__codelineno-0-444" name="__codelineno-0-444"></a>                <span class="sa">f</span><span class="s2">&quot;values [lon, lat]; got </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">aoi</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span>
-<a id="__codelineno-0-445" name="__codelineno-0-445"></a>            <span class="p">)</span>
-<a id="__codelineno-0-446" name="__codelineno-0-446"></a>    <span class="k">else</span><span class="p">:</span>
-<a id="__codelineno-0-447" name="__codelineno-0-447"></a>        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span>
-<a id="__codelineno-0-448" name="__codelineno-0-448"></a>            <span class="sa">f</span><span class="s2">&quot;unsupported aoi type </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">aoi</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">; pass a bbox &quot;</span>
-<a id="__codelineno-0-449" name="__codelineno-0-449"></a>            <span class="s2">&quot;[W, S, E, N], a bbox mapping (min_lon / lonmin / minx / west &quot;</span>
-<a id="__codelineno-0-450" name="__codelineno-0-450"></a>            <span class="s2">&quot;keys), a (lon, lat) point with buffer=, a shapely geometry / &quot;</span>
-<a id="__codelineno-0-451" name="__codelineno-0-451"></a>            <span class="s2">&quot;GeoJSON / WKT, or a GeoDataFrame&quot;</span>
-<a id="__codelineno-0-452" name="__codelineno-0-452"></a>        <span class="p">)</span>
-<a id="__codelineno-0-453" name="__codelineno-0-453"></a>
-<a id="__codelineno-0-454" name="__codelineno-0-454"></a>    <span class="k">if</span> <span class="n">min_lon</span> <span class="o">&gt;</span> <span class="n">max_lon</span><span class="p">:</span>
-<a id="__codelineno-0-455" name="__codelineno-0-455"></a>        <span class="c1"># West-of-east is the GeoJSON / STAC spelling of an antimeridian</span>
-<a id="__codelineno-0-456" name="__codelineno-0-456"></a>        <span class="c1"># crossing rather than a typo, so name the case and the remedy.</span>
-<a id="__codelineno-0-457" name="__codelineno-0-457"></a>        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-<a id="__codelineno-0-458" name="__codelineno-0-458"></a>            <span class="sa">f</span><span class="s2">&quot;aoi has west (</span><span class="si">{</span><span class="n">min_lon</span><span class="si">}</span><span class="s2">) east of east (</span><span class="si">{</span><span class="n">max_lon</span><span class="si">}</span><span class="s2">), which denotes &quot;</span>
-<a id="__codelineno-0-459" name="__codelineno-0-459"></a>            <span class="sa">f</span><span class="s2">&quot;an antimeridian crossing. Split it at ±180 and pass the two &quot;</span>
-<a id="__codelineno-0-460" name="__codelineno-0-460"></a>            <span class="sa">f</span><span class="s2">&quot;halves as separate requests (e.g. aoi=[</span><span class="si">{</span><span class="n">min_lon</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="n">min_lat</span><span class="si">}</span><span class="s2">, &quot;</span>
-<a id="__codelineno-0-461" name="__codelineno-0-461"></a>            <span class="sa">f</span><span class="s2">&quot;180, </span><span class="si">{</span><span class="n">max_lat</span><span class="si">}</span><span class="s2">] and aoi=[-180, </span><span class="si">{</span><span class="n">min_lat</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="n">max_lon</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="n">max_lat</span><span class="si">}</span><span class="s2">]).&quot;</span>
-<a id="__codelineno-0-462" name="__codelineno-0-462"></a>        <span class="p">)</span>
-<a id="__codelineno-0-463" name="__codelineno-0-463"></a>    <span class="k">if</span> <span class="n">min_lat</span> <span class="o">&gt;</span> <span class="n">max_lat</span><span class="p">:</span>
-<a id="__codelineno-0-464" name="__codelineno-0-464"></a>        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-<a id="__codelineno-0-465" name="__codelineno-0-465"></a>            <span class="sa">f</span><span class="s2">&quot;aoi has inverted latitude bounds: [</span><span class="si">{</span><span class="n">min_lat</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="n">max_lat</span><span class="si">}</span><span class="s2">] &quot;</span>
-<a id="__codelineno-0-466" name="__codelineno-0-466"></a>            <span class="sa">f</span><span class="s2">&quot;(south edge north of the north edge).&quot;</span>
-<a id="__codelineno-0-467" name="__codelineno-0-467"></a>        <span class="p">)</span>
-<a id="__codelineno-0-468" name="__codelineno-0-468"></a>    <span class="k">return</span> <span class="p">[</span><span class="n">min_lat</span><span class="p">,</span> <span class="n">max_lat</span><span class="p">],</span> <span class="p">[</span><span class="n">min_lon</span><span class="p">,</span> <span class="n">max_lon</span><span class="p">],</span> <span class="n">_to_clip_gdf</span><span class="p">(</span><span class="n">geom</span><span class="p">)</span>
+<span class="normal"><a href="#__codelineno-0-468">468</a></span>
+<span class="normal"><a href="#__codelineno-0-469">469</a></span>
+<span class="normal"><a href="#__codelineno-0-470">470</a></span>
+<span class="normal"><a href="#__codelineno-0-471">471</a></span>
+<span class="normal"><a href="#__codelineno-0-472">472</a></span>
+<span class="normal"><a href="#__codelineno-0-473">473</a></span>
+<span class="normal"><a href="#__codelineno-0-474">474</a></span>
+<span class="normal"><a href="#__codelineno-0-475">475</a></span>
+<span class="normal"><a href="#__codelineno-0-476">476</a></span>
+<span class="normal"><a href="#__codelineno-0-477">477</a></span>
+<span class="normal"><a href="#__codelineno-0-478">478</a></span>
+<span class="normal"><a href="#__codelineno-0-479">479</a></span>
+<span class="normal"><a href="#__codelineno-0-480">480</a></span>
+<span class="normal"><a href="#__codelineno-0-481">481</a></span>
+<span class="normal"><a href="#__codelineno-0-482">482</a></span>
+<span class="normal"><a href="#__codelineno-0-483">483</a></span>
+<span class="normal"><a href="#__codelineno-0-484">484</a></span>
+<span class="normal"><a href="#__codelineno-0-485">485</a></span>
+<span class="normal"><a href="#__codelineno-0-486">486</a></span>
+<span class="normal"><a href="#__codelineno-0-487">487</a></span>
+<span class="normal"><a href="#__codelineno-0-488">488</a></span>
+<span class="normal"><a href="#__codelineno-0-489">489</a></span>
+<span class="normal"><a href="#__codelineno-0-490">490</a></span>
+<span class="normal"><a href="#__codelineno-0-491">491</a></span>
+<span class="normal"><a href="#__codelineno-0-492">492</a></span>
+<span class="normal"><a href="#__codelineno-0-493">493</a></span>
+<span class="normal"><a href="#__codelineno-0-494">494</a></span>
+<span class="normal"><a href="#__codelineno-0-495">495</a></span>
+<span class="normal"><a href="#__codelineno-0-496">496</a></span>
+<span class="normal"><a href="#__codelineno-0-497">497</a></span>
+<span class="normal"><a href="#__codelineno-0-498">498</a></span>
+<span class="normal"><a href="#__codelineno-0-499">499</a></span>
+<span class="normal"><a href="#__codelineno-0-500">500</a></span>
+<span class="normal"><a href="#__codelineno-0-501">501</a></span>
+<span class="normal"><a href="#__codelineno-0-502">502</a></span>
+<span class="normal"><a href="#__codelineno-0-503">503</a></span>
+<span class="normal"><a href="#__codelineno-0-504">504</a></span>
+<span class="normal"><a href="#__codelineno-0-505">505</a></span>
+<span class="normal"><a href="#__codelineno-0-506">506</a></span>
+<span class="normal"><a href="#__codelineno-0-507">507</a></span>
+<span class="normal"><a href="#__codelineno-0-508">508</a></span>
+<span class="normal"><a href="#__codelineno-0-509">509</a></span>
+<span class="normal"><a href="#__codelineno-0-510">510</a></span>
+<span class="normal"><a href="#__codelineno-0-511">511</a></span>
+<span class="normal"><a href="#__codelineno-0-512">512</a></span>
+<span class="normal"><a href="#__codelineno-0-513">513</a></span>
+<span class="normal"><a href="#__codelineno-0-514">514</a></span>
+<span class="normal"><a href="#__codelineno-0-515">515</a></span>
+<span class="normal"><a href="#__codelineno-0-516">516</a></span>
+<span class="normal"><a href="#__codelineno-0-517">517</a></span>
+<span class="normal"><a href="#__codelineno-0-518">518</a></span>
+<span class="normal"><a href="#__codelineno-0-519">519</a></span>
+<span class="normal"><a href="#__codelineno-0-520">520</a></span>
+<span class="normal"><a href="#__codelineno-0-521">521</a></span>
+<span class="normal"><a href="#__codelineno-0-522">522</a></span>
+<span class="normal"><a href="#__codelineno-0-523">523</a></span>
+<span class="normal"><a href="#__codelineno-0-524">524</a></span>
+<span class="normal"><a href="#__codelineno-0-525">525</a></span>
+<span class="normal"><a href="#__codelineno-0-526">526</a></span>
+<span class="normal"><a href="#__codelineno-0-527">527</a></span>
+<span class="normal"><a href="#__codelineno-0-528">528</a></span>
+<span class="normal"><a href="#__codelineno-0-529">529</a></span>
+<span class="normal"><a href="#__codelineno-0-530">530</a></span>
+<span class="normal"><a href="#__codelineno-0-531">531</a></span>
+<span class="normal"><a href="#__codelineno-0-532">532</a></span>
+<span class="normal"><a href="#__codelineno-0-533">533</a></span>
+<span class="normal"><a href="#__codelineno-0-534">534</a></span>
+<span class="normal"><a href="#__codelineno-0-535">535</a></span>
+<span class="normal"><a href="#__codelineno-0-536">536</a></span>
+<span class="normal"><a href="#__codelineno-0-537">537</a></span>
+<span class="normal"><a href="#__codelineno-0-538">538</a></span>
+<span class="normal"><a href="#__codelineno-0-539">539</a></span>
+<span class="normal"><a href="#__codelineno-0-540">540</a></span>
+<span class="normal"><a href="#__codelineno-0-541">541</a></span>
+<span class="normal"><a href="#__codelineno-0-542">542</a></span>
+<span class="normal"><a href="#__codelineno-0-543">543</a></span>
+<span class="normal"><a href="#__codelineno-0-544">544</a></span>
+<span class="normal"><a href="#__codelineno-0-545">545</a></span>
+<span class="normal"><a href="#__codelineno-0-546">546</a></span>
+<span class="normal"><a href="#__codelineno-0-547">547</a></span>
+<span class="normal"><a href="#__codelineno-0-548">548</a></span>
+<span class="normal"><a href="#__codelineno-0-549">549</a></span>
+<span class="normal"><a href="#__codelineno-0-550">550</a></span>
+<span class="normal"><a href="#__codelineno-0-551">551</a></span>
+<span class="normal"><a href="#__codelineno-0-552">552</a></span>
+<span class="normal"><a href="#__codelineno-0-553">553</a></span>
+<span class="normal"><a href="#__codelineno-0-554">554</a></span>
+<span class="normal"><a href="#__codelineno-0-555">555</a></span>
+<span class="normal"><a href="#__codelineno-0-556">556</a></span>
+<span class="normal"><a href="#__codelineno-0-557">557</a></span>
+<span class="normal"><a href="#__codelineno-0-558">558</a></span>
+<span class="normal"><a href="#__codelineno-0-559">559</a></span>
+<span class="normal"><a href="#__codelineno-0-560">560</a></span>
+<span class="normal"><a href="#__codelineno-0-561">561</a></span>
+<span class="normal"><a href="#__codelineno-0-562">562</a></span>
+<span class="normal"><a href="#__codelineno-0-563">563</a></span>
+<span class="normal"><a href="#__codelineno-0-564">564</a></span>
+<span class="normal"><a href="#__codelineno-0-565">565</a></span>
+<span class="normal"><a href="#__codelineno-0-566">566</a></span>
+<span class="normal"><a href="#__codelineno-0-567">567</a></span>
+<span class="normal"><a href="#__codelineno-0-568">568</a></span>
+<span class="normal"><a href="#__codelineno-0-569">569</a></span>
+<span class="normal"><a href="#__codelineno-0-570">570</a></span>
+<span class="normal"><a href="#__codelineno-0-571">571</a></span>
+<span class="normal"><a href="#__codelineno-0-572">572</a></span>
+<span class="normal"><a href="#__codelineno-0-573">573</a></span>
+<span class="normal"><a href="#__codelineno-0-574">574</a></span>
+<span class="normal"><a href="#__codelineno-0-575">575</a></span>
+<span class="normal"><a href="#__codelineno-0-576">576</a></span>
+<span class="normal"><a href="#__codelineno-0-577">577</a></span>
+<span class="normal"><a href="#__codelineno-0-578">578</a></span>
+<span class="normal"><a href="#__codelineno-0-579">579</a></span>
+<span class="normal"><a href="#__codelineno-0-580">580</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-357" name="__codelineno-0-357"></a><span class="k">def</span><span class="w"> </span><span class="nf">resolve_aoi</span><span class="p">(</span>
+<a id="__codelineno-0-358" name="__codelineno-0-358"></a>    <span class="n">aoi</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">buffer</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+<a id="__codelineno-0-359" name="__codelineno-0-359"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span> <span class="n">Any</span><span class="p">]:</span>
+<a id="__codelineno-0-360" name="__codelineno-0-360"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Coerce a flexible area-of-interest into `(lat_lim, lon_lim, geometry)`.</span>
+<a id="__codelineno-0-361" name="__codelineno-0-361"></a>
+<a id="__codelineno-0-362" name="__codelineno-0-362"></a><span class="sd">    The single `aoi` channel accepts every shape the popular EO packages</span>
+<a id="__codelineno-0-363" name="__codelineno-0-363"></a><span class="sd">    accept, so a caller never has to remember EarthLens&#39;s legacy</span>
+<a id="__codelineno-0-364" name="__codelineno-0-364"></a><span class="sd">    lat-then-lon two-list convention. Accepted forms:</span>
+<a id="__codelineno-0-365" name="__codelineno-0-365"></a>
+<a id="__codelineno-0-366" name="__codelineno-0-366"></a><span class="sd">    * a bbox sequence `[min_lon, min_lat, max_lon, max_lat]` — the</span>
+<a id="__codelineno-0-367" name="__codelineno-0-367"></a><span class="sd">      GeoJSON / STAC **W, S, E, N** order;</span>
+<a id="__codelineno-0-368" name="__codelineno-0-368"></a><span class="sd">    * a bbox mapping with any spelling of the four edges (`min_lon` /</span>
+<a id="__codelineno-0-369" name="__codelineno-0-369"></a><span class="sd">      `lonmin` / `minx` / `west`, …);</span>
+<a id="__codelineno-0-370" name="__codelineno-0-370"></a><span class="sd">    * a `(lon, lat)` point — requires `buffer` (a half-width in degrees),</span>
+<a id="__codelineno-0-371" name="__codelineno-0-371"></a><span class="sd">      which is grown into a square box;</span>
+<a id="__codelineno-0-372" name="__codelineno-0-372"></a><span class="sd">    * a shapely geometry, or any object exposing `__geo_interface__`</span>
+<a id="__codelineno-0-373" name="__codelineno-0-373"></a><span class="sd">      (e.g. a `geopandas` row);</span>
+<a id="__codelineno-0-374" name="__codelineno-0-374"></a><span class="sd">    * a GeoJSON geometry / `Feature` / `FeatureCollection` mapping;</span>
+<a id="__codelineno-0-375" name="__codelineno-0-375"></a><span class="sd">    * a WKT string (parsed with shapely);</span>
+<a id="__codelineno-0-376" name="__codelineno-0-376"></a><span class="sd">    * a `GeoDataFrame` / `GeoSeries` (via its `total_bounds`, reprojected</span>
+<a id="__codelineno-0-377" name="__codelineno-0-377"></a><span class="sd">      to WGS84 first when the frame declares another CRS);</span>
+<a id="__codelineno-0-378" name="__codelineno-0-378"></a><span class="sd">    * a path to a vector file — a `str` or `pathlib.Path` ending in</span>
+<a id="__codelineno-0-379" name="__codelineno-0-379"></a><span class="sd">      `.geojson` / `.json` / `.gpkg` / `.shp` / `.fgb` — read with pyramids</span>
+<a id="__codelineno-0-380" name="__codelineno-0-380"></a><span class="sd">      (`load_aoi`); a one-point file behaves like the `(lon, lat)` point form</span>
+<a id="__codelineno-0-381" name="__codelineno-0-381"></a><span class="sd">      and needs `buffer`, and a file whose coordinates are not lon/lat and that</span>
+<a id="__codelineno-0-382" name="__codelineno-0-382"></a><span class="sd">      declares no CRS is rejected.</span>
+<a id="__codelineno-0-383" name="__codelineno-0-383"></a>
+<a id="__codelineno-0-384" name="__codelineno-0-384"></a><span class="sd">    All coordinates are WGS84 degrees, and the returned pairs use the</span>
+<a id="__codelineno-0-385" name="__codelineno-0-385"></a><span class="sd">    internal `[min, max]` shape that every backend&#39;s `_create_grid`</span>
+<a id="__codelineno-0-386" name="__codelineno-0-386"></a><span class="sd">    consumes.</span>
+<a id="__codelineno-0-387" name="__codelineno-0-387"></a>
+<a id="__codelineno-0-388" name="__codelineno-0-388"></a><span class="sd">    Unlike `normalize_aoi`, this also returns the polygon mask when the</span>
+<a id="__codelineno-0-389" name="__codelineno-0-389"></a><span class="sd">    area of interest had a real (non-rectangular) shape: a (multi)polygon</span>
+<a id="__codelineno-0-390" name="__codelineno-0-390"></a><span class="sd">    keeps its geometry, while a bbox, a point, or a points / lines frame</span>
+<a id="__codelineno-0-391" name="__codelineno-0-391"></a><span class="sd">    yields `None` and a plain bbox clip is exact. Raster backends pass the</span>
+<a id="__codelineno-0-392" name="__codelineno-0-392"></a><span class="sd">    mask to `pyramids.Dataset.crop` as its `mask=` argument — but only</span>
+<a id="__codelineno-0-393" name="__codelineno-0-393"></a><span class="sd">    those advertising `SUPPORTS_POLYGON_AOI` do so. The rest fall back to</span>
+<a id="__codelineno-0-394" name="__codelineno-0-394"></a><span class="sd">    the bounding box and emit a `PolygonAoiWarning`.</span>
+<a id="__codelineno-0-395" name="__codelineno-0-395"></a>
+<a id="__codelineno-0-396" name="__codelineno-0-396"></a><span class="sd">    Args:</span>
+<a id="__codelineno-0-397" name="__codelineno-0-397"></a><span class="sd">        aoi: The area of interest in any of the accepted forms above,</span>
+<a id="__codelineno-0-398" name="__codelineno-0-398"></a><span class="sd">            including a path to a vector file.</span>
+<a id="__codelineno-0-399" name="__codelineno-0-399"></a><span class="sd">        buffer: Half-width in degrees. Required for, and only used by, a</span>
+<a id="__codelineno-0-400" name="__codelineno-0-400"></a><span class="sd">            single-point aoi — a `(lon, lat)` tuple, a shapely `Point`, or a</span>
+<a id="__codelineno-0-401" name="__codelineno-0-401"></a><span class="sd">            one-point file; a buffered point near a pole is clamped to the</span>
+<a id="__codelineno-0-402" name="__codelineno-0-402"></a><span class="sd">            valid latitude / longitude ranges. Passing it for an aoi that</span>
+<a id="__codelineno-0-403" name="__codelineno-0-403"></a><span class="sd">            already has an area (a bbox, polygon, or multi-feature frame)</span>
+<a id="__codelineno-0-404" name="__codelineno-0-404"></a><span class="sd">            raises.</span>
+<a id="__codelineno-0-405" name="__codelineno-0-405"></a>
+<a id="__codelineno-0-406" name="__codelineno-0-406"></a><span class="sd">    Returns:</span>
+<a id="__codelineno-0-407" name="__codelineno-0-407"></a><span class="sd">        `(lat_lim, lon_lim, geometry)` where the pairs are `[min, max]`</span>
+<a id="__codelineno-0-408" name="__codelineno-0-408"></a><span class="sd">        floats in degrees and `geometry` is a WGS84 `GeoDataFrame` polygon</span>
+<a id="__codelineno-0-409" name="__codelineno-0-409"></a><span class="sd">        mask (or `None` for a bbox / point aoi, or when `geopandas` is</span>
+<a id="__codelineno-0-410" name="__codelineno-0-410"></a><span class="sd">        unavailable).</span>
+<a id="__codelineno-0-411" name="__codelineno-0-411"></a>
+<a id="__codelineno-0-412" name="__codelineno-0-412"></a><span class="sd">    Raises:</span>
+<a id="__codelineno-0-413" name="__codelineno-0-413"></a><span class="sd">        ValueError: If `aoi` is malformed, a point is given without</span>
+<a id="__codelineno-0-414" name="__codelineno-0-414"></a><span class="sd">            `buffer`, or the resulting box is degenerate / inverted —</span>
+<a id="__codelineno-0-415" name="__codelineno-0-415"></a><span class="sd">            including a west-of-east box, which denotes an antimeridian</span>
+<a id="__codelineno-0-416" name="__codelineno-0-416"></a><span class="sd">            crossing and must be split into two requests.</span>
+<a id="__codelineno-0-417" name="__codelineno-0-417"></a><span class="sd">        TypeError: If `aoi` is of an unsupported type.</span>
+<a id="__codelineno-0-418" name="__codelineno-0-418"></a>
+<a id="__codelineno-0-419" name="__codelineno-0-419"></a><span class="sd">    Examples:</span>
+<a id="__codelineno-0-420" name="__codelineno-0-420"></a><span class="sd">        - A bbox is read as W, S, E, N and needs no mask:</span>
+<a id="__codelineno-0-421" name="__codelineno-0-421"></a><span class="sd">            ```python</span>
+<a id="__codelineno-0-422" name="__codelineno-0-422"></a><span class="sd">            &gt;&gt;&gt; lat_lim, lon_lim, geometry = resolve_aoi([-75.0, 4.0, -74.0, 5.0])</span>
+<a id="__codelineno-0-423" name="__codelineno-0-423"></a><span class="sd">            &gt;&gt;&gt; lat_lim, lon_lim</span>
+<a id="__codelineno-0-424" name="__codelineno-0-424"></a><span class="sd">            ([4.0, 5.0], [-75.0, -74.0])</span>
+<a id="__codelineno-0-425" name="__codelineno-0-425"></a><span class="sd">            &gt;&gt;&gt; geometry is None</span>
+<a id="__codelineno-0-426" name="__codelineno-0-426"></a><span class="sd">            True</span>
+<a id="__codelineno-0-427" name="__codelineno-0-427"></a>
+<a id="__codelineno-0-428" name="__codelineno-0-428"></a><span class="sd">            ```</span>
+<a id="__codelineno-0-429" name="__codelineno-0-429"></a><span class="sd">        - A WKT polygon keeps its shape as a WGS84 clip mask:</span>
+<a id="__codelineno-0-430" name="__codelineno-0-430"></a><span class="sd">            ```python</span>
+<a id="__codelineno-0-431" name="__codelineno-0-431"></a><span class="sd">            &gt;&gt;&gt; lat_lim, lon_lim, geometry = resolve_aoi(</span>
+<a id="__codelineno-0-432" name="__codelineno-0-432"></a><span class="sd">            ...     &quot;POLYGON ((-75 4, -74 4, -74 5, -75 5, -75 4))&quot;</span>
+<a id="__codelineno-0-433" name="__codelineno-0-433"></a><span class="sd">            ... )</span>
+<a id="__codelineno-0-434" name="__codelineno-0-434"></a><span class="sd">            &gt;&gt;&gt; lon_lim</span>
+<a id="__codelineno-0-435" name="__codelineno-0-435"></a><span class="sd">            [-75.0, -74.0]</span>
+<a id="__codelineno-0-436" name="__codelineno-0-436"></a><span class="sd">            &gt;&gt;&gt; geometry.crs.to_epsg()</span>
+<a id="__codelineno-0-437" name="__codelineno-0-437"></a><span class="sd">            4326</span>
+<a id="__codelineno-0-438" name="__codelineno-0-438"></a><span class="sd">            &gt;&gt;&gt; geometry.geometry.iloc[0].geom_type</span>
+<a id="__codelineno-0-439" name="__codelineno-0-439"></a><span class="sd">            &#39;Polygon&#39;</span>
+<a id="__codelineno-0-440" name="__codelineno-0-440"></a>
+<a id="__codelineno-0-441" name="__codelineno-0-441"></a><span class="sd">            ```</span>
+<a id="__codelineno-0-442" name="__codelineno-0-442"></a><span class="sd">        - A point is grown into a square box by `buffer`:</span>
+<a id="__codelineno-0-443" name="__codelineno-0-443"></a><span class="sd">            ```python</span>
+<a id="__codelineno-0-444" name="__codelineno-0-444"></a><span class="sd">            &gt;&gt;&gt; resolve_aoi((-74.5, 4.5), buffer=0.5)[:2]</span>
+<a id="__codelineno-0-445" name="__codelineno-0-445"></a><span class="sd">            ([4.0, 5.0], [-75.0, -74.0])</span>
+<a id="__codelineno-0-446" name="__codelineno-0-446"></a>
+<a id="__codelineno-0-447" name="__codelineno-0-447"></a><span class="sd">            ```</span>
+<a id="__codelineno-0-448" name="__codelineno-0-448"></a><span class="sd">        - Omitting `buffer` for a point raises:</span>
+<a id="__codelineno-0-449" name="__codelineno-0-449"></a><span class="sd">            ```python</span>
+<a id="__codelineno-0-450" name="__codelineno-0-450"></a><span class="sd">            &gt;&gt;&gt; resolve_aoi((-74.5, 4.5))</span>
+<a id="__codelineno-0-451" name="__codelineno-0-451"></a><span class="sd">            Traceback (most recent call last):</span>
+<a id="__codelineno-0-452" name="__codelineno-0-452"></a><span class="sd">                ...</span>
+<a id="__codelineno-0-453" name="__codelineno-0-453"></a><span class="sd">            ValueError: a point aoi=(lon, lat) requires buffer= (a half-width in degrees) to define an area</span>
+<a id="__codelineno-0-454" name="__codelineno-0-454"></a>
+<a id="__codelineno-0-455" name="__codelineno-0-455"></a><span class="sd">            ```</span>
+<a id="__codelineno-0-456" name="__codelineno-0-456"></a>
+<a id="__codelineno-0-457" name="__codelineno-0-457"></a><span class="sd">    See Also:</span>
+<a id="__codelineno-0-458" name="__codelineno-0-458"></a><span class="sd">        normalize_aoi: The same channel, bbox only, when no mask is needed.</span>
+<a id="__codelineno-0-459" name="__codelineno-0-459"></a><span class="sd">        crop_to_aoi: Applies the resolved bbox and mask to a dataset.</span>
+<a id="__codelineno-0-460" name="__codelineno-0-460"></a><span class="sd">    &quot;&quot;&quot;</span>
+<a id="__codelineno-0-461" name="__codelineno-0-461"></a>    <span class="n">aoi</span> <span class="o">=</span> <span class="n">load_aoi</span><span class="p">(</span><span class="n">aoi</span><span class="p">)</span>
+<a id="__codelineno-0-462" name="__codelineno-0-462"></a>    <span class="n">geom</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="kc">None</span>
+<a id="__codelineno-0-463" name="__codelineno-0-463"></a>    <span class="n">point</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+<a id="__codelineno-0-464" name="__codelineno-0-464"></a>    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">aoi</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+<a id="__codelineno-0-465" name="__codelineno-0-465"></a>        <span class="kn">from</span><span class="w"> </span><span class="nn">shapely</span><span class="w"> </span><span class="kn">import</span> <span class="n">wkt</span>
+<a id="__codelineno-0-466" name="__codelineno-0-466"></a>
+<a id="__codelineno-0-467" name="__codelineno-0-467"></a>        <span class="n">shape</span> <span class="o">=</span> <span class="n">wkt</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">aoi</span><span class="p">)</span>
+<a id="__codelineno-0-468" name="__codelineno-0-468"></a>        <span class="n">min_lon</span><span class="p">,</span> <span class="n">min_lat</span><span class="p">,</span> <span class="n">max_lon</span><span class="p">,</span> <span class="n">max_lat</span> <span class="o">=</span> <span class="n">shape</span><span class="o">.</span><span class="n">bounds</span>
+<a id="__codelineno-0-469" name="__codelineno-0-469"></a>        <span class="k">if</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">shape</span><span class="p">,</span> <span class="s2">&quot;geom_type&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="o">==</span> <span class="s2">&quot;Point&quot;</span><span class="p">:</span>
+<a id="__codelineno-0-470" name="__codelineno-0-470"></a>            <span class="n">point</span> <span class="o">=</span> <span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">shape</span><span class="o">.</span><span class="n">x</span><span class="p">),</span> <span class="nb">float</span><span class="p">(</span><span class="n">shape</span><span class="o">.</span><span class="n">y</span><span class="p">))</span>
+<a id="__codelineno-0-471" name="__codelineno-0-471"></a>        <span class="k">else</span><span class="p">:</span>
+<a id="__codelineno-0-472" name="__codelineno-0-472"></a>            <span class="n">geom</span> <span class="o">=</span> <span class="n">_polygon_or_none</span><span class="p">(</span><span class="n">shape</span><span class="p">)</span>
+<a id="__codelineno-0-473" name="__codelineno-0-473"></a>    <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">aoi</span><span class="p">,</span> <span class="n">Mapping</span><span class="p">):</span>
+<a id="__codelineno-0-474" name="__codelineno-0-474"></a>        <span class="k">if</span> <span class="s2">&quot;type&quot;</span> <span class="ow">in</span> <span class="n">aoi</span> <span class="ow">or</span> <span class="s2">&quot;coordinates&quot;</span> <span class="ow">in</span> <span class="n">aoi</span> <span class="ow">or</span> <span class="s2">&quot;bbox&quot;</span> <span class="ow">in</span> <span class="n">aoi</span><span class="p">:</span>
+<a id="__codelineno-0-475" name="__codelineno-0-475"></a>            <span class="n">min_lon</span><span class="p">,</span> <span class="n">min_lat</span><span class="p">,</span> <span class="n">max_lon</span><span class="p">,</span> <span class="n">max_lat</span> <span class="o">=</span> <span class="n">_geojson_bounds</span><span class="p">(</span><span class="n">aoi</span><span class="p">)</span>
+<a id="__codelineno-0-476" name="__codelineno-0-476"></a>            <span class="n">geom</span> <span class="o">=</span> <span class="n">_geojson_polygon</span><span class="p">(</span><span class="n">aoi</span><span class="p">)</span>
+<a id="__codelineno-0-477" name="__codelineno-0-477"></a>        <span class="k">else</span><span class="p">:</span>
+<a id="__codelineno-0-478" name="__codelineno-0-478"></a>            <span class="n">min_lon</span><span class="p">,</span> <span class="n">min_lat</span><span class="p">,</span> <span class="n">max_lon</span><span class="p">,</span> <span class="n">max_lat</span> <span class="o">=</span> <span class="n">_bbox_dict_bounds</span><span class="p">(</span><span class="n">aoi</span><span class="p">)</span>
+<a id="__codelineno-0-479" name="__codelineno-0-479"></a>    <span class="k">elif</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">aoi</span><span class="p">,</span> <span class="s2">&quot;total_bounds&quot;</span><span class="p">):</span>  <span class="c1"># GeoDataFrame / FeatureCollection / GeoSeries</span>
+<a id="__codelineno-0-480" name="__codelineno-0-480"></a>        <span class="c1"># `total_bounds` is in the frame&#39;s own CRS; reproject to WGS84</span>
+<a id="__codelineno-0-481" name="__codelineno-0-481"></a>        <span class="c1"># lon/lat first so a projected frame (e.g. UTM / Web Mercator)</span>
+<a id="__codelineno-0-482" name="__codelineno-0-482"></a>        <span class="c1"># does not yield a metre-valued, out-of-range bbox. A frame with</span>
+<a id="__codelineno-0-483" name="__codelineno-0-483"></a>        <span class="c1"># no CRS is taken as-is (already lon/lat) unless its bounds betray it.</span>
+<a id="__codelineno-0-484" name="__codelineno-0-484"></a>        <span class="n">crs</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">aoi</span><span class="p">,</span> <span class="s2">&quot;crs&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+<a id="__codelineno-0-485" name="__codelineno-0-485"></a>        <span class="k">if</span> <span class="n">crs</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">crs</span><span class="o">.</span><span class="n">to_epsg</span><span class="p">()</span> <span class="o">!=</span> <span class="mi">4326</span><span class="p">:</span>
+<a id="__codelineno-0-486" name="__codelineno-0-486"></a>            <span class="n">aoi</span> <span class="o">=</span> <span class="n">aoi</span><span class="o">.</span><span class="n">to_crs</span><span class="p">(</span><span class="mi">4326</span><span class="p">)</span>
+<a id="__codelineno-0-487" name="__codelineno-0-487"></a>        <span class="n">min_lon</span><span class="p">,</span> <span class="n">min_lat</span><span class="p">,</span> <span class="n">max_lon</span><span class="p">,</span> <span class="n">max_lat</span> <span class="o">=</span> <span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">v</span><span class="p">)</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">aoi</span><span class="o">.</span><span class="n">total_bounds</span><span class="p">)</span>
+<a id="__codelineno-0-488" name="__codelineno-0-488"></a>        <span class="k">if</span> <span class="n">crs</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="p">(</span>
+<a id="__codelineno-0-489" name="__codelineno-0-489"></a>            <span class="nb">abs</span><span class="p">(</span><span class="n">min_lon</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mf">180.0</span>
+<a id="__codelineno-0-490" name="__codelineno-0-490"></a>            <span class="ow">or</span> <span class="nb">abs</span><span class="p">(</span><span class="n">max_lon</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mf">180.0</span>
+<a id="__codelineno-0-491" name="__codelineno-0-491"></a>            <span class="ow">or</span> <span class="nb">abs</span><span class="p">(</span><span class="n">min_lat</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mf">90.0</span>
+<a id="__codelineno-0-492" name="__codelineno-0-492"></a>            <span class="ow">or</span> <span class="nb">abs</span><span class="p">(</span><span class="n">max_lat</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mf">90.0</span>
+<a id="__codelineno-0-493" name="__codelineno-0-493"></a>        <span class="p">):</span>
+<a id="__codelineno-0-494" name="__codelineno-0-494"></a>            <span class="c1"># No CRS and the coordinates fall outside lon/lat range (e.g. UTM</span>
+<a id="__codelineno-0-495" name="__codelineno-0-495"></a>            <span class="c1"># metres); assuming WGS84 would place the aoi far out to sea, and</span>
+<a id="__codelineno-0-496" name="__codelineno-0-496"></a>            <span class="c1"># it would otherwise surface later as a pydantic ValidationError on</span>
+<a id="__codelineno-0-497" name="__codelineno-0-497"></a>            <span class="c1"># latitude_min. Fail here, naming the cause.</span>
+<a id="__codelineno-0-498" name="__codelineno-0-498"></a>            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+<a id="__codelineno-0-499" name="__codelineno-0-499"></a>                <span class="s2">&quot;aoi file has no CRS and its coordinates are not lon/lat &quot;</span>
+<a id="__codelineno-0-500" name="__codelineno-0-500"></a>                <span class="sa">f</span><span class="s2">&quot;(bounds </span><span class="si">{</span><span class="p">(</span><span class="n">min_lon</span><span class="p">,</span><span class="w"> </span><span class="n">min_lat</span><span class="p">,</span><span class="w"> </span><span class="n">max_lon</span><span class="p">,</span><span class="w"> </span><span class="n">max_lat</span><span class="p">)</span><span class="si">}</span><span class="s2"> look projected, &quot;</span>
+<a id="__codelineno-0-501" name="__codelineno-0-501"></a>                <span class="s2">&quot;e.g. UTM metres); set a CRS on the file before using it as an aoi&quot;</span>
+<a id="__codelineno-0-502" name="__codelineno-0-502"></a>            <span class="p">)</span>
+<a id="__codelineno-0-503" name="__codelineno-0-503"></a>        <span class="n">geom_types</span> <span class="o">=</span> <span class="p">(</span>
+<a id="__codelineno-0-504" name="__codelineno-0-504"></a>            <span class="nb">set</span><span class="p">(</span><span class="n">aoi</span><span class="o">.</span><span class="n">geom_type</span><span class="o">.</span><span class="n">unique</span><span class="p">())</span>
+<a id="__codelineno-0-505" name="__codelineno-0-505"></a>            <span class="k">if</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">aoi</span><span class="p">,</span> <span class="s2">&quot;geom_type&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+<a id="__codelineno-0-506" name="__codelineno-0-506"></a>            <span class="k">else</span> <span class="nb">set</span><span class="p">()</span>
+<a id="__codelineno-0-507" name="__codelineno-0-507"></a>        <span class="p">)</span>
+<a id="__codelineno-0-508" name="__codelineno-0-508"></a>        <span class="k">if</span> <span class="n">geom_types</span> <span class="o">&amp;</span> <span class="n">_POLYGONAL_GEOM_TYPES</span><span class="p">:</span>
+<a id="__codelineno-0-509" name="__codelineno-0-509"></a>            <span class="n">geom</span> <span class="o">=</span> <span class="n">aoi</span>
+<a id="__codelineno-0-510" name="__codelineno-0-510"></a>        <span class="k">elif</span> <span class="p">(</span>
+<a id="__codelineno-0-511" name="__codelineno-0-511"></a>            <span class="n">geom_types</span> <span class="o">&lt;=</span> <span class="p">{</span><span class="s2">&quot;Point&quot;</span><span class="p">,</span> <span class="s2">&quot;MultiPoint&quot;</span><span class="p">}</span>
+<a id="__codelineno-0-512" name="__codelineno-0-512"></a>            <span class="ow">and</span> <span class="n">min_lon</span> <span class="o">==</span> <span class="n">max_lon</span>
+<a id="__codelineno-0-513" name="__codelineno-0-513"></a>            <span class="ow">and</span> <span class="n">min_lat</span> <span class="o">==</span> <span class="n">max_lat</span>
+<a id="__codelineno-0-514" name="__codelineno-0-514"></a>        <span class="p">):</span>
+<a id="__codelineno-0-515" name="__codelineno-0-515"></a>            <span class="c1"># A single-point file: grown into a box by buffer= below, exactly</span>
+<a id="__codelineno-0-516" name="__codelineno-0-516"></a>            <span class="c1"># like a (lon, lat) tuple.</span>
+<a id="__codelineno-0-517" name="__codelineno-0-517"></a>            <span class="n">point</span> <span class="o">=</span> <span class="p">(</span><span class="n">min_lon</span><span class="p">,</span> <span class="n">min_lat</span><span class="p">)</span>
+<a id="__codelineno-0-518" name="__codelineno-0-518"></a>    <span class="k">elif</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">aoi</span><span class="p">,</span> <span class="s2">&quot;__geo_interface__&quot;</span><span class="p">):</span>  <span class="c1"># shapely geometry, etc.</span>
+<a id="__codelineno-0-519" name="__codelineno-0-519"></a>        <span class="n">gi</span> <span class="o">=</span> <span class="n">aoi</span><span class="o">.</span><span class="n">__geo_interface__</span>
+<a id="__codelineno-0-520" name="__codelineno-0-520"></a>        <span class="n">min_lon</span><span class="p">,</span> <span class="n">min_lat</span><span class="p">,</span> <span class="n">max_lon</span><span class="p">,</span> <span class="n">max_lat</span> <span class="o">=</span> <span class="n">_geojson_bounds</span><span class="p">(</span><span class="n">gi</span><span class="p">)</span>
+<a id="__codelineno-0-521" name="__codelineno-0-521"></a>        <span class="k">if</span> <span class="n">gi</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;type&quot;</span><span class="p">)</span> <span class="o">==</span> <span class="s2">&quot;Point&quot;</span><span class="p">:</span>
+<a id="__codelineno-0-522" name="__codelineno-0-522"></a>            <span class="n">coords</span> <span class="o">=</span> <span class="n">gi</span><span class="p">[</span><span class="s2">&quot;coordinates&quot;</span><span class="p">]</span>
+<a id="__codelineno-0-523" name="__codelineno-0-523"></a>            <span class="n">point</span> <span class="o">=</span> <span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">coords</span><span class="p">[</span><span class="mi">0</span><span class="p">]),</span> <span class="nb">float</span><span class="p">(</span><span class="n">coords</span><span class="p">[</span><span class="mi">1</span><span class="p">]))</span>
+<a id="__codelineno-0-524" name="__codelineno-0-524"></a>        <span class="k">else</span><span class="p">:</span>
+<a id="__codelineno-0-525" name="__codelineno-0-525"></a>            <span class="n">geom</span> <span class="o">=</span> <span class="n">_geojson_polygon</span><span class="p">(</span><span class="n">gi</span><span class="p">)</span>
+<a id="__codelineno-0-526" name="__codelineno-0-526"></a>    <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">aoi</span><span class="p">,</span> <span class="n">Sequence</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">aoi</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+<a id="__codelineno-0-527" name="__codelineno-0-527"></a>        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">aoi</span><span class="p">)</span> <span class="o">==</span> <span class="mi">4</span><span class="p">:</span>
+<a id="__codelineno-0-528" name="__codelineno-0-528"></a>            <span class="n">min_lon</span><span class="p">,</span> <span class="n">min_lat</span><span class="p">,</span> <span class="n">max_lon</span><span class="p">,</span> <span class="n">max_lat</span> <span class="o">=</span> <span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">v</span><span class="p">)</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">aoi</span><span class="p">)</span>
+<a id="__codelineno-0-529" name="__codelineno-0-529"></a>        <span class="k">elif</span> <span class="nb">len</span><span class="p">(</span><span class="n">aoi</span><span class="p">)</span> <span class="o">==</span> <span class="mi">2</span><span class="p">:</span>
+<a id="__codelineno-0-530" name="__codelineno-0-530"></a>            <span class="c1"># A (lon, lat) point: grown into a box by buffer= in the shared</span>
+<a id="__codelineno-0-531" name="__codelineno-0-531"></a>            <span class="c1"># block below, alongside the shapely-Point and one-point-file forms.</span>
+<a id="__codelineno-0-532" name="__codelineno-0-532"></a>            <span class="n">point</span> <span class="o">=</span> <span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">aoi</span><span class="p">[</span><span class="mi">0</span><span class="p">]),</span> <span class="nb">float</span><span class="p">(</span><span class="n">aoi</span><span class="p">[</span><span class="mi">1</span><span class="p">]))</span>
+<a id="__codelineno-0-533" name="__codelineno-0-533"></a>            <span class="n">min_lon</span> <span class="o">=</span> <span class="n">max_lon</span> <span class="o">=</span> <span class="n">point</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+<a id="__codelineno-0-534" name="__codelineno-0-534"></a>            <span class="n">min_lat</span> <span class="o">=</span> <span class="n">max_lat</span> <span class="o">=</span> <span class="n">point</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
+<a id="__codelineno-0-535" name="__codelineno-0-535"></a>        <span class="k">else</span><span class="p">:</span>
+<a id="__codelineno-0-536" name="__codelineno-0-536"></a>            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+<a id="__codelineno-0-537" name="__codelineno-0-537"></a>                <span class="sa">f</span><span class="s2">&quot;a bbox aoi must have 4 values [W, S, E, N] or a point 2 &quot;</span>
+<a id="__codelineno-0-538" name="__codelineno-0-538"></a>                <span class="sa">f</span><span class="s2">&quot;values [lon, lat]; got </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">aoi</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span>
+<a id="__codelineno-0-539" name="__codelineno-0-539"></a>            <span class="p">)</span>
+<a id="__codelineno-0-540" name="__codelineno-0-540"></a>    <span class="k">else</span><span class="p">:</span>
+<a id="__codelineno-0-541" name="__codelineno-0-541"></a>        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span>
+<a id="__codelineno-0-542" name="__codelineno-0-542"></a>            <span class="sa">f</span><span class="s2">&quot;unsupported aoi type </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">aoi</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">; pass a bbox &quot;</span>
+<a id="__codelineno-0-543" name="__codelineno-0-543"></a>            <span class="s2">&quot;[W, S, E, N], a bbox mapping (min_lon / lonmin / minx / west &quot;</span>
+<a id="__codelineno-0-544" name="__codelineno-0-544"></a>            <span class="s2">&quot;keys), a (lon, lat) point with buffer=, a shapely geometry / &quot;</span>
+<a id="__codelineno-0-545" name="__codelineno-0-545"></a>            <span class="s2">&quot;GeoJSON / WKT, or a GeoDataFrame&quot;</span>
+<a id="__codelineno-0-546" name="__codelineno-0-546"></a>        <span class="p">)</span>
+<a id="__codelineno-0-547" name="__codelineno-0-547"></a>
+<a id="__codelineno-0-548" name="__codelineno-0-548"></a>    <span class="k">if</span> <span class="n">point</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-0-549" name="__codelineno-0-549"></a>        <span class="k">if</span> <span class="n">buffer</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-0-550" name="__codelineno-0-550"></a>            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+<a id="__codelineno-0-551" name="__codelineno-0-551"></a>                <span class="s2">&quot;a point aoi=(lon, lat) requires buffer= (a half-width &quot;</span>
+<a id="__codelineno-0-552" name="__codelineno-0-552"></a>                <span class="s2">&quot;in degrees) to define an area&quot;</span>
+<a id="__codelineno-0-553" name="__codelineno-0-553"></a>            <span class="p">)</span>
+<a id="__codelineno-0-554" name="__codelineno-0-554"></a>        <span class="n">lon</span><span class="p">,</span> <span class="n">lat</span> <span class="o">=</span> <span class="n">point</span>
+<a id="__codelineno-0-555" name="__codelineno-0-555"></a>        <span class="n">min_lon</span><span class="p">,</span> <span class="n">max_lon</span> <span class="o">=</span> <span class="n">lon</span> <span class="o">-</span> <span class="n">buffer</span><span class="p">,</span> <span class="n">lon</span> <span class="o">+</span> <span class="n">buffer</span>
+<a id="__codelineno-0-556" name="__codelineno-0-556"></a>        <span class="n">min_lat</span><span class="p">,</span> <span class="n">max_lat</span> <span class="o">=</span> <span class="n">lat</span> <span class="o">-</span> <span class="n">buffer</span><span class="p">,</span> <span class="n">lat</span> <span class="o">+</span> <span class="n">buffer</span>
+<a id="__codelineno-0-557" name="__codelineno-0-557"></a>        <span class="n">min_lat</span><span class="p">,</span> <span class="n">max_lat</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">min_lat</span><span class="p">,</span> <span class="o">-</span><span class="mf">90.0</span><span class="p">),</span> <span class="nb">min</span><span class="p">(</span><span class="n">max_lat</span><span class="p">,</span> <span class="mf">90.0</span><span class="p">)</span>
+<a id="__codelineno-0-558" name="__codelineno-0-558"></a>        <span class="n">min_lon</span><span class="p">,</span> <span class="n">max_lon</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">min_lon</span><span class="p">,</span> <span class="o">-</span><span class="mf">180.0</span><span class="p">),</span> <span class="nb">min</span><span class="p">(</span><span class="n">max_lon</span><span class="p">,</span> <span class="mf">180.0</span><span class="p">)</span>
+<a id="__codelineno-0-559" name="__codelineno-0-559"></a>        <span class="n">geom</span> <span class="o">=</span> <span class="kc">None</span>
+<a id="__codelineno-0-560" name="__codelineno-0-560"></a>    <span class="k">elif</span> <span class="n">buffer</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-0-561" name="__codelineno-0-561"></a>        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+<a id="__codelineno-0-562" name="__codelineno-0-562"></a>            <span class="s2">&quot;buffer= applies only to a single-point aoi (a (lon, lat) tuple, a &quot;</span>
+<a id="__codelineno-0-563" name="__codelineno-0-563"></a>            <span class="s2">&quot;shapely Point, or a one-point file); the given aoi already has an area&quot;</span>
+<a id="__codelineno-0-564" name="__codelineno-0-564"></a>        <span class="p">)</span>
+<a id="__codelineno-0-565" name="__codelineno-0-565"></a>
+<a id="__codelineno-0-566" name="__codelineno-0-566"></a>    <span class="k">if</span> <span class="n">min_lon</span> <span class="o">&gt;</span> <span class="n">max_lon</span><span class="p">:</span>
+<a id="__codelineno-0-567" name="__codelineno-0-567"></a>        <span class="c1"># West-of-east is the GeoJSON / STAC spelling of an antimeridian</span>
+<a id="__codelineno-0-568" name="__codelineno-0-568"></a>        <span class="c1"># crossing rather than a typo, so name the case and the remedy.</span>
+<a id="__codelineno-0-569" name="__codelineno-0-569"></a>        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+<a id="__codelineno-0-570" name="__codelineno-0-570"></a>            <span class="sa">f</span><span class="s2">&quot;aoi has west (</span><span class="si">{</span><span class="n">min_lon</span><span class="si">}</span><span class="s2">) east of east (</span><span class="si">{</span><span class="n">max_lon</span><span class="si">}</span><span class="s2">), which denotes &quot;</span>
+<a id="__codelineno-0-571" name="__codelineno-0-571"></a>            <span class="sa">f</span><span class="s2">&quot;an antimeridian crossing. Split it at ±180 and pass the two &quot;</span>
+<a id="__codelineno-0-572" name="__codelineno-0-572"></a>            <span class="sa">f</span><span class="s2">&quot;halves as separate requests (e.g. aoi=[</span><span class="si">{</span><span class="n">min_lon</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="n">min_lat</span><span class="si">}</span><span class="s2">, &quot;</span>
+<a id="__codelineno-0-573" name="__codelineno-0-573"></a>            <span class="sa">f</span><span class="s2">&quot;180, </span><span class="si">{</span><span class="n">max_lat</span><span class="si">}</span><span class="s2">] and aoi=[-180, </span><span class="si">{</span><span class="n">min_lat</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="n">max_lon</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="n">max_lat</span><span class="si">}</span><span class="s2">]).&quot;</span>
+<a id="__codelineno-0-574" name="__codelineno-0-574"></a>        <span class="p">)</span>
+<a id="__codelineno-0-575" name="__codelineno-0-575"></a>    <span class="k">if</span> <span class="n">min_lat</span> <span class="o">&gt;</span> <span class="n">max_lat</span><span class="p">:</span>
+<a id="__codelineno-0-576" name="__codelineno-0-576"></a>        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+<a id="__codelineno-0-577" name="__codelineno-0-577"></a>            <span class="sa">f</span><span class="s2">&quot;aoi has inverted latitude bounds: [</span><span class="si">{</span><span class="n">min_lat</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="n">max_lat</span><span class="si">}</span><span class="s2">] &quot;</span>
+<a id="__codelineno-0-578" name="__codelineno-0-578"></a>            <span class="sa">f</span><span class="s2">&quot;(south edge north of the north edge).&quot;</span>
+<a id="__codelineno-0-579" name="__codelineno-0-579"></a>        <span class="p">)</span>
+<a id="__codelineno-0-580" name="__codelineno-0-580"></a>    <span class="k">return</span> <span class="p">[</span><span class="n">min_lat</span><span class="p">,</span> <span class="n">max_lat</span><span class="p">],</span> <span class="p">[</span><span class="n">min_lon</span><span class="p">,</span> <span class="n">max_lon</span><span class="p">],</span> <span class="n">_to_clip_gdf</span><span class="p">(</span><span class="n">geom</span><span class="p">)</span>
 </code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -24954,149 +25075,149 @@ clamped to the valid latitude / longitude ranges.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>libs/core/src/earthlens/base/spatial.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-471">471</a></span>
-<span class="normal"><a href="#__codelineno-0-472">472</a></span>
-<span class="normal"><a href="#__codelineno-0-473">473</a></span>
-<span class="normal"><a href="#__codelineno-0-474">474</a></span>
-<span class="normal"><a href="#__codelineno-0-475">475</a></span>
-<span class="normal"><a href="#__codelineno-0-476">476</a></span>
-<span class="normal"><a href="#__codelineno-0-477">477</a></span>
-<span class="normal"><a href="#__codelineno-0-478">478</a></span>
-<span class="normal"><a href="#__codelineno-0-479">479</a></span>
-<span class="normal"><a href="#__codelineno-0-480">480</a></span>
-<span class="normal"><a href="#__codelineno-0-481">481</a></span>
-<span class="normal"><a href="#__codelineno-0-482">482</a></span>
-<span class="normal"><a href="#__codelineno-0-483">483</a></span>
-<span class="normal"><a href="#__codelineno-0-484">484</a></span>
-<span class="normal"><a href="#__codelineno-0-485">485</a></span>
-<span class="normal"><a href="#__codelineno-0-486">486</a></span>
-<span class="normal"><a href="#__codelineno-0-487">487</a></span>
-<span class="normal"><a href="#__codelineno-0-488">488</a></span>
-<span class="normal"><a href="#__codelineno-0-489">489</a></span>
-<span class="normal"><a href="#__codelineno-0-490">490</a></span>
-<span class="normal"><a href="#__codelineno-0-491">491</a></span>
-<span class="normal"><a href="#__codelineno-0-492">492</a></span>
-<span class="normal"><a href="#__codelineno-0-493">493</a></span>
-<span class="normal"><a href="#__codelineno-0-494">494</a></span>
-<span class="normal"><a href="#__codelineno-0-495">495</a></span>
-<span class="normal"><a href="#__codelineno-0-496">496</a></span>
-<span class="normal"><a href="#__codelineno-0-497">497</a></span>
-<span class="normal"><a href="#__codelineno-0-498">498</a></span>
-<span class="normal"><a href="#__codelineno-0-499">499</a></span>
-<span class="normal"><a href="#__codelineno-0-500">500</a></span>
-<span class="normal"><a href="#__codelineno-0-501">501</a></span>
-<span class="normal"><a href="#__codelineno-0-502">502</a></span>
-<span class="normal"><a href="#__codelineno-0-503">503</a></span>
-<span class="normal"><a href="#__codelineno-0-504">504</a></span>
-<span class="normal"><a href="#__codelineno-0-505">505</a></span>
-<span class="normal"><a href="#__codelineno-0-506">506</a></span>
-<span class="normal"><a href="#__codelineno-0-507">507</a></span>
-<span class="normal"><a href="#__codelineno-0-508">508</a></span>
-<span class="normal"><a href="#__codelineno-0-509">509</a></span>
-<span class="normal"><a href="#__codelineno-0-510">510</a></span>
-<span class="normal"><a href="#__codelineno-0-511">511</a></span>
-<span class="normal"><a href="#__codelineno-0-512">512</a></span>
-<span class="normal"><a href="#__codelineno-0-513">513</a></span>
-<span class="normal"><a href="#__codelineno-0-514">514</a></span>
-<span class="normal"><a href="#__codelineno-0-515">515</a></span>
-<span class="normal"><a href="#__codelineno-0-516">516</a></span>
-<span class="normal"><a href="#__codelineno-0-517">517</a></span>
-<span class="normal"><a href="#__codelineno-0-518">518</a></span>
-<span class="normal"><a href="#__codelineno-0-519">519</a></span>
-<span class="normal"><a href="#__codelineno-0-520">520</a></span>
-<span class="normal"><a href="#__codelineno-0-521">521</a></span>
-<span class="normal"><a href="#__codelineno-0-522">522</a></span>
-<span class="normal"><a href="#__codelineno-0-523">523</a></span>
-<span class="normal"><a href="#__codelineno-0-524">524</a></span>
-<span class="normal"><a href="#__codelineno-0-525">525</a></span>
-<span class="normal"><a href="#__codelineno-0-526">526</a></span>
-<span class="normal"><a href="#__codelineno-0-527">527</a></span>
-<span class="normal"><a href="#__codelineno-0-528">528</a></span>
-<span class="normal"><a href="#__codelineno-0-529">529</a></span>
-<span class="normal"><a href="#__codelineno-0-530">530</a></span>
-<span class="normal"><a href="#__codelineno-0-531">531</a></span>
-<span class="normal"><a href="#__codelineno-0-532">532</a></span>
-<span class="normal"><a href="#__codelineno-0-533">533</a></span>
-<span class="normal"><a href="#__codelineno-0-534">534</a></span>
-<span class="normal"><a href="#__codelineno-0-535">535</a></span>
-<span class="normal"><a href="#__codelineno-0-536">536</a></span>
-<span class="normal"><a href="#__codelineno-0-537">537</a></span>
-<span class="normal"><a href="#__codelineno-0-538">538</a></span>
-<span class="normal"><a href="#__codelineno-0-539">539</a></span>
-<span class="normal"><a href="#__codelineno-0-540">540</a></span>
-<span class="normal"><a href="#__codelineno-0-541">541</a></span>
-<span class="normal"><a href="#__codelineno-0-542">542</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-471" name="__codelineno-0-471"></a><span class="k">def</span><span class="w"> </span><span class="nf">normalize_aoi</span><span class="p">(</span>
-<a id="__codelineno-0-472" name="__codelineno-0-472"></a>    <span class="n">aoi</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">buffer</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
-<a id="__codelineno-0-473" name="__codelineno-0-473"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">]]:</span>
-<a id="__codelineno-0-474" name="__codelineno-0-474"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Coerce a flexible area-of-interest into `(lat_lim, lon_lim)` pairs.</span>
-<a id="__codelineno-0-475" name="__codelineno-0-475"></a>
-<a id="__codelineno-0-476" name="__codelineno-0-476"></a><span class="sd">    The single `aoi` channel accepts every shape the popular EO packages</span>
-<a id="__codelineno-0-477" name="__codelineno-0-477"></a><span class="sd">    accept, so a caller never has to remember EarthLens&#39;s legacy</span>
-<a id="__codelineno-0-478" name="__codelineno-0-478"></a><span class="sd">    lat-then-lon two-list convention. Accepted forms:</span>
-<a id="__codelineno-0-479" name="__codelineno-0-479"></a>
-<a id="__codelineno-0-480" name="__codelineno-0-480"></a><span class="sd">    * a bbox sequence `[min_lon, min_lat, max_lon, max_lat]` — the</span>
-<a id="__codelineno-0-481" name="__codelineno-0-481"></a><span class="sd">      GeoJSON / STAC **W, S, E, N** order;</span>
-<a id="__codelineno-0-482" name="__codelineno-0-482"></a><span class="sd">    * a bbox mapping with any spelling of the four edges (`min_lon` /</span>
-<a id="__codelineno-0-483" name="__codelineno-0-483"></a><span class="sd">      `lonmin` / `minx` / `west`, …);</span>
-<a id="__codelineno-0-484" name="__codelineno-0-484"></a><span class="sd">    * a `(lon, lat)` point — requires `buffer` (a half-width in degrees),</span>
-<a id="__codelineno-0-485" name="__codelineno-0-485"></a><span class="sd">      which is grown into a square box;</span>
-<a id="__codelineno-0-486" name="__codelineno-0-486"></a><span class="sd">    * a shapely geometry, or any object exposing `__geo_interface__`</span>
-<a id="__codelineno-0-487" name="__codelineno-0-487"></a><span class="sd">      (e.g. a `geopandas` row), reduced to its envelope;</span>
-<a id="__codelineno-0-488" name="__codelineno-0-488"></a><span class="sd">    * a GeoJSON geometry / `Feature` / `FeatureCollection` mapping;</span>
-<a id="__codelineno-0-489" name="__codelineno-0-489"></a><span class="sd">    * a WKT string (parsed with shapely);</span>
-<a id="__codelineno-0-490" name="__codelineno-0-490"></a><span class="sd">    * a `GeoDataFrame` / `GeoSeries` (via its `total_bounds`).</span>
-<a id="__codelineno-0-491" name="__codelineno-0-491"></a>
-<a id="__codelineno-0-492" name="__codelineno-0-492"></a><span class="sd">    All coordinates are assumed to be WGS84 degrees. The returned pairs</span>
-<a id="__codelineno-0-493" name="__codelineno-0-493"></a><span class="sd">    use the internal `[min, max]` shape that every backend&#39;s</span>
-<a id="__codelineno-0-494" name="__codelineno-0-494"></a><span class="sd">    `_create_grid` already consumes, so no backend has to change. This is</span>
-<a id="__codelineno-0-495" name="__codelineno-0-495"></a><span class="sd">    the bbox-only view of `resolve_aoi`; use that when you also need</span>
-<a id="__codelineno-0-496" name="__codelineno-0-496"></a><span class="sd">    the polygon mask for precise (non-rectangular) clipping.</span>
-<a id="__codelineno-0-497" name="__codelineno-0-497"></a>
-<a id="__codelineno-0-498" name="__codelineno-0-498"></a><span class="sd">    Args:</span>
-<a id="__codelineno-0-499" name="__codelineno-0-499"></a><span class="sd">        aoi: The area of interest in any of the accepted forms above.</span>
-<a id="__codelineno-0-500" name="__codelineno-0-500"></a><span class="sd">        buffer: Half-width in degrees. Required for, and only used by,</span>
-<a id="__codelineno-0-501" name="__codelineno-0-501"></a><span class="sd">            the `(lon, lat)` point form; a buffered point near a pole is</span>
-<a id="__codelineno-0-502" name="__codelineno-0-502"></a><span class="sd">            clamped to the valid latitude / longitude ranges.</span>
-<a id="__codelineno-0-503" name="__codelineno-0-503"></a>
-<a id="__codelineno-0-504" name="__codelineno-0-504"></a><span class="sd">    Returns:</span>
-<a id="__codelineno-0-505" name="__codelineno-0-505"></a><span class="sd">        `(lat_lim, lon_lim)` where each is a `[min, max]` float pair in</span>
-<a id="__codelineno-0-506" name="__codelineno-0-506"></a><span class="sd">        degrees.</span>
-<a id="__codelineno-0-507" name="__codelineno-0-507"></a>
-<a id="__codelineno-0-508" name="__codelineno-0-508"></a><span class="sd">    Raises:</span>
-<a id="__codelineno-0-509" name="__codelineno-0-509"></a><span class="sd">        ValueError: If `aoi` is malformed, a point is given without</span>
-<a id="__codelineno-0-510" name="__codelineno-0-510"></a><span class="sd">            `buffer`, or the resulting box is degenerate / inverted.</span>
-<a id="__codelineno-0-511" name="__codelineno-0-511"></a><span class="sd">        TypeError: If `aoi` is of an unsupported type.</span>
-<a id="__codelineno-0-512" name="__codelineno-0-512"></a>
-<a id="__codelineno-0-513" name="__codelineno-0-513"></a><span class="sd">    Examples:</span>
-<a id="__codelineno-0-514" name="__codelineno-0-514"></a><span class="sd">        - A bbox list is read as W, S, E, N:</span>
-<a id="__codelineno-0-515" name="__codelineno-0-515"></a><span class="sd">            ```python</span>
-<a id="__codelineno-0-516" name="__codelineno-0-516"></a><span class="sd">            &gt;&gt;&gt; normalize_aoi([-75.0, 4.0, -74.0, 5.0])</span>
-<a id="__codelineno-0-517" name="__codelineno-0-517"></a><span class="sd">            ([4.0, 5.0], [-75.0, -74.0])</span>
-<a id="__codelineno-0-518" name="__codelineno-0-518"></a>
-<a id="__codelineno-0-519" name="__codelineno-0-519"></a><span class="sd">            ```</span>
-<a id="__codelineno-0-520" name="__codelineno-0-520"></a><span class="sd">        - A bbox mapping accepts several spellings:</span>
-<a id="__codelineno-0-521" name="__codelineno-0-521"></a><span class="sd">            ```python</span>
-<a id="__codelineno-0-522" name="__codelineno-0-522"></a><span class="sd">            &gt;&gt;&gt; normalize_aoi(</span>
-<a id="__codelineno-0-523" name="__codelineno-0-523"></a><span class="sd">            ...     {&quot;min_lon&quot;: -75, &quot;min_lat&quot;: 4, &quot;max_lon&quot;: -74, &quot;max_lat&quot;: 5}</span>
-<a id="__codelineno-0-524" name="__codelineno-0-524"></a><span class="sd">            ... )</span>
-<a id="__codelineno-0-525" name="__codelineno-0-525"></a><span class="sd">            ([4.0, 5.0], [-75.0, -74.0])</span>
-<a id="__codelineno-0-526" name="__codelineno-0-526"></a>
-<a id="__codelineno-0-527" name="__codelineno-0-527"></a><span class="sd">            ```</span>
-<a id="__codelineno-0-528" name="__codelineno-0-528"></a><span class="sd">        - A point grows into a square box with `buffer`:</span>
-<a id="__codelineno-0-529" name="__codelineno-0-529"></a><span class="sd">            ```python</span>
-<a id="__codelineno-0-530" name="__codelineno-0-530"></a><span class="sd">            &gt;&gt;&gt; normalize_aoi((-74.5, 4.5), buffer=0.5)</span>
-<a id="__codelineno-0-531" name="__codelineno-0-531"></a><span class="sd">            ([4.0, 5.0], [-75.0, -74.0])</span>
-<a id="__codelineno-0-532" name="__codelineno-0-532"></a>
-<a id="__codelineno-0-533" name="__codelineno-0-533"></a><span class="sd">            ```</span>
-<a id="__codelineno-0-534" name="__codelineno-0-534"></a><span class="sd">        - A WKT polygon is reduced to its envelope:</span>
-<a id="__codelineno-0-535" name="__codelineno-0-535"></a><span class="sd">            ```python</span>
-<a id="__codelineno-0-536" name="__codelineno-0-536"></a><span class="sd">            &gt;&gt;&gt; normalize_aoi(&quot;POLYGON ((-75 4, -74 4, -74 5, -75 5, -75 4))&quot;)</span>
-<a id="__codelineno-0-537" name="__codelineno-0-537"></a><span class="sd">            ([4.0, 5.0], [-75.0, -74.0])</span>
-<a id="__codelineno-0-538" name="__codelineno-0-538"></a>
-<a id="__codelineno-0-539" name="__codelineno-0-539"></a><span class="sd">            ```</span>
-<a id="__codelineno-0-540" name="__codelineno-0-540"></a><span class="sd">    &quot;&quot;&quot;</span>
-<a id="__codelineno-0-541" name="__codelineno-0-541"></a>    <span class="n">lat_lim</span><span class="p">,</span> <span class="n">lon_lim</span><span class="p">,</span> <span class="n">_geometry</span> <span class="o">=</span> <span class="n">resolve_aoi</span><span class="p">(</span><span class="n">aoi</span><span class="p">,</span> <span class="n">buffer</span><span class="o">=</span><span class="n">buffer</span><span class="p">)</span>
-<a id="__codelineno-0-542" name="__codelineno-0-542"></a>    <span class="k">return</span> <span class="n">lat_lim</span><span class="p">,</span> <span class="n">lon_lim</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-583">583</a></span>
+<span class="normal"><a href="#__codelineno-0-584">584</a></span>
+<span class="normal"><a href="#__codelineno-0-585">585</a></span>
+<span class="normal"><a href="#__codelineno-0-586">586</a></span>
+<span class="normal"><a href="#__codelineno-0-587">587</a></span>
+<span class="normal"><a href="#__codelineno-0-588">588</a></span>
+<span class="normal"><a href="#__codelineno-0-589">589</a></span>
+<span class="normal"><a href="#__codelineno-0-590">590</a></span>
+<span class="normal"><a href="#__codelineno-0-591">591</a></span>
+<span class="normal"><a href="#__codelineno-0-592">592</a></span>
+<span class="normal"><a href="#__codelineno-0-593">593</a></span>
+<span class="normal"><a href="#__codelineno-0-594">594</a></span>
+<span class="normal"><a href="#__codelineno-0-595">595</a></span>
+<span class="normal"><a href="#__codelineno-0-596">596</a></span>
+<span class="normal"><a href="#__codelineno-0-597">597</a></span>
+<span class="normal"><a href="#__codelineno-0-598">598</a></span>
+<span class="normal"><a href="#__codelineno-0-599">599</a></span>
+<span class="normal"><a href="#__codelineno-0-600">600</a></span>
+<span class="normal"><a href="#__codelineno-0-601">601</a></span>
+<span class="normal"><a href="#__codelineno-0-602">602</a></span>
+<span class="normal"><a href="#__codelineno-0-603">603</a></span>
+<span class="normal"><a href="#__codelineno-0-604">604</a></span>
+<span class="normal"><a href="#__codelineno-0-605">605</a></span>
+<span class="normal"><a href="#__codelineno-0-606">606</a></span>
+<span class="normal"><a href="#__codelineno-0-607">607</a></span>
+<span class="normal"><a href="#__codelineno-0-608">608</a></span>
+<span class="normal"><a href="#__codelineno-0-609">609</a></span>
+<span class="normal"><a href="#__codelineno-0-610">610</a></span>
+<span class="normal"><a href="#__codelineno-0-611">611</a></span>
+<span class="normal"><a href="#__codelineno-0-612">612</a></span>
+<span class="normal"><a href="#__codelineno-0-613">613</a></span>
+<span class="normal"><a href="#__codelineno-0-614">614</a></span>
+<span class="normal"><a href="#__codelineno-0-615">615</a></span>
+<span class="normal"><a href="#__codelineno-0-616">616</a></span>
+<span class="normal"><a href="#__codelineno-0-617">617</a></span>
+<span class="normal"><a href="#__codelineno-0-618">618</a></span>
+<span class="normal"><a href="#__codelineno-0-619">619</a></span>
+<span class="normal"><a href="#__codelineno-0-620">620</a></span>
+<span class="normal"><a href="#__codelineno-0-621">621</a></span>
+<span class="normal"><a href="#__codelineno-0-622">622</a></span>
+<span class="normal"><a href="#__codelineno-0-623">623</a></span>
+<span class="normal"><a href="#__codelineno-0-624">624</a></span>
+<span class="normal"><a href="#__codelineno-0-625">625</a></span>
+<span class="normal"><a href="#__codelineno-0-626">626</a></span>
+<span class="normal"><a href="#__codelineno-0-627">627</a></span>
+<span class="normal"><a href="#__codelineno-0-628">628</a></span>
+<span class="normal"><a href="#__codelineno-0-629">629</a></span>
+<span class="normal"><a href="#__codelineno-0-630">630</a></span>
+<span class="normal"><a href="#__codelineno-0-631">631</a></span>
+<span class="normal"><a href="#__codelineno-0-632">632</a></span>
+<span class="normal"><a href="#__codelineno-0-633">633</a></span>
+<span class="normal"><a href="#__codelineno-0-634">634</a></span>
+<span class="normal"><a href="#__codelineno-0-635">635</a></span>
+<span class="normal"><a href="#__codelineno-0-636">636</a></span>
+<span class="normal"><a href="#__codelineno-0-637">637</a></span>
+<span class="normal"><a href="#__codelineno-0-638">638</a></span>
+<span class="normal"><a href="#__codelineno-0-639">639</a></span>
+<span class="normal"><a href="#__codelineno-0-640">640</a></span>
+<span class="normal"><a href="#__codelineno-0-641">641</a></span>
+<span class="normal"><a href="#__codelineno-0-642">642</a></span>
+<span class="normal"><a href="#__codelineno-0-643">643</a></span>
+<span class="normal"><a href="#__codelineno-0-644">644</a></span>
+<span class="normal"><a href="#__codelineno-0-645">645</a></span>
+<span class="normal"><a href="#__codelineno-0-646">646</a></span>
+<span class="normal"><a href="#__codelineno-0-647">647</a></span>
+<span class="normal"><a href="#__codelineno-0-648">648</a></span>
+<span class="normal"><a href="#__codelineno-0-649">649</a></span>
+<span class="normal"><a href="#__codelineno-0-650">650</a></span>
+<span class="normal"><a href="#__codelineno-0-651">651</a></span>
+<span class="normal"><a href="#__codelineno-0-652">652</a></span>
+<span class="normal"><a href="#__codelineno-0-653">653</a></span>
+<span class="normal"><a href="#__codelineno-0-654">654</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-583" name="__codelineno-0-583"></a><span class="k">def</span><span class="w"> </span><span class="nf">normalize_aoi</span><span class="p">(</span>
+<a id="__codelineno-0-584" name="__codelineno-0-584"></a>    <span class="n">aoi</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">buffer</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+<a id="__codelineno-0-585" name="__codelineno-0-585"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">]]:</span>
+<a id="__codelineno-0-586" name="__codelineno-0-586"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Coerce a flexible area-of-interest into `(lat_lim, lon_lim)` pairs.</span>
+<a id="__codelineno-0-587" name="__codelineno-0-587"></a>
+<a id="__codelineno-0-588" name="__codelineno-0-588"></a><span class="sd">    The single `aoi` channel accepts every shape the popular EO packages</span>
+<a id="__codelineno-0-589" name="__codelineno-0-589"></a><span class="sd">    accept, so a caller never has to remember EarthLens&#39;s legacy</span>
+<a id="__codelineno-0-590" name="__codelineno-0-590"></a><span class="sd">    lat-then-lon two-list convention. Accepted forms:</span>
+<a id="__codelineno-0-591" name="__codelineno-0-591"></a>
+<a id="__codelineno-0-592" name="__codelineno-0-592"></a><span class="sd">    * a bbox sequence `[min_lon, min_lat, max_lon, max_lat]` — the</span>
+<a id="__codelineno-0-593" name="__codelineno-0-593"></a><span class="sd">      GeoJSON / STAC **W, S, E, N** order;</span>
+<a id="__codelineno-0-594" name="__codelineno-0-594"></a><span class="sd">    * a bbox mapping with any spelling of the four edges (`min_lon` /</span>
+<a id="__codelineno-0-595" name="__codelineno-0-595"></a><span class="sd">      `lonmin` / `minx` / `west`, …);</span>
+<a id="__codelineno-0-596" name="__codelineno-0-596"></a><span class="sd">    * a `(lon, lat)` point — requires `buffer` (a half-width in degrees),</span>
+<a id="__codelineno-0-597" name="__codelineno-0-597"></a><span class="sd">      which is grown into a square box;</span>
+<a id="__codelineno-0-598" name="__codelineno-0-598"></a><span class="sd">    * a shapely geometry, or any object exposing `__geo_interface__`</span>
+<a id="__codelineno-0-599" name="__codelineno-0-599"></a><span class="sd">      (e.g. a `geopandas` row), reduced to its envelope;</span>
+<a id="__codelineno-0-600" name="__codelineno-0-600"></a><span class="sd">    * a GeoJSON geometry / `Feature` / `FeatureCollection` mapping;</span>
+<a id="__codelineno-0-601" name="__codelineno-0-601"></a><span class="sd">    * a WKT string (parsed with shapely);</span>
+<a id="__codelineno-0-602" name="__codelineno-0-602"></a><span class="sd">    * a `GeoDataFrame` / `GeoSeries` (via its `total_bounds`).</span>
+<a id="__codelineno-0-603" name="__codelineno-0-603"></a>
+<a id="__codelineno-0-604" name="__codelineno-0-604"></a><span class="sd">    All coordinates are assumed to be WGS84 degrees. The returned pairs</span>
+<a id="__codelineno-0-605" name="__codelineno-0-605"></a><span class="sd">    use the internal `[min, max]` shape that every backend&#39;s</span>
+<a id="__codelineno-0-606" name="__codelineno-0-606"></a><span class="sd">    `_create_grid` already consumes, so no backend has to change. This is</span>
+<a id="__codelineno-0-607" name="__codelineno-0-607"></a><span class="sd">    the bbox-only view of `resolve_aoi`; use that when you also need</span>
+<a id="__codelineno-0-608" name="__codelineno-0-608"></a><span class="sd">    the polygon mask for precise (non-rectangular) clipping.</span>
+<a id="__codelineno-0-609" name="__codelineno-0-609"></a>
+<a id="__codelineno-0-610" name="__codelineno-0-610"></a><span class="sd">    Args:</span>
+<a id="__codelineno-0-611" name="__codelineno-0-611"></a><span class="sd">        aoi: The area of interest in any of the accepted forms above.</span>
+<a id="__codelineno-0-612" name="__codelineno-0-612"></a><span class="sd">        buffer: Half-width in degrees. Required for, and only used by,</span>
+<a id="__codelineno-0-613" name="__codelineno-0-613"></a><span class="sd">            the `(lon, lat)` point form; a buffered point near a pole is</span>
+<a id="__codelineno-0-614" name="__codelineno-0-614"></a><span class="sd">            clamped to the valid latitude / longitude ranges.</span>
+<a id="__codelineno-0-615" name="__codelineno-0-615"></a>
+<a id="__codelineno-0-616" name="__codelineno-0-616"></a><span class="sd">    Returns:</span>
+<a id="__codelineno-0-617" name="__codelineno-0-617"></a><span class="sd">        `(lat_lim, lon_lim)` where each is a `[min, max]` float pair in</span>
+<a id="__codelineno-0-618" name="__codelineno-0-618"></a><span class="sd">        degrees.</span>
+<a id="__codelineno-0-619" name="__codelineno-0-619"></a>
+<a id="__codelineno-0-620" name="__codelineno-0-620"></a><span class="sd">    Raises:</span>
+<a id="__codelineno-0-621" name="__codelineno-0-621"></a><span class="sd">        ValueError: If `aoi` is malformed, a point is given without</span>
+<a id="__codelineno-0-622" name="__codelineno-0-622"></a><span class="sd">            `buffer`, or the resulting box is degenerate / inverted.</span>
+<a id="__codelineno-0-623" name="__codelineno-0-623"></a><span class="sd">        TypeError: If `aoi` is of an unsupported type.</span>
+<a id="__codelineno-0-624" name="__codelineno-0-624"></a>
+<a id="__codelineno-0-625" name="__codelineno-0-625"></a><span class="sd">    Examples:</span>
+<a id="__codelineno-0-626" name="__codelineno-0-626"></a><span class="sd">        - A bbox list is read as W, S, E, N:</span>
+<a id="__codelineno-0-627" name="__codelineno-0-627"></a><span class="sd">            ```python</span>
+<a id="__codelineno-0-628" name="__codelineno-0-628"></a><span class="sd">            &gt;&gt;&gt; normalize_aoi([-75.0, 4.0, -74.0, 5.0])</span>
+<a id="__codelineno-0-629" name="__codelineno-0-629"></a><span class="sd">            ([4.0, 5.0], [-75.0, -74.0])</span>
+<a id="__codelineno-0-630" name="__codelineno-0-630"></a>
+<a id="__codelineno-0-631" name="__codelineno-0-631"></a><span class="sd">            ```</span>
+<a id="__codelineno-0-632" name="__codelineno-0-632"></a><span class="sd">        - A bbox mapping accepts several spellings:</span>
+<a id="__codelineno-0-633" name="__codelineno-0-633"></a><span class="sd">            ```python</span>
+<a id="__codelineno-0-634" name="__codelineno-0-634"></a><span class="sd">            &gt;&gt;&gt; normalize_aoi(</span>
+<a id="__codelineno-0-635" name="__codelineno-0-635"></a><span class="sd">            ...     {&quot;min_lon&quot;: -75, &quot;min_lat&quot;: 4, &quot;max_lon&quot;: -74, &quot;max_lat&quot;: 5}</span>
+<a id="__codelineno-0-636" name="__codelineno-0-636"></a><span class="sd">            ... )</span>
+<a id="__codelineno-0-637" name="__codelineno-0-637"></a><span class="sd">            ([4.0, 5.0], [-75.0, -74.0])</span>
+<a id="__codelineno-0-638" name="__codelineno-0-638"></a>
+<a id="__codelineno-0-639" name="__codelineno-0-639"></a><span class="sd">            ```</span>
+<a id="__codelineno-0-640" name="__codelineno-0-640"></a><span class="sd">        - A point grows into a square box with `buffer`:</span>
+<a id="__codelineno-0-641" name="__codelineno-0-641"></a><span class="sd">            ```python</span>
+<a id="__codelineno-0-642" name="__codelineno-0-642"></a><span class="sd">            &gt;&gt;&gt; normalize_aoi((-74.5, 4.5), buffer=0.5)</span>
+<a id="__codelineno-0-643" name="__codelineno-0-643"></a><span class="sd">            ([4.0, 5.0], [-75.0, -74.0])</span>
+<a id="__codelineno-0-644" name="__codelineno-0-644"></a>
+<a id="__codelineno-0-645" name="__codelineno-0-645"></a><span class="sd">            ```</span>
+<a id="__codelineno-0-646" name="__codelineno-0-646"></a><span class="sd">        - A WKT polygon is reduced to its envelope:</span>
+<a id="__codelineno-0-647" name="__codelineno-0-647"></a><span class="sd">            ```python</span>
+<a id="__codelineno-0-648" name="__codelineno-0-648"></a><span class="sd">            &gt;&gt;&gt; normalize_aoi(&quot;POLYGON ((-75 4, -74 4, -74 5, -75 5, -75 4))&quot;)</span>
+<a id="__codelineno-0-649" name="__codelineno-0-649"></a><span class="sd">            ([4.0, 5.0], [-75.0, -74.0])</span>
+<a id="__codelineno-0-650" name="__codelineno-0-650"></a>
+<a id="__codelineno-0-651" name="__codelineno-0-651"></a><span class="sd">            ```</span>
+<a id="__codelineno-0-652" name="__codelineno-0-652"></a><span class="sd">    &quot;&quot;&quot;</span>
+<a id="__codelineno-0-653" name="__codelineno-0-653"></a>    <span class="n">lat_lim</span><span class="p">,</span> <span class="n">lon_lim</span><span class="p">,</span> <span class="n">_geometry</span> <span class="o">=</span> <span class="n">resolve_aoi</span><span class="p">(</span><span class="n">aoi</span><span class="p">,</span> <span class="n">buffer</span><span class="o">=</span><span class="n">buffer</span><span class="p">)</span>
+<a id="__codelineno-0-654" name="__codelineno-0-654"></a>    <span class="k">return</span> <span class="n">lat_lim</span><span class="p">,</span> <span class="n">lon_lim</span>
 </code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -25250,105 +25371,105 @@ touching cells. Defaults to <code>False</code>.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>libs/core/src/earthlens/base/spatial.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-746">746</a></span>
-<span class="normal"><a href="#__codelineno-0-747">747</a></span>
-<span class="normal"><a href="#__codelineno-0-748">748</a></span>
-<span class="normal"><a href="#__codelineno-0-749">749</a></span>
-<span class="normal"><a href="#__codelineno-0-750">750</a></span>
-<span class="normal"><a href="#__codelineno-0-751">751</a></span>
-<span class="normal"><a href="#__codelineno-0-752">752</a></span>
-<span class="normal"><a href="#__codelineno-0-753">753</a></span>
-<span class="normal"><a href="#__codelineno-0-754">754</a></span>
-<span class="normal"><a href="#__codelineno-0-755">755</a></span>
-<span class="normal"><a href="#__codelineno-0-756">756</a></span>
-<span class="normal"><a href="#__codelineno-0-757">757</a></span>
-<span class="normal"><a href="#__codelineno-0-758">758</a></span>
-<span class="normal"><a href="#__codelineno-0-759">759</a></span>
-<span class="normal"><a href="#__codelineno-0-760">760</a></span>
-<span class="normal"><a href="#__codelineno-0-761">761</a></span>
-<span class="normal"><a href="#__codelineno-0-762">762</a></span>
-<span class="normal"><a href="#__codelineno-0-763">763</a></span>
-<span class="normal"><a href="#__codelineno-0-764">764</a></span>
-<span class="normal"><a href="#__codelineno-0-765">765</a></span>
-<span class="normal"><a href="#__codelineno-0-766">766</a></span>
-<span class="normal"><a href="#__codelineno-0-767">767</a></span>
-<span class="normal"><a href="#__codelineno-0-768">768</a></span>
-<span class="normal"><a href="#__codelineno-0-769">769</a></span>
-<span class="normal"><a href="#__codelineno-0-770">770</a></span>
-<span class="normal"><a href="#__codelineno-0-771">771</a></span>
-<span class="normal"><a href="#__codelineno-0-772">772</a></span>
-<span class="normal"><a href="#__codelineno-0-773">773</a></span>
-<span class="normal"><a href="#__codelineno-0-774">774</a></span>
-<span class="normal"><a href="#__codelineno-0-775">775</a></span>
-<span class="normal"><a href="#__codelineno-0-776">776</a></span>
-<span class="normal"><a href="#__codelineno-0-777">777</a></span>
-<span class="normal"><a href="#__codelineno-0-778">778</a></span>
-<span class="normal"><a href="#__codelineno-0-779">779</a></span>
-<span class="normal"><a href="#__codelineno-0-780">780</a></span>
-<span class="normal"><a href="#__codelineno-0-781">781</a></span>
-<span class="normal"><a href="#__codelineno-0-782">782</a></span>
-<span class="normal"><a href="#__codelineno-0-783">783</a></span>
-<span class="normal"><a href="#__codelineno-0-784">784</a></span>
-<span class="normal"><a href="#__codelineno-0-785">785</a></span>
-<span class="normal"><a href="#__codelineno-0-786">786</a></span>
-<span class="normal"><a href="#__codelineno-0-787">787</a></span>
-<span class="normal"><a href="#__codelineno-0-788">788</a></span>
-<span class="normal"><a href="#__codelineno-0-789">789</a></span>
-<span class="normal"><a href="#__codelineno-0-790">790</a></span>
-<span class="normal"><a href="#__codelineno-0-791">791</a></span>
-<span class="normal"><a href="#__codelineno-0-792">792</a></span>
-<span class="normal"><a href="#__codelineno-0-793">793</a></span>
-<span class="normal"><a href="#__codelineno-0-794">794</a></span>
-<span class="normal"><a href="#__codelineno-0-795">795</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-746" name="__codelineno-0-746"></a><span class="k">def</span><span class="w"> </span><span class="nf">crop_to_aoi</span><span class="p">(</span>
-<a id="__codelineno-0-747" name="__codelineno-0-747"></a>    <span class="n">dataset</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
-<a id="__codelineno-0-748" name="__codelineno-0-748"></a>    <span class="n">space</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
-<a id="__codelineno-0-749" name="__codelineno-0-749"></a>    <span class="o">*</span><span class="p">,</span>
-<a id="__codelineno-0-750" name="__codelineno-0-750"></a>    <span class="n">bbox</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span>
-<a id="__codelineno-0-751" name="__codelineno-0-751"></a>    <span class="n">epsg</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="mi">4326</span><span class="p">,</span>
-<a id="__codelineno-0-752" name="__codelineno-0-752"></a>    <span class="n">touch</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
-<a id="__codelineno-0-753" name="__codelineno-0-753"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
-<a id="__codelineno-0-754" name="__codelineno-0-754"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Crop a pyramids `Dataset` to a polygon mask if present, else a bbox.</span>
-<a id="__codelineno-0-755" name="__codelineno-0-755"></a>
-<a id="__codelineno-0-756" name="__codelineno-0-756"></a><span class="sd">    When `space` carries a polygon `geometry` — set when the request&#39;s</span>
-<a id="__codelineno-0-757" name="__codelineno-0-757"></a><span class="sd">    `aoi=` was a polygon rather than a plain bbox — the dataset is masked</span>
-<a id="__codelineno-0-758" name="__codelineno-0-758"></a><span class="sd">    to that exact shape via `Dataset.spatial.crop(mask=...)`, so pixels outside the</span>
-<a id="__codelineno-0-759" name="__codelineno-0-759"></a><span class="sd">    polygon become no-data and the raster is trimmed to the polygon&#39;s cell</span>
-<a id="__codelineno-0-760" name="__codelineno-0-760"></a><span class="sd">    extent. Otherwise it is cropped to the rectangular `bbox`. Centralising</span>
-<a id="__codelineno-0-761" name="__codelineno-0-761"></a><span class="sd">    the choice lets every raster backend honour a polygon `aoi=` the same</span>
-<a id="__codelineno-0-762" name="__codelineno-0-762"></a><span class="sd">    way without duplicating the branch. On the polygon path a raster that</span>
-<a id="__codelineno-0-763" name="__codelineno-0-763"></a><span class="sd">    declares no no-data value logs a warning, since the mask can then only</span>
-<a id="__codelineno-0-764" name="__codelineno-0-764"></a><span class="sd">    trim to the polygon&#39;s bounding box (see `_crop_to_mask`).</span>
-<a id="__codelineno-0-765" name="__codelineno-0-765"></a>
-<a id="__codelineno-0-766" name="__codelineno-0-766"></a><span class="sd">    Args:</span>
-<a id="__codelineno-0-767" name="__codelineno-0-767"></a><span class="sd">        dataset: A `pyramids.Dataset` (anything exposing `crop`).</span>
-<a id="__codelineno-0-768" name="__codelineno-0-768"></a><span class="sd">        space: A `SpatialExtent` (anything exposing an optional</span>
-<a id="__codelineno-0-769" name="__codelineno-0-769"></a><span class="sd">            `geometry`).</span>
-<a id="__codelineno-0-770" name="__codelineno-0-770"></a><span class="sd">        bbox: The fallback `(west, south, east, north)` quadruple, used</span>
-<a id="__codelineno-0-771" name="__codelineno-0-771"></a><span class="sd">            when `space` has no polygon `geometry`.</span>
-<a id="__codelineno-0-772" name="__codelineno-0-772"></a><span class="sd">        epsg: CRS of `bbox`. Defaults to `4326`.</span>
-<a id="__codelineno-0-773" name="__codelineno-0-773"></a><span class="sd">        touch: For the bbox path, whether to keep cells merely touching the</span>
-<a id="__codelineno-0-774" name="__codelineno-0-774"></a><span class="sd">            box. Ignored on the polygon-mask path, which always keeps</span>
-<a id="__codelineno-0-775" name="__codelineno-0-775"></a><span class="sd">            touching cells. Defaults to `False`.</span>
-<a id="__codelineno-0-776" name="__codelineno-0-776"></a>
-<a id="__codelineno-0-777" name="__codelineno-0-777"></a><span class="sd">    Returns:</span>
-<a id="__codelineno-0-778" name="__codelineno-0-778"></a><span class="sd">        A new cropped `Dataset`.</span>
-<a id="__codelineno-0-779" name="__codelineno-0-779"></a><span class="sd">    &quot;&quot;&quot;</span>
-<a id="__codelineno-0-780" name="__codelineno-0-780"></a>    <span class="n">geometry</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">space</span><span class="p">,</span> <span class="s2">&quot;geometry&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
-<a id="__codelineno-0-781" name="__codelineno-0-781"></a>    <span class="k">if</span> <span class="n">geometry</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-<a id="__codelineno-0-782" name="__codelineno-0-782"></a>        <span class="k">return</span> <span class="n">_crop_to_mask</span><span class="p">(</span><span class="n">dataset</span><span class="p">,</span> <span class="n">geometry</span><span class="p">,</span> <span class="n">touch</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-<a id="__codelineno-0-783" name="__codelineno-0-783"></a>    <span class="c1"># Widen a point / cell-edge bbox to one pixel so a zero-area box is not handed</span>
-<a id="__codelineno-0-784" name="__codelineno-0-784"></a>    <span class="c1"># to `crop` (which would trim to nothing / error); a point AOI still yields a</span>
-<a id="__codelineno-0-785" name="__codelineno-0-785"></a>    <span class="c1"># 1x1 crop. The pixel size (`geo[1]`/`geo[5]`) is in the dataset&#39;s CRS units,</span>
-<a id="__codelineno-0-786" name="__codelineno-0-786"></a>    <span class="c1"># so only widen when the bbox is in that same CRS — `epsg is None` means &quot;the</span>
-<a id="__codelineno-0-787" name="__codelineno-0-787"></a>    <span class="c1"># dataset&#39;s own CRS&quot; (pyramids&#39; default), and an explicit `epsg` must match</span>
-<a id="__codelineno-0-788" name="__codelineno-0-788"></a>    <span class="c1"># the dataset&#39;s. For a reprojecting crop (bbox `epsg` != the dataset&#39;s CRS)</span>
-<a id="__codelineno-0-789" name="__codelineno-0-789"></a>    <span class="c1"># mixing the units would push the edge out by a wrong amount, so leave the</span>
-<a id="__codelineno-0-790" name="__codelineno-0-790"></a>    <span class="c1"># bbox as-is. (A real `Dataset` exposes `geotransform` / `epsg`; the getattr</span>
-<a id="__codelineno-0-791" name="__codelineno-0-791"></a>    <span class="c1"># guards let a bare test double without them reach crop.)</span>
-<a id="__codelineno-0-792" name="__codelineno-0-792"></a>    <span class="n">geo</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">dataset</span><span class="p">,</span> <span class="s2">&quot;geotransform&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
-<a id="__codelineno-0-793" name="__codelineno-0-793"></a>    <span class="k">if</span> <span class="n">geo</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="p">(</span><span class="n">epsg</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">dataset</span><span class="p">,</span> <span class="s2">&quot;epsg&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="o">==</span> <span class="n">epsg</span><span class="p">):</span>
-<a id="__codelineno-0-794" name="__codelineno-0-794"></a>        <span class="n">bbox</span> <span class="o">=</span> <span class="n">widen_degenerate_bbox</span><span class="p">(</span><span class="n">bbox</span><span class="p">,</span> <span class="n">geo</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">geo</span><span class="p">[</span><span class="mi">5</span><span class="p">])</span>
-<a id="__codelineno-0-795" name="__codelineno-0-795"></a>    <span class="k">return</span> <span class="n">dataset</span><span class="o">.</span><span class="n">spatial</span><span class="o">.</span><span class="n">crop</span><span class="p">(</span><span class="n">bbox</span><span class="o">=</span><span class="nb">list</span><span class="p">(</span><span class="n">bbox</span><span class="p">),</span> <span class="n">epsg</span><span class="o">=</span><span class="n">epsg</span><span class="p">,</span> <span class="n">touch</span><span class="o">=</span><span class="n">touch</span><span class="p">)</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-858">858</a></span>
+<span class="normal"><a href="#__codelineno-0-859">859</a></span>
+<span class="normal"><a href="#__codelineno-0-860">860</a></span>
+<span class="normal"><a href="#__codelineno-0-861">861</a></span>
+<span class="normal"><a href="#__codelineno-0-862">862</a></span>
+<span class="normal"><a href="#__codelineno-0-863">863</a></span>
+<span class="normal"><a href="#__codelineno-0-864">864</a></span>
+<span class="normal"><a href="#__codelineno-0-865">865</a></span>
+<span class="normal"><a href="#__codelineno-0-866">866</a></span>
+<span class="normal"><a href="#__codelineno-0-867">867</a></span>
+<span class="normal"><a href="#__codelineno-0-868">868</a></span>
+<span class="normal"><a href="#__codelineno-0-869">869</a></span>
+<span class="normal"><a href="#__codelineno-0-870">870</a></span>
+<span class="normal"><a href="#__codelineno-0-871">871</a></span>
+<span class="normal"><a href="#__codelineno-0-872">872</a></span>
+<span class="normal"><a href="#__codelineno-0-873">873</a></span>
+<span class="normal"><a href="#__codelineno-0-874">874</a></span>
+<span class="normal"><a href="#__codelineno-0-875">875</a></span>
+<span class="normal"><a href="#__codelineno-0-876">876</a></span>
+<span class="normal"><a href="#__codelineno-0-877">877</a></span>
+<span class="normal"><a href="#__codelineno-0-878">878</a></span>
+<span class="normal"><a href="#__codelineno-0-879">879</a></span>
+<span class="normal"><a href="#__codelineno-0-880">880</a></span>
+<span class="normal"><a href="#__codelineno-0-881">881</a></span>
+<span class="normal"><a href="#__codelineno-0-882">882</a></span>
+<span class="normal"><a href="#__codelineno-0-883">883</a></span>
+<span class="normal"><a href="#__codelineno-0-884">884</a></span>
+<span class="normal"><a href="#__codelineno-0-885">885</a></span>
+<span class="normal"><a href="#__codelineno-0-886">886</a></span>
+<span class="normal"><a href="#__codelineno-0-887">887</a></span>
+<span class="normal"><a href="#__codelineno-0-888">888</a></span>
+<span class="normal"><a href="#__codelineno-0-889">889</a></span>
+<span class="normal"><a href="#__codelineno-0-890">890</a></span>
+<span class="normal"><a href="#__codelineno-0-891">891</a></span>
+<span class="normal"><a href="#__codelineno-0-892">892</a></span>
+<span class="normal"><a href="#__codelineno-0-893">893</a></span>
+<span class="normal"><a href="#__codelineno-0-894">894</a></span>
+<span class="normal"><a href="#__codelineno-0-895">895</a></span>
+<span class="normal"><a href="#__codelineno-0-896">896</a></span>
+<span class="normal"><a href="#__codelineno-0-897">897</a></span>
+<span class="normal"><a href="#__codelineno-0-898">898</a></span>
+<span class="normal"><a href="#__codelineno-0-899">899</a></span>
+<span class="normal"><a href="#__codelineno-0-900">900</a></span>
+<span class="normal"><a href="#__codelineno-0-901">901</a></span>
+<span class="normal"><a href="#__codelineno-0-902">902</a></span>
+<span class="normal"><a href="#__codelineno-0-903">903</a></span>
+<span class="normal"><a href="#__codelineno-0-904">904</a></span>
+<span class="normal"><a href="#__codelineno-0-905">905</a></span>
+<span class="normal"><a href="#__codelineno-0-906">906</a></span>
+<span class="normal"><a href="#__codelineno-0-907">907</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-858" name="__codelineno-0-858"></a><span class="k">def</span><span class="w"> </span><span class="nf">crop_to_aoi</span><span class="p">(</span>
+<a id="__codelineno-0-859" name="__codelineno-0-859"></a>    <span class="n">dataset</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
+<a id="__codelineno-0-860" name="__codelineno-0-860"></a>    <span class="n">space</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
+<a id="__codelineno-0-861" name="__codelineno-0-861"></a>    <span class="o">*</span><span class="p">,</span>
+<a id="__codelineno-0-862" name="__codelineno-0-862"></a>    <span class="n">bbox</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span>
+<a id="__codelineno-0-863" name="__codelineno-0-863"></a>    <span class="n">epsg</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="mi">4326</span><span class="p">,</span>
+<a id="__codelineno-0-864" name="__codelineno-0-864"></a>    <span class="n">touch</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+<a id="__codelineno-0-865" name="__codelineno-0-865"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+<a id="__codelineno-0-866" name="__codelineno-0-866"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Crop a pyramids `Dataset` to a polygon mask if present, else a bbox.</span>
+<a id="__codelineno-0-867" name="__codelineno-0-867"></a>
+<a id="__codelineno-0-868" name="__codelineno-0-868"></a><span class="sd">    When `space` carries a polygon `geometry` — set when the request&#39;s</span>
+<a id="__codelineno-0-869" name="__codelineno-0-869"></a><span class="sd">    `aoi=` was a polygon rather than a plain bbox — the dataset is masked</span>
+<a id="__codelineno-0-870" name="__codelineno-0-870"></a><span class="sd">    to that exact shape via `Dataset.spatial.crop(mask=...)`, so pixels outside the</span>
+<a id="__codelineno-0-871" name="__codelineno-0-871"></a><span class="sd">    polygon become no-data and the raster is trimmed to the polygon&#39;s cell</span>
+<a id="__codelineno-0-872" name="__codelineno-0-872"></a><span class="sd">    extent. Otherwise it is cropped to the rectangular `bbox`. Centralising</span>
+<a id="__codelineno-0-873" name="__codelineno-0-873"></a><span class="sd">    the choice lets every raster backend honour a polygon `aoi=` the same</span>
+<a id="__codelineno-0-874" name="__codelineno-0-874"></a><span class="sd">    way without duplicating the branch. On the polygon path a raster that</span>
+<a id="__codelineno-0-875" name="__codelineno-0-875"></a><span class="sd">    declares no no-data value logs a warning, since the mask can then only</span>
+<a id="__codelineno-0-876" name="__codelineno-0-876"></a><span class="sd">    trim to the polygon&#39;s bounding box (see `_crop_to_mask`).</span>
+<a id="__codelineno-0-877" name="__codelineno-0-877"></a>
+<a id="__codelineno-0-878" name="__codelineno-0-878"></a><span class="sd">    Args:</span>
+<a id="__codelineno-0-879" name="__codelineno-0-879"></a><span class="sd">        dataset: A `pyramids.Dataset` (anything exposing `crop`).</span>
+<a id="__codelineno-0-880" name="__codelineno-0-880"></a><span class="sd">        space: A `SpatialExtent` (anything exposing an optional</span>
+<a id="__codelineno-0-881" name="__codelineno-0-881"></a><span class="sd">            `geometry`).</span>
+<a id="__codelineno-0-882" name="__codelineno-0-882"></a><span class="sd">        bbox: The fallback `(west, south, east, north)` quadruple, used</span>
+<a id="__codelineno-0-883" name="__codelineno-0-883"></a><span class="sd">            when `space` has no polygon `geometry`.</span>
+<a id="__codelineno-0-884" name="__codelineno-0-884"></a><span class="sd">        epsg: CRS of `bbox`. Defaults to `4326`.</span>
+<a id="__codelineno-0-885" name="__codelineno-0-885"></a><span class="sd">        touch: For the bbox path, whether to keep cells merely touching the</span>
+<a id="__codelineno-0-886" name="__codelineno-0-886"></a><span class="sd">            box. Ignored on the polygon-mask path, which always keeps</span>
+<a id="__codelineno-0-887" name="__codelineno-0-887"></a><span class="sd">            touching cells. Defaults to `False`.</span>
+<a id="__codelineno-0-888" name="__codelineno-0-888"></a>
+<a id="__codelineno-0-889" name="__codelineno-0-889"></a><span class="sd">    Returns:</span>
+<a id="__codelineno-0-890" name="__codelineno-0-890"></a><span class="sd">        A new cropped `Dataset`.</span>
+<a id="__codelineno-0-891" name="__codelineno-0-891"></a><span class="sd">    &quot;&quot;&quot;</span>
+<a id="__codelineno-0-892" name="__codelineno-0-892"></a>    <span class="n">geometry</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">space</span><span class="p">,</span> <span class="s2">&quot;geometry&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+<a id="__codelineno-0-893" name="__codelineno-0-893"></a>    <span class="k">if</span> <span class="n">geometry</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-0-894" name="__codelineno-0-894"></a>        <span class="k">return</span> <span class="n">_crop_to_mask</span><span class="p">(</span><span class="n">dataset</span><span class="p">,</span> <span class="n">geometry</span><span class="p">,</span> <span class="n">touch</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<a id="__codelineno-0-895" name="__codelineno-0-895"></a>    <span class="c1"># Widen a point / cell-edge bbox to one pixel so a zero-area box is not handed</span>
+<a id="__codelineno-0-896" name="__codelineno-0-896"></a>    <span class="c1"># to `crop` (which would trim to nothing / error); a point AOI still yields a</span>
+<a id="__codelineno-0-897" name="__codelineno-0-897"></a>    <span class="c1"># 1x1 crop. The pixel size (`geo[1]`/`geo[5]`) is in the dataset&#39;s CRS units,</span>
+<a id="__codelineno-0-898" name="__codelineno-0-898"></a>    <span class="c1"># so only widen when the bbox is in that same CRS — `epsg is None` means &quot;the</span>
+<a id="__codelineno-0-899" name="__codelineno-0-899"></a>    <span class="c1"># dataset&#39;s own CRS&quot; (pyramids&#39; default), and an explicit `epsg` must match</span>
+<a id="__codelineno-0-900" name="__codelineno-0-900"></a>    <span class="c1"># the dataset&#39;s. For a reprojecting crop (bbox `epsg` != the dataset&#39;s CRS)</span>
+<a id="__codelineno-0-901" name="__codelineno-0-901"></a>    <span class="c1"># mixing the units would push the edge out by a wrong amount, so leave the</span>
+<a id="__codelineno-0-902" name="__codelineno-0-902"></a>    <span class="c1"># bbox as-is. (A real `Dataset` exposes `geotransform` / `epsg`; the getattr</span>
+<a id="__codelineno-0-903" name="__codelineno-0-903"></a>    <span class="c1"># guards let a bare test double without them reach crop.)</span>
+<a id="__codelineno-0-904" name="__codelineno-0-904"></a>    <span class="n">geo</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">dataset</span><span class="p">,</span> <span class="s2">&quot;geotransform&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+<a id="__codelineno-0-905" name="__codelineno-0-905"></a>    <span class="k">if</span> <span class="n">geo</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="p">(</span><span class="n">epsg</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">dataset</span><span class="p">,</span> <span class="s2">&quot;epsg&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="o">==</span> <span class="n">epsg</span><span class="p">):</span>
+<a id="__codelineno-0-906" name="__codelineno-0-906"></a>        <span class="n">bbox</span> <span class="o">=</span> <span class="n">widen_degenerate_bbox</span><span class="p">(</span><span class="n">bbox</span><span class="p">,</span> <span class="n">geo</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">geo</span><span class="p">[</span><span class="mi">5</span><span class="p">])</span>
+<a id="__codelineno-0-907" name="__codelineno-0-907"></a>    <span class="k">return</span> <span class="n">dataset</span><span class="o">.</span><span class="n">spatial</span><span class="o">.</span><span class="n">crop</span><span class="p">(</span><span class="n">bbox</span><span class="o">=</span><span class="nb">list</span><span class="p">(</span><span class="n">bbox</span><span class="p">),</span> <span class="n">epsg</span><span class="o">=</span><span class="n">epsg</span><span class="p">,</span> <span class="n">touch</span><span class="o">=</span><span class="n">touch</span><span class="p">)</span>
 </code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -25477,59 +25598,59 @@ to <code>True</code>.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>libs/core/src/earthlens/base/spatial.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-831">831</a></span>
-<span class="normal"><a href="#__codelineno-0-832">832</a></span>
-<span class="normal"><a href="#__codelineno-0-833">833</a></span>
-<span class="normal"><a href="#__codelineno-0-834">834</a></span>
-<span class="normal"><a href="#__codelineno-0-835">835</a></span>
-<span class="normal"><a href="#__codelineno-0-836">836</a></span>
-<span class="normal"><a href="#__codelineno-0-837">837</a></span>
-<span class="normal"><a href="#__codelineno-0-838">838</a></span>
-<span class="normal"><a href="#__codelineno-0-839">839</a></span>
-<span class="normal"><a href="#__codelineno-0-840">840</a></span>
-<span class="normal"><a href="#__codelineno-0-841">841</a></span>
-<span class="normal"><a href="#__codelineno-0-842">842</a></span>
-<span class="normal"><a href="#__codelineno-0-843">843</a></span>
-<span class="normal"><a href="#__codelineno-0-844">844</a></span>
-<span class="normal"><a href="#__codelineno-0-845">845</a></span>
-<span class="normal"><a href="#__codelineno-0-846">846</a></span>
-<span class="normal"><a href="#__codelineno-0-847">847</a></span>
-<span class="normal"><a href="#__codelineno-0-848">848</a></span>
-<span class="normal"><a href="#__codelineno-0-849">849</a></span>
-<span class="normal"><a href="#__codelineno-0-850">850</a></span>
-<span class="normal"><a href="#__codelineno-0-851">851</a></span>
-<span class="normal"><a href="#__codelineno-0-852">852</a></span>
-<span class="normal"><a href="#__codelineno-0-853">853</a></span>
-<span class="normal"><a href="#__codelineno-0-854">854</a></span>
-<span class="normal"><a href="#__codelineno-0-855">855</a></span>
-<span class="normal"><a href="#__codelineno-0-856">856</a></span>
-<span class="normal"><a href="#__codelineno-0-857">857</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-831" name="__codelineno-0-831"></a><span class="k">def</span><span class="w"> </span><span class="nf">mask_to_geometry</span><span class="p">(</span><span class="n">dataset</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">space</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">touch</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
-<a id="__codelineno-0-832" name="__codelineno-0-832"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Mask an already-bbox-clipped `Dataset` / `NetCDF` to a polygon, if any.</span>
-<a id="__codelineno-0-833" name="__codelineno-0-833"></a>
-<a id="__codelineno-0-834" name="__codelineno-0-834"></a><span class="sd">    The counterpart to `crop_to_aoi` for backends that have *already*</span>
-<a id="__codelineno-0-835" name="__codelineno-0-835"></a><span class="sd">    cropped to the bbox by another route — CHIRPS&#39;s in-array numpy clip, or</span>
-<a id="__codelineno-0-836" name="__codelineno-0-836"></a><span class="sd">    a server-side bbox (ECMWF&#39;s CDS `area`, a NetCDF cube). When `space`</span>
-<a id="__codelineno-0-837" name="__codelineno-0-837"></a><span class="sd">    carries a polygon `geometry`, the dataset is masked to that exact shape</span>
-<a id="__codelineno-0-838" name="__codelineno-0-838"></a><span class="sd">    via `crop(mask=...)`; otherwise it is returned unchanged. As with</span>
-<a id="__codelineno-0-839" name="__codelineno-0-839"></a><span class="sd">    `crop_to_aoi`, masking a raster that declares no no-data value logs a</span>
-<a id="__codelineno-0-840" name="__codelineno-0-840"></a><span class="sd">    warning, since the mask can then only trim to the polygon&#39;s bounding box</span>
-<a id="__codelineno-0-841" name="__codelineno-0-841"></a><span class="sd">    (see `_crop_to_mask`).</span>
-<a id="__codelineno-0-842" name="__codelineno-0-842"></a>
-<a id="__codelineno-0-843" name="__codelineno-0-843"></a><span class="sd">    Args:</span>
-<a id="__codelineno-0-844" name="__codelineno-0-844"></a><span class="sd">        dataset: A `pyramids.Dataset` / `NetCDF` (anything exposing `crop`).</span>
-<a id="__codelineno-0-845" name="__codelineno-0-845"></a><span class="sd">        space: A `SpatialExtent` (anything exposing an optional</span>
-<a id="__codelineno-0-846" name="__codelineno-0-846"></a><span class="sd">            `geometry`).</span>
-<a id="__codelineno-0-847" name="__codelineno-0-847"></a><span class="sd">        touch: Whether to keep cells merely touching the polygon. Defaults</span>
-<a id="__codelineno-0-848" name="__codelineno-0-848"></a><span class="sd">            to `True`.</span>
-<a id="__codelineno-0-849" name="__codelineno-0-849"></a>
-<a id="__codelineno-0-850" name="__codelineno-0-850"></a><span class="sd">    Returns:</span>
-<a id="__codelineno-0-851" name="__codelineno-0-851"></a><span class="sd">        The masked `Dataset` when a polygon `geometry` is present, else the</span>
-<a id="__codelineno-0-852" name="__codelineno-0-852"></a><span class="sd">        original `dataset` untouched.</span>
-<a id="__codelineno-0-853" name="__codelineno-0-853"></a><span class="sd">    &quot;&quot;&quot;</span>
-<a id="__codelineno-0-854" name="__codelineno-0-854"></a>    <span class="n">geometry</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">space</span><span class="p">,</span> <span class="s2">&quot;geometry&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
-<a id="__codelineno-0-855" name="__codelineno-0-855"></a>    <span class="k">if</span> <span class="n">geometry</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-<a id="__codelineno-0-856" name="__codelineno-0-856"></a>        <span class="k">return</span> <span class="n">dataset</span>
-<a id="__codelineno-0-857" name="__codelineno-0-857"></a>    <span class="k">return</span> <span class="n">_crop_to_mask</span><span class="p">(</span><span class="n">dataset</span><span class="p">,</span> <span class="n">geometry</span><span class="p">,</span> <span class="n">touch</span><span class="o">=</span><span class="n">touch</span><span class="p">)</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-943">943</a></span>
+<span class="normal"><a href="#__codelineno-0-944">944</a></span>
+<span class="normal"><a href="#__codelineno-0-945">945</a></span>
+<span class="normal"><a href="#__codelineno-0-946">946</a></span>
+<span class="normal"><a href="#__codelineno-0-947">947</a></span>
+<span class="normal"><a href="#__codelineno-0-948">948</a></span>
+<span class="normal"><a href="#__codelineno-0-949">949</a></span>
+<span class="normal"><a href="#__codelineno-0-950">950</a></span>
+<span class="normal"><a href="#__codelineno-0-951">951</a></span>
+<span class="normal"><a href="#__codelineno-0-952">952</a></span>
+<span class="normal"><a href="#__codelineno-0-953">953</a></span>
+<span class="normal"><a href="#__codelineno-0-954">954</a></span>
+<span class="normal"><a href="#__codelineno-0-955">955</a></span>
+<span class="normal"><a href="#__codelineno-0-956">956</a></span>
+<span class="normal"><a href="#__codelineno-0-957">957</a></span>
+<span class="normal"><a href="#__codelineno-0-958">958</a></span>
+<span class="normal"><a href="#__codelineno-0-959">959</a></span>
+<span class="normal"><a href="#__codelineno-0-960">960</a></span>
+<span class="normal"><a href="#__codelineno-0-961">961</a></span>
+<span class="normal"><a href="#__codelineno-0-962">962</a></span>
+<span class="normal"><a href="#__codelineno-0-963">963</a></span>
+<span class="normal"><a href="#__codelineno-0-964">964</a></span>
+<span class="normal"><a href="#__codelineno-0-965">965</a></span>
+<span class="normal"><a href="#__codelineno-0-966">966</a></span>
+<span class="normal"><a href="#__codelineno-0-967">967</a></span>
+<span class="normal"><a href="#__codelineno-0-968">968</a></span>
+<span class="normal"><a href="#__codelineno-0-969">969</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="__codelineno-0-943" name="__codelineno-0-943"></a><span class="k">def</span><span class="w"> </span><span class="nf">mask_to_geometry</span><span class="p">(</span><span class="n">dataset</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">space</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">touch</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+<a id="__codelineno-0-944" name="__codelineno-0-944"></a><span class="w">    </span><span class="sd">&quot;&quot;&quot;Mask an already-bbox-clipped `Dataset` / `NetCDF` to a polygon, if any.</span>
+<a id="__codelineno-0-945" name="__codelineno-0-945"></a>
+<a id="__codelineno-0-946" name="__codelineno-0-946"></a><span class="sd">    The counterpart to `crop_to_aoi` for backends that have *already*</span>
+<a id="__codelineno-0-947" name="__codelineno-0-947"></a><span class="sd">    cropped to the bbox by another route — CHIRPS&#39;s in-array numpy clip, or</span>
+<a id="__codelineno-0-948" name="__codelineno-0-948"></a><span class="sd">    a server-side bbox (ECMWF&#39;s CDS `area`, a NetCDF cube). When `space`</span>
+<a id="__codelineno-0-949" name="__codelineno-0-949"></a><span class="sd">    carries a polygon `geometry`, the dataset is masked to that exact shape</span>
+<a id="__codelineno-0-950" name="__codelineno-0-950"></a><span class="sd">    via `crop(mask=...)`; otherwise it is returned unchanged. As with</span>
+<a id="__codelineno-0-951" name="__codelineno-0-951"></a><span class="sd">    `crop_to_aoi`, masking a raster that declares no no-data value logs a</span>
+<a id="__codelineno-0-952" name="__codelineno-0-952"></a><span class="sd">    warning, since the mask can then only trim to the polygon&#39;s bounding box</span>
+<a id="__codelineno-0-953" name="__codelineno-0-953"></a><span class="sd">    (see `_crop_to_mask`).</span>
+<a id="__codelineno-0-954" name="__codelineno-0-954"></a>
+<a id="__codelineno-0-955" name="__codelineno-0-955"></a><span class="sd">    Args:</span>
+<a id="__codelineno-0-956" name="__codelineno-0-956"></a><span class="sd">        dataset: A `pyramids.Dataset` / `NetCDF` (anything exposing `crop`).</span>
+<a id="__codelineno-0-957" name="__codelineno-0-957"></a><span class="sd">        space: A `SpatialExtent` (anything exposing an optional</span>
+<a id="__codelineno-0-958" name="__codelineno-0-958"></a><span class="sd">            `geometry`).</span>
+<a id="__codelineno-0-959" name="__codelineno-0-959"></a><span class="sd">        touch: Whether to keep cells merely touching the polygon. Defaults</span>
+<a id="__codelineno-0-960" name="__codelineno-0-960"></a><span class="sd">            to `True`.</span>
+<a id="__codelineno-0-961" name="__codelineno-0-961"></a>
+<a id="__codelineno-0-962" name="__codelineno-0-962"></a><span class="sd">    Returns:</span>
+<a id="__codelineno-0-963" name="__codelineno-0-963"></a><span class="sd">        The masked `Dataset` when a polygon `geometry` is present, else the</span>
+<a id="__codelineno-0-964" name="__codelineno-0-964"></a><span class="sd">        original `dataset` untouched.</span>
+<a id="__codelineno-0-965" name="__codelineno-0-965"></a><span class="sd">    &quot;&quot;&quot;</span>
+<a id="__codelineno-0-966" name="__codelineno-0-966"></a>    <span class="n">geometry</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">space</span><span class="p">,</span> <span class="s2">&quot;geometry&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+<a id="__codelineno-0-967" name="__codelineno-0-967"></a>    <span class="k">if</span> <span class="n">geometry</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+<a id="__codelineno-0-968" name="__codelineno-0-968"></a>        <span class="k">return</span> <span class="n">dataset</span>
+<a id="__codelineno-0-969" name="__codelineno-0-969"></a>    <span class="k">return</span> <span class="n">_crop_to_mask</span><span class="p">(</span><span class="n">dataset</span><span class="p">,</span> <span class="n">geometry</span><span class="p">,</span> <span class="n">touch</span><span class="o">=</span><span class="n">touch</span><span class="p">)</span>
 </code></pre></div></td></tr></table></div>
             </details>
     </div>
