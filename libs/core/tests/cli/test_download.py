@@ -454,7 +454,7 @@ class TestErrorReporting:
         result = runner.invoke(app, ["download", "ecmwf"])
         assert result.exit_code == 1, result.output
         assert "no CDS login" in result.output, result.output
-        assert "Traceback" not in result.output, result.output
+        assert isinstance(result.exception, SystemExit), repr(result.exception)
 
     def test_bare_import_error_exits_1(self, monkeypatch):
         """A non-ModuleNotFound ImportError still exits 1 with its message."""
@@ -462,7 +462,7 @@ class TestErrorReporting:
         result = runner.invoke(app, ["download", "gee"])
         assert result.exit_code == 1, result.output
         assert "ee broke" in result.output, result.output
-        assert "Traceback" not in result.output, result.output
+        assert isinstance(result.exception, SystemExit), repr(result.exception)
 
     def test_missing_sdk_names_the_bracketed_extra(self, monkeypatch):
         """The hint keeps its `[s3]` extra — Rich must not read it as markup."""
@@ -479,7 +479,7 @@ class TestErrorReporting:
         result = runner.invoke(app, ["download", "chc"])
         assert result.exit_code == 2, result.output
         assert "missing.geojson" in result.output, result.output
-        assert "Traceback" not in result.output, result.output
+        assert isinstance(result.exception, SystemExit), repr(result.exception)
 
     def test_unknown_option_exits_2_without_traceback(self, monkeypatch):
         """An unknown backend option exits 2 with the facade's message, no traceback."""
@@ -490,10 +490,10 @@ class TestErrorReporting:
         result = runner.invoke(app, ["download", "chc"])
         assert result.exit_code == 2, result.output
         assert "unexpected keyword argument 'foo'" in result.output, result.output
-        assert "Traceback" not in result.output, result.output
+        assert isinstance(result.exception, SystemExit), repr(result.exception)
 
     def test_value_error_message_keeps_both_quotes(self, monkeypatch):
-        """The message's own quotes survive — no `strip(\"'\\\"\")` eating them."""
+        """A message that starts with a quoted name keeps its opening quote."""
         exc = ValueError("'nope' is not a curated CHIRPS dataset")
         monkeypatch.setattr(dl, "_download", _RaisingDownload(exc))
         result = runner.invoke(app, ["download", "chc"])
@@ -507,3 +507,4 @@ class TestErrorReporting:
         result = runner.invoke(app, ["download", "chc"])
         assert result.exit_code == 2, result.output
         assert "'nope' is not a curated CHIRPS dataset" in result.output, result.output
+        assert "\"'nope'" not in result.output, result.output
