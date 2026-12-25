@@ -328,7 +328,7 @@ Backend SDKs are optional and pulled in by extras:
 
 ```bash
 pip install earthlens[ecmwf]   # cdsapi
-pip install earthlens[s3]      # boto3 + botocore
+pip install earthlens[s3]      # boto3 + botocore + utm
 pip install earthlens[gee]     # earthengine-api
 pip install earthlens[all]     # every backend SDK
 ```

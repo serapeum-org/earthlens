@@ -43,7 +43,7 @@ it is bundled in `earthlens[all]`.
 | `osm` | hazards | `osm` | `overpy`, `ohsome`, `osmium` (pyosmium; the `pyrosm` engine is opt-in) | ✅ |
 | `overture` | hazards | `overture` | `overturemaps`, `duckdb` | ✅ |
 | `radar` | atmosphere | `radar` | `earthlens-core[s3]` (boto3) | ✅ |
-| `s3` | atmosphere | `s3` | `earthlens-core[s3]` (boto3 / botocore) | ✅ |
+| `s3` | atmosphere | `s3` | `earthlens-core[s3]` (boto3 / botocore), `utm` | ✅ |
 | `sentinel_hub` | imagery | `sentinel-hub` | `sentinelhub` | ✅ |
 | `stac` | imagery | `stac` | `pyramids-core[stac]` | ✅ |
 | `tropycal` | atmosphere | `tropycal` | `tropycal`, `cartopy` | ✅ |

@@ -84,7 +84,7 @@ you install the meta-package or a thematic distribution directly:
 
 | Extra | Provider | Pulls |
 |---|---|---|
-| `s3` | [AWS Open Data](https://serapeum-org.github.io/earthlens/reference/s3/introduction/) | `boto3 >=1.43.0`, `botocore >=1.34.0` |
+| `s3` | [AWS Open Data](https://serapeum-org.github.io/earthlens/reference/s3/introduction/) | `boto3 >=1.43.0`, `botocore >=1.34.0`, `utm >=0.8.1` |
 | `ecmwf` | [Copernicus Climate Data Store (ECMWF)](https://serapeum-org.github.io/earthlens/reference/ecmwf/introduction/) | `cdsapi >=0.7.7` |
 | `ecmwf-modern` | ECMWF (alternate SDK) | `ecmwf-datastores-client >=0.5.1` |
 | `gee` | [Google Earth Engine](https://serapeum-org.github.io/earthlens/reference/gee/introduction/) | `earthengine-api >=1.7.26`, `google-api-python-client >=2.0`, `google-cloud-storage >=2.0`, `Rtree >=1.0.0`, `urllib3 >=1.26` |
