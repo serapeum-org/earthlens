@@ -508,3 +508,11 @@ class TestErrorReporting:
         assert result.exit_code == 2, result.output
         assert "'nope' is not a curated CHIRPS dataset" in result.output, result.output
         assert "\"'nope'" not in result.output, result.output
+
+    def test_long_message_is_not_wrapped(self, monkeypatch):
+        """A long path stays on one line when stderr is captured."""
+        path = "inputs/" + "upper_magdalena_basin_" * 8 + ".geojson"
+        exc = FileNotFoundError(f"aoi file not found: {path}")
+        monkeypatch.setattr(dl, "_download", _RaisingDownload(exc))
+        result = runner.invoke(app, ["download", "chc"])
+        assert path in result.output, result.output
