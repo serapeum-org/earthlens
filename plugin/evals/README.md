@@ -4,13 +4,13 @@ Each folder here is one request to Claude, with checks on what it does. They are
 [`claude plugin eval`](https://code.claude.com/docs/en/plugin-evals), which also runs every case without the plugin, to
 show whether the plugin helps.
 
-The cases cost tokens, and the live ones use real data services. Run them by hand before a release. They are not part of
-CI.
+The cases cost tokens, and the live ones use real data services. Run them by hand before a release. They are not part
+of CI.
 
 ## Run them
 
-From the repository root. `--scaffold` lets a case copy its location file into place, and `--no-publish` keeps the report
-on your computer.
+From the repository root. `--scaffold` lets a case copy its location file into place, and `--no-publish` keeps the
+report on your computer.
 
 **Cases without a shell** (tag `chat`). These run on any system. They cover what Claude should say or ask before it
 downloads anything:
@@ -22,15 +22,22 @@ claude plugin eval plugin --tag chat --scaffold --no-publish --max-cost-usd 3
 **Live cases** (tag `live`). These run commands and download data:
 
 ```bash
-uv run --locked --extra s3 --extra ecmwf --extra gee \
-    claude plugin eval plugin --tag live --scaffold --allow-tools Bash Write --no-publish --max-cost-usd 5
+uv run --locked --no-dev --extra s3 \
+    claude plugin eval plugin --tag live --scaffold --no-publish --max-cost-usd 5 \
+    --allow-tools Bash Write "WebFetch(domain:copernicus-dem-90m.s3.eu-central-1.amazonaws.com)"
 ```
 
-`uv run` puts the `earthlens` from this checkout on the path.
+`uv run` puts the `earthlens` from this checkout on the path. `--no-dev` leaves out packages that change how `gee`
+downloads. Add the extra and the web domains of each source that a new case uses.
 
-Live cases need Linux, macOS or WSL2, because Claude Code refuses to run a shell in a test on native Windows. Shell
-commands also run in a network sandbox there. earthlens fetches CHIRPS over FTP, and it is not known yet whether the
-sandbox lets that through.
+Live cases run in a sandbox, which has three effects:
+
+- They need Linux, macOS or WSL2. Claude Code refuses to run a shell in a test on native Windows.
+- They only reach the domains in `--allow-tools`, and only over HTTPS. **`chc` cannot work there**, because earthlens
+  fetches it over FTP. Try CHIRPS requests by hand instead, with `claude --plugin-dir plugin` in an empty folder.
+- They cannot read your home folder. Keep the checkout, its environment and its Python somewhere else.
+
+> The live case has not run yet. Its download was only tried outside the sandbox.
 
 Results go to `plugin/evals/results/`, which git ignores.
 

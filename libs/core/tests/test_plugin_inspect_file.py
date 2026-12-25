@@ -60,6 +60,7 @@ class TestDescribe:
         report = inspect_file.describe(_write_raster(tmp_path / "rain.tif", values))
         assert (report["cells"], report["cells_with_data"]) == (4, 3)
         assert (report["min"], report["max"]) == (1.0, 4.0)
+        assert report["nodata"] == -9999.0
         assert report["bbox"] == pytest.approx([-75.5, 4.5, -75.3, 4.7])
 
     def test_empty_raster_has_no_minimum(self, tmp_path):
@@ -68,6 +69,37 @@ class TestDescribe:
         report = inspect_file.describe(_write_raster(tmp_path / "empty.tif", values))
         assert report["cells_with_data"] == 0
         assert report["min"] is None
+
+    def test_raster_without_nodata_says_so(self, tmp_path):
+        """A null nodata warns that missing cells were counted as data."""
+        path = tmp_path / "masked.tif"
+        dataset = Dataset.from_array(
+            np.zeros((2, 2), dtype="float32"),
+            no_data_value=None,
+            geo_ref=GeoReference(top_left_corner=(0, 1), cell_size=0.5, epsg=4326),
+        )
+        dataset.io.to_file(str(path))
+        report = inspect_file.describe(path)
+        assert report["nodata"] is None
+        assert report["cells_with_data"] == 4
+
+    def test_features_without_geometry_are_tolerated(self, tmp_path):
+        """A missing geometry is left out of the types, and no box gives nulls."""
+        feature = {"type": "Feature", "properties": {"id": 1}, "geometry": None}
+        path = tmp_path / "no_geometry.geojson"
+        path.write_text(
+            json.dumps({"type": "FeatureCollection", "features": [feature]})
+        )
+        report = inspect_file.describe(path)
+        assert (report["types"], report["features"]) == ([], 1)
+        assert report["bbox"] == [None] * 4
+
+    def test_table_reports_columns_and_rows(self, tmp_path):
+        """A CSV result is described by its header and its row count."""
+        path = tmp_path / "nao.csv"
+        path.write_text("time,value\n2020-01,1.3\n2020-02,1.0\n")
+        report = inspect_file.describe(path)
+        assert (report["columns"], report["rows"]) == (["time", "value"], 2)
 
     def test_netcdf_reports_every_time_step(self, tmp_path, monkeypatch):
         """Dates come from whichever time axis the file has."""
@@ -104,14 +136,14 @@ class TestMain:
 
     def test_one_bad_file_does_not_hide_the_others(self, capsys, tmp_path):
         """A good file is still reported, and the exit code is 1."""
-        table = tmp_path / "table.csv"
+        table = tmp_path / "table.xlsx"
         table.touch()
         good = str(_SAMPLES / "basin.geojson")
         assert inspect_file.main(["missing.tif", str(table), good]) == 1
         captured = capsys.readouterr()
         assert json.loads(captured.out)["file"] == good
         assert "file not found: missing.tif" in captured.err
-        assert "cannot describe a .csv file" in captured.err
+        assert "cannot describe a .xlsx file" in captured.err
 
     def test_success_and_missing_arguments(self, capsys):
         """A readable file exits 0, and no file at all exits 1 with the usage."""

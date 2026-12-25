@@ -58,8 +58,10 @@ also needs `--buffer`, half the width of the box in degrees. Convert any other f
 
 Read [choosing-a-dataset.md](references/choosing-a-dataset.md) first.
 
-- **The user named one:** find its exact id with `earthlens datasets search <words> --json`. If it is not there, say
-  that earthlens does not have it. Do not invent an id.
+- **The user named one:** find its exact id with `earthlens datasets search <word> --json`. Search for one distinctive
+  word, such as `chirps` or `sentinel`. The query is matched as one piece of text, so `ERA5 Land` finds nothing but
+  `era5-land` does. Try other spellings, and `earthlens datasets list --provider <source>`, before you say that
+  earthlens does not have it. Do not invent an id.
 - **The user only described the data**, such as "rainfall" or "a satellite image": offer two or three datasets with
   their differences, say which one you would pick, and stop there until they answer. Go on without asking only if they
   told you to choose, or if a single dataset meets what they asked for.
@@ -103,24 +105,32 @@ Compare the result with the request:
 - **Area:** does `bbox` cover the requested box? A difference of one cell is normal.
 - **Values:** is `cells_with_data` above zero, and are `min` and `max` believable for the unit? Cells without data are
   normal over the sea, or outside a polygon.
+- **`nodata` is `null`:** the file cannot tell missing cells from real values, so `cells_with_data` counts them all. In
+  `gee` files, missing cells are then 0. Treat zeros with suspicion, and see the Earth Engine section of the dataset
+  guide.
+- **Tables and points:** are `rows` or `features` above zero?
 
 Report anything that does not match. Do not hide it or fix it silently.
 
 ## 8. Leave a script and report
 
-Save the request as a short Python script next to the data, so the user can run it again. Put no credentials in it:
+Save the request as a short Python script beside the location file, so the user can run it again from any folder. Put
+no credentials in it:
 
 ```python
+from pathlib import Path
+
 from earthlens.core import download
 
+here = Path(__file__).parent
 files = download(
     "chc",
     dataset="global-daily",
     variables=["precipitation"],
     start="2022-06-01",
     end="2022-06-30",
-    aoi="basin.geojson",
-    path="data/chirps",
+    aoi=here / "basin.geojson",
+    path=here / "data" / "chirps",
 )
 print(files)
 ```

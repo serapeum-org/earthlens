@@ -27,6 +27,7 @@ Rules:
 
 - Never invent a dataset id or a variable name. If `show` does not find it, it does not exist here.
 - The search matches provider, id and title. A dataset can hold a variable its title does not mention.
+- The query is one piece of text, not separate words. Search for `chirps`, not `CHIRPS daily`.
 - Blank `cadence` or `resolution` means the catalog does not record it, not that the dataset has none. Most ECMWF rows
   are blank. The main ERA5 datasets are filled in.
 - `cadence` is the dataset's own time step. For ERA5 it says `hourly`, but a normal download is not. See the ERA5
@@ -91,6 +92,15 @@ ERA5 is an hourly dataset, but earthlens only downloads 00:00, 06:00, 12:00 and 
 - Ask what the image is for, and how much cloud is acceptable. A few clear scenes are usually better than every scene.
 - Images are large. Always check the size first.
 
+## Missing cells in Earth Engine files
+
+By default, a `gee` file stores missing cells, such as clouds or the sea, as 0 and does not mark them. Zero rainfall and
+no rainfall data then look the same. When that matters, ask for a value that marks them:
+
+```bash
+earthlens download gee ... --option engine=pixels --option nodata=-9999
+```
+
 ## Elevation
 
 | Source and dataset | What it is | Grid | Login |
@@ -102,6 +112,7 @@ ERA5 is an hourly dataset, but earthlens only downloads 00:00, 06:00, 12:00 and 
 - For flood or river modelling, ground height is usually what the user needs, so suggest FABDEM. Its licence
   (CC BY-NC-SA 4.0) does not allow commercial use.
 - Elevation does not change over time, so do not ask for dates.
+- `dem` gives whole 1° by 1° tiles and does not cut them to the area. Tell the user.
 - `fabdem` takes only an area. Do not pass `--dataset` or `--variable`, because it rejects both.
 - FABDEM comes in 10° by 10° files of 0.8 to 2.4 GB. Even a small area needs a whole file, so warn the user first.
 
@@ -120,8 +131,9 @@ earthlens download s3 -d era5 -v t2m --start 2022-06-01 --end 2022-06-01 --aoi=-
 `null` for `size_bytes` means unknown, not zero. `chc` and `ecmwf` never report a size, and `gee` rarely does. Then:
 
 - **`chc`:** the finished files are small, but earthlens first fetches the global file for every time step. For daily
-  CHIRPS 2.0 that is about 3 MB to transfer and 57 MB on disk per day, whatever the area. Ten years is about 11 GB to
-  transfer.
+  CHIRPS 2.0 that is about 3 MB to transfer per day, whatever the area. Ten years is about 11 GB. On Windows, each
+  day also leaves a 57 MB file on disk until you delete it, so a month needs about 1.7 GB. Elsewhere earthlens deletes
+  them as it goes.
 - **Other datasets with time steps:** download one step, look at its size and multiply.
 - **Datasets without time steps:** use the sizes above or on the provider's page.
 

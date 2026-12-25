@@ -7,11 +7,14 @@ Run it with the Python that has earthlens installed:
 
 A vector file reports its CRS, geometry types and lon/lat box. A raster or NetCDF file
 reports its CRS, box, shape and dates, and for each variable how many cells hold data.
+A CSV file reports its columns and number of rows.
 """
 
 from __future__ import annotations
 
+import csv
 import json
+import math
 import sys
 from pathlib import Path
 from typing import Any
@@ -23,9 +26,16 @@ from pyramids.netcdf import NetCDF
 VECTOR_SUFFIXES = {".geojson", ".json", ".gpkg", ".shp", ".fgb"}
 RASTER_SUFFIXES = {".tif", ".tiff"}
 NETCDF_SUFFIXES = {".nc", ".nc4"}
+TABLE_SUFFIXES = {".csv"}
 
 #: Names the time axis goes by in the files earthlens writes.
 TIME_NAMES = ("time", "valid_time")
+
+
+def finite(value: Any) -> float | None:
+    """Return a number as a float, or `None` when it is missing or not a number."""
+    number = None if value is None else float(value)
+    return number if number is not None and math.isfinite(number) else None
 
 
 def describe_vector(path: Path) -> dict[str, Any]:
@@ -35,21 +45,32 @@ def describe_vector(path: Path) -> dict[str, Any]:
     located = features.to_crs(4326) if has_crs else features
     return {
         "crs": str(features.crs) if has_crs else None,
-        "types": sorted(set(features.geom_type)),
+        "types": sorted(set(features.geom_type.dropna())),
         "features": len(features),
-        "bbox": [float(value) for value in located.total_bounds],
+        "bbox": [finite(value) for value in located.total_bounds],
     }
 
 
+def describe_nodata(dataset: Any) -> float | str | None:
+    """Return the value that marks missing cells, or `None` when the file has none."""
+    value = next(iter(dataset.no_data_value or []), None)
+    return "NaN" if value is not None and math.isnan(value) else finite(value)
+
+
 def describe_values(dataset: Any) -> dict[str, Any]:
-    """Return how many cells of a dataset hold data, and their smallest and largest value."""
+    """Return how many cells of a dataset hold data, and their smallest and largest value.
+
+    A `nodata` of `None` with every cell filled means that the file does not mark its
+    missing cells, so they are counted as data.
+    """
     values = dataset.io.read_array(masked=True)
     valid = int(values.count())
     return {
         "cells": int(values.size),
         "cells_with_data": valid,
-        "min": float(values.min()) if valid else None,
-        "max": float(values.max()) if valid else None,
+        "nodata": describe_nodata(dataset),
+        "min": finite(values.min()) if valid else None,
+        "max": finite(values.max()) if valid else None,
     }
 
 
@@ -86,12 +107,20 @@ def describe_netcdf(path: Path) -> dict[str, Any]:
     }
 
 
+def describe_table(path: Path) -> dict[str, Any]:
+    """Return the column names and the number of rows of a CSV file."""
+    with path.open(encoding="utf-8", newline="") as handle:
+        rows = csv.reader(handle)
+        columns = next(rows, [])
+        return {"columns": columns, "rows": sum(1 for _ in rows)}
+
+
 def describe(path: Path) -> dict[str, Any]:
     """Describe one file by its suffix.
 
     Raises:
         FileNotFoundError: If the file does not exist.
-        ValueError: If the suffix is not a vector, GeoTIFF or NetCDF one.
+        ValueError: If the suffix is not a vector, GeoTIFF, NetCDF or CSV one.
     """
     if not path.exists():
         raise FileNotFoundError(f"file not found: {path}")
@@ -102,6 +131,8 @@ def describe(path: Path) -> dict[str, Any]:
         details = describe_raster(path)
     elif suffix in NETCDF_SUFFIXES:
         details = describe_netcdf(path)
+    elif suffix in TABLE_SUFFIXES:
+        details = describe_table(path)
     else:
         raise ValueError(f"cannot describe a {suffix or 'suffix-less'} file: {path}")
     return {"file": str(path), **details}

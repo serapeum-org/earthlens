@@ -6,4 +6,4 @@ timeout_seconds: 900
 allowed_tools: [Read, Glob, Grep, Skill, Write, Bash]
 ---
 
-Get me daily CHIRPS rainfall for basin.geojson, 1 to 2 June 2022. Save it under data/.
+Get me the Copernicus 90 m elevation data for basin.geojson. Save it under data/.
