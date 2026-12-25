@@ -291,6 +291,9 @@ def download_command(
     progress go to stderr, so `--json` keeps stdout a clean machine-readable
     object. Credentials come from the environment or the provider's own
     configuration file, never from `--option`.
+
+    Exits 1 when no files were written, a login fails or a backend SDK is not
+    installed, and 2 when the request itself is wrong.
     """
     data_source = _resolve_source(source)
     options = _parse_options(option)

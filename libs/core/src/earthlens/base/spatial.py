@@ -413,7 +413,9 @@ def resolve_aoi(
         ValueError: If `aoi` is malformed, a point is given without
             `buffer`, or the resulting box is degenerate / inverted —
             including a west-of-east box, which denotes an antimeridian
-            crossing and must be split into two requests.
+            crossing and must be split into two requests. Also if `aoi` is a
+            string that is neither a supported vector file nor valid WKT.
+        FileNotFoundError: If `aoi` names a vector file that does not exist.
         TypeError: If `aoi` is of an unsupported type.
 
     Examples:
