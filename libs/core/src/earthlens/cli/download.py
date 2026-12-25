@@ -16,10 +16,11 @@ from typing import Any, cast
 import typer
 import yaml
 
+from earthlens.base import AuthenticationError
 from earthlens.cli.adapter import list_backends
 from earthlens.cli.render import err_console
 from earthlens.core import download as _download
-from earthlens.earthlens import EarthLens
+from earthlens.earthlens import EarthLens, UnknownOptionError
 
 #: Request arguments the command passes positionally; a `--option` of the same
 #: name would collide with them when forwarded as `**options`, so it is rejected
@@ -327,15 +328,25 @@ def download_command(
     except ModuleNotFoundError as exc:
         extra = _extra_for(data_source)
         hint = f" — install it with `pip install earthlens[{extra}]`" if extra else ""
+        # markup=False: an extra like `[s3]` is literal text, not Rich markup.
         err_console().print(
             f"the {source!r} backend needs an SDK that is not installed "
-            f"({exc.name}){hint}."
+            f"({exc.name}){hint}.",
+            markup=False,
         )
         raise typer.Exit(1) from exc
-    except (ValueError, KeyError) as exc:
-        # A bad source / option / request shape the facade rejects: show its
-        # message, not a traceback.
-        err_console().print(str(exc).strip("'\""))
+    except (ImportError, AuthenticationError) as exc:
+        # A broken optional import or a failed backend login: show the message,
+        # not a traceback. Exit 1 — the request was valid, the environment is not.
+        err_console().print(str(exc), markup=False)
+        raise typer.Exit(1) from exc
+    except (ValueError, KeyError, FileNotFoundError, UnknownOptionError) as exc:
+        # A bad source / option / aoi / request shape: show its message, not a
+        # traceback. A KeyError's `str()` repr-quotes the message, so read its
+        # first arg; everything else prints its own message verbatim (its own
+        # quotes intact). markup=False so a `[...]` in the message survives.
+        message = exc.args[0] if isinstance(exc, KeyError) and exc.args else exc
+        err_console().print(str(message), markup=False)
         raise typer.Exit(2) from exc
 
     outputs = _write_result(result, data_source, out)
@@ -344,3 +355,9 @@ def download_command(
     else:
         for path in outputs:
             typer.echo(path)
+    if not outputs:
+        # A download that wrote nothing is a failure for a script reading the
+        # exit code — surface it rather than exiting 0 (the --json object above
+        # is still printed first, so a pipe reader sees the empty result too).
+        err_console().print("no files were written", markup=False)
+        raise typer.Exit(1)

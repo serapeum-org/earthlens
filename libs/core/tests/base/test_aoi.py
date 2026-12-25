@@ -502,6 +502,14 @@ def _vector_file(tmp_path, geom, name, crs="EPSG:4326"):
 class TestResolveAoiFile:
     """`aoi=` accepting a vector file path (#1448)."""
 
+    def test_unsupported_suffix_or_bad_wkt_raises_valueerror(self):
+        """A string that is neither a supported vector file nor valid WKT raises ValueError (#1454)."""
+        with pytest.raises(
+            ValueError, match="not a supported vector file or valid WKT"
+        ) as exc:
+            resolve_aoi("basin.kml")
+        assert "basin.kml" in str(exc.value), str(exc.value)
+
     def test_str_path_matches_handloaded(self, tmp_path):
         """A string file path resolves to the same result as loading it by hand."""
         shapely = pytest.importorskip("shapely")

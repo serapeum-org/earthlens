@@ -463,8 +463,14 @@ def resolve_aoi(
     point: tuple[float, float] | None = None
     if isinstance(aoi, str):
         from shapely import wkt
+        from shapely.errors import ShapelyError
 
-        shape = wkt.loads(aoi)
+        try:
+            shape = wkt.loads(aoi)
+        except ShapelyError as exc:
+            raise ValueError(
+                f"aoi {aoi!r} is not a supported vector file or valid WKT"
+            ) from exc
         min_lon, min_lat, max_lon, max_lat = shape.bounds
         if getattr(shape, "geom_type", None) == "Point":
             point = (float(shape.x), float(shape.y))
