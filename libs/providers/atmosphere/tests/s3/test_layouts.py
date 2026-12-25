@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import tomllib
+from pathlib import Path
+
 import pandas as pd
 import pytest
 
@@ -98,6 +101,14 @@ def test_goes_matches_channel_at_first_hour(catalog, fake_client_factory):
         client,
     )
     assert len(products) == 1 and "M6C02_G16" in products[0].href
+
+
+def test_s3_extra_declares_utm():
+    """The `s3` extra names `utm`, which the Sentinel-2 planner imports (#1455)."""
+    pyproject = Path(__file__).resolve().parents[2] / "pyproject.toml"
+    data = tomllib.loads(pyproject.read_text(encoding="utf-8"))
+    extra = data["project"]["optional-dependencies"]["s3"]
+    assert any(requirement.split()[0] == "utm" for requirement in extra), extra
 
 
 def test_sentinel2_lists_scenes_over_mgrs_tiles(catalog, fake_client_factory):

@@ -2747,6 +2747,7 @@ _OPTIONAL_SDKS: frozenset[str] = frozenset(
         "rtree",
         "sentinelhub",
         "tropycal",
+        "utm",
         "worldpoppy",
     }
 )
