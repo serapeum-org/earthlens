@@ -16,7 +16,7 @@ from typing import Any, cast
 import typer
 import yaml
 
-from earthlens.base import AuthenticationError, UpstreamUnavailableError
+from earthlens.base import AuthenticationError
 from earthlens.base.spatial import AoiFileNotFoundError
 from earthlens.cli.adapter import list_backends
 from earthlens.core import download as _download
@@ -355,21 +355,16 @@ def download_command(
             f"({exc.name}){hint}."
         )
         raise _failure(message, 1) from exc
-    except AoiFileNotFoundError as exc:
-        # An `OSError`, so it has to come before the next clause, which would
-        # report a wrong request as a failed one.
+    except (AoiFileNotFoundError, NotImplementedError) as exc:
+        # Wrong requests whose types subclass `OSError` and `RuntimeError`, so they
+        # have to come before the next clause.
         raise _failure(exc, 2) from exc
-    except (
-        ImportError,
-        AuthenticationError,
-        UpstreamUnavailableError,
-        OSError,
-    ) as exc:
+    except (ImportError, AuthenticationError, RuntimeError, OSError) as exc:
         # The request was valid but could not be served: a broken import, a failed
-        # login, a provider that is down, or a network / file-system error
-        # (`requests` errors are `OSError`s).
+        # login, a network / file-system error (`requests` errors are `OSError`s),
+        # or `RuntimeError`, which the backends raise for an outage or no data.
         raise _failure(exc, 1) from exc
-    except (ValueError, KeyError, NotImplementedError, UnknownOptionError) as exc:
+    except (ValueError, KeyError, UnknownOptionError) as exc:
         # A bad source / option / aoi / request shape: show its message, not a
         # traceback. A KeyError's `str()` repr-quotes the message, so read its
         # first arg; everything else prints its own message verbatim.

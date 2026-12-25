@@ -9,7 +9,7 @@ import requests
 from typer.testing import CliRunner
 
 import earthlens.cli.download as dl
-from earthlens.base import AuthenticationError, UpstreamUnavailableError
+from earthlens.base import AuthenticationError
 from earthlens.base.spatial import AoiFileNotFoundError
 from earthlens.cli.app import app
 from earthlens.earthlens import UnknownOptionError
@@ -522,17 +522,24 @@ class TestErrorReporting:
     @pytest.mark.parametrize(
         ("exc", "code"),
         [
-            (UpstreamUnavailableError("GDACS was unavailable"), 1),
+            (RuntimeError("none of the 1 planned object(s) exist"), 1),
             (requests.ConnectionError("connection refused"), 1),
             (requests.exceptions.JSONDecodeError("not JSON", "", 0), 1),
             (PermissionError("403 for s3://bucket/key"), 1),
             (FileNotFoundError("cannot find the path: Q:/data"), 1),
             (NotImplementedError("pass allow_large_archive=True"), 2),
         ],
-        ids=["outage", "network", "bad-json", "forbidden", "no-path", "unsupported"],
+        ids=[
+            "not-served",
+            "network",
+            "bad-json",
+            "forbidden",
+            "no-path",
+            "unsupported",
+        ],
     )
     def test_provider_errors_exit_without_traceback(self, monkeypatch, exc, code):
-        """An outage exits 1 and an unsupported request exits 2, each with its message."""
+        """An unserved request exits 1 and an unsupported one 2, each with its message."""
         monkeypatch.setattr(dl, "_download", _RaisingDownload(exc))
         result = runner.invoke(app, ["download", "chc"])
         assert result.exit_code == code, result.output
