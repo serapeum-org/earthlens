@@ -62,8 +62,9 @@ dependencies = [
     # reader whenever it can serve a raw fetch -- previously that preference was
     # gated on the (now redundant) `[eedai]` extra being installed, which was how
     # the reader stayed opt-in. The reader is still only *reachable* through
-    # `engine=`, so `engine="ee"` keeps Earth Engine's exact semantics.
-    "pyramids-eo >=0.12.5",
+    # `engine=`, so `engine="ee"` keeps Earth Engine's exact semantics. Floor
+    # 0.12.6: it fixes the `tasseled_cap` guard under pyramids-core >=0.90.0.
+    "pyramids-eo >=0.12.6",
     # pyramids-core is imported directly here (earthlens.gee.reducers /
     # backend.py: `DatasetCollection`, `Dataset`, `merge_rasters`,
     # `reduce_time`), so it is a declared direct dependency, not left to arrive
@@ -73,8 +74,10 @@ dependencies = [
     # makes the engine accessors the sole public Dataset API. From 0.81 the
     # reduce surface requires the `pyramids-lazy` backend (declared on the extras
     # whose reductions actually run - `[earthdata]` and `[eedai]` - so a bare
-    # `[gee]` install stays lean).
-    "pyramids-core >=0.87.0",
+    # `[gee]` install stays lean). Floor 0.90.0: it dropped the deprecated
+    # top-level `Dataset.read_array`; this code reads through `ds.io`, so it is
+    # unaffected and tracks the current release and the lock.
+    "pyramids-core >=0.90.0",
 ]
 
 [project.optional-dependencies]
@@ -95,7 +98,7 @@ asf = ["asf_search >=12.2.2", "earthlens-imagery[earthdata]"]
 # `earthlens-imagery[eedai]`; a bare `[gee]` install stays lean and a client-side
 # reduce there raises pyramids-core's `OptionalPackageDoesNotExist` naming the
 # missing lazy backend.
-eedai = ["pyramids-eo >=0.12.5", "pyramids-lazy >=0.4.0"]
+eedai = ["pyramids-eo >=0.12.6", "pyramids-lazy >=0.4.0"]
 eumetsat = ["eumdac >=3.1"]
 # scikit-learn drives the two client-side learning operations in
 # `earthlens.gee.analysis` (k-means clustering and the supervised classifier).

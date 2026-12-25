@@ -2,6 +2,8 @@
 
 datasets:
   reanalysis-era5-single-levels:
+    cadence: hourly
+    spatial_resolution: 0.25
     product_type:
     - reanalysis
     monthly: reanalysis-era5-single-levels-monthly-means
@@ -811,6 +813,8 @@ datasets:
         nc_variable: deg0l
         units: m
   reanalysis-era5-pressure-levels:
+    cadence: hourly
+    spatial_resolution: 0.25
     product_type:
     - reanalysis
     monthly: reanalysis-era5-pressure-levels-monthly-means
@@ -871,6 +875,8 @@ datasets:
         nc_variable: vo
         units: s**-1
   reanalysis-era5-land:
+    cadence: hourly
+    spatial_resolution: 0.1
     product_type:
     - reanalysis
     monthly: reanalysis-era5-land-monthly-means
