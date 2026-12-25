@@ -335,7 +335,8 @@ def load_aoi(aoi: Any) -> Any:
 
     Raises:
         AoiFileNotFoundError: If `aoi` names a vector file that does not exist.
-        ValueError: If the file exists but cannot be read as vector data.
+        ValueError: If the file exists but cannot be read as vector data, or
+            holds no geometry.
 
     Examples:
         - A non-path string is returned unchanged:
@@ -362,9 +363,12 @@ def load_aoi(aoi: Any) -> Any:
 
         try:
             result = FeatureCollection.read_file(path)
-        except RuntimeError as exc:
-            # pyogrio's DataSourceError; core does not depend on pyogrio directly.
+        except (RuntimeError, UnicodeDecodeError) as exc:
+            # RuntimeError is pyogrio's DataSourceError; core does not depend on
+            # pyogrio directly.
             raise ValueError(f"aoi file {path} could not be read: {exc}") from exc
+        if result.active_geometry_name is None or result.geometry.isna().all():
+            raise ValueError(f"aoi file {path} has no geometry")
     return result
 
 
@@ -429,7 +433,7 @@ def resolve_aoi(
             including a west-of-east box, which denotes an antimeridian
             crossing and must be split into two requests. Also if `aoi` is a
             string that is neither a supported vector file nor valid WKT, or
-            names a file that cannot be read.
+            names a file that cannot be read or holds no geometry.
         AoiFileNotFoundError: If `aoi` names a vector file that does not exist.
         TypeError: If `aoi` is of an unsupported type.
 
