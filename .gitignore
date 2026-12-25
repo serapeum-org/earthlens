@@ -243,3 +243,6 @@ docs/_images/branding/*.md
 # PyCharm-injected debugger / Jupyter-debug support libs (e.g.
 # 261_24374_152-pycharm-support-libs/ with pydev/ + jupyter_debug/).
 *-pycharm-support-libs/
+
+# Reports that `claude plugin eval` writes beside the plugin's test cases.
+plugin/evals/results/
