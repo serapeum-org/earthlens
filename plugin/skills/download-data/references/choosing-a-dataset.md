@@ -20,15 +20,17 @@ starting points for common requests, not the full catalog. earthlens covers 61 p
    ```
 
 3. Drop every dataset that fails on area, dates or time step.
-4. If one clear choice is left, use it and say why. If two or three are left, offer them with their differences:
-   grid size, time step, period and whether a login is needed.
+4. If one is left, use it and say why. If two or three are left, offer them with their differences: grid size, time
+   step, period and whether a login is needed. Say which one you would pick, and wait for the answer.
 
 Rules:
 
 - Never invent a dataset id or a variable name. If `show` does not find it, it does not exist here.
 - The search matches provider, id and title. A dataset can hold a variable its title does not mention.
-- Blank `cadence` or `resolution` means the catalog does not record it, not that the dataset has none. All ECMWF rows
-  are blank today, so use the tables below.
+- Blank `cadence` or `resolution` means the catalog does not record it, not that the dataset has none. Most ECMWF rows
+  are blank. The main ERA5 datasets are filled in.
+- `cadence` is the dataset's own time step. For ERA5 it says `hourly`, but a normal download is not. See the ERA5
+  section below.
 - When datasets are otherwise equal, prefer one that needs no login.
 - Check the licence when the user mentions commercial work.
 
@@ -115,5 +117,12 @@ Check before you download:
 earthlens download s3 -d era5 -v t2m --start 2022-06-01 --end 2022-06-01 --aoi=-74.9,4.1,-74.7,4.3 --dry-run --json
 ```
 
-`null` for `size_bytes` means unknown, not zero. If the dataset has time steps, download one, look at its size and
-multiply. If it has none, use the sizes above or on the provider's page, and tell the user it is an estimate.
+`null` for `size_bytes` means unknown, not zero. `chc` and `ecmwf` never report a size, and `gee` rarely does. Then:
+
+- **`chc`:** the finished files are small, but earthlens first fetches the global file for every time step. For daily
+  CHIRPS 2.0 that is about 3 MB to transfer and 57 MB on disk per day, whatever the area. Ten years is about 11 GB to
+  transfer.
+- **Other datasets with time steps:** download one step, look at its size and multiply.
+- **Datasets without time steps:** use the sizes above or on the provider's page.
+
+Always tell the user that it is an estimate.

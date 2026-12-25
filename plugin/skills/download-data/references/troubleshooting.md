@@ -57,5 +57,9 @@ Stop after two failures with the same message. Report it instead of trying varia
 
 ## Harmless messages
 
+`could not delete intermediate ...` from `chc`, mostly on Windows: the download worked, but a 57 MB global file per time
+step is left in the output folder. When the download has finished, delete the files that these messages name, and only
+those.
+
 On Windows, `ERROR 1: Can't load requested DLL: ...ogr_Parquet.dll` can appear before the output. If the command also
 printed its result, ignore it.
