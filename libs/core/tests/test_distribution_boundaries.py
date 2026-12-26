@@ -20,6 +20,7 @@ import json
 import re
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 from types import MappingProxyType
 
@@ -3255,3 +3256,11 @@ class TestReleaseWorkflows:
         assert release["jobs"]["wheel-test"]["with"]["branch"] == (
             "${{ needs.prepare.outputs.branch }}"
         )
+
+    def test_a_release_bumps_the_plugin_version(self):
+        """The plugin carries the package version, and commitizen moves both together."""
+        config = tomllib.loads((_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+        manifest = "plugin/.claude-plugin/plugin.json"
+        plugin = json.loads((_ROOT / manifest).read_text(encoding="utf-8"))
+        assert plugin["version"] == config["project"]["version"]
+        assert f'{manifest}:"version"' in config["tool"]["commitizen"]["version_files"]
