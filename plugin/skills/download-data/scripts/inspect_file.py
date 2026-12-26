@@ -12,13 +12,13 @@ A CSV file reports its columns and number of rows.
 
 from __future__ import annotations
 
-import csv
 import json
 import math
 import sys
 from pathlib import Path
 from typing import Any
 
+import pandas as pd
 from pyramids.dataset import Dataset
 from pyramids.feature import FeatureCollection
 from pyramids.netcdf import NetCDF
@@ -109,10 +109,8 @@ def describe_netcdf(path: Path) -> dict[str, Any]:
 
 def describe_table(path: Path) -> dict[str, Any]:
     """Return the column names and the number of rows of a CSV file."""
-    with path.open(encoding="utf-8", newline="") as handle:
-        rows = csv.reader(handle)
-        columns = next(rows, [])
-        return {"columns": columns, "rows": sum(1 for _ in rows)}
+    table = pd.read_csv(path)
+    return {"columns": [str(name) for name in table.columns], "rows": len(table)}
 
 
 def describe(path: Path) -> dict[str, Any]:
