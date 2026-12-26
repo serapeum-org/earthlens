@@ -254,11 +254,59 @@ def _print_report(report: dict[str, Any]) -> None:
         typer.echo(f"{key:<11} {'unknown' if value is None else value}")
 
 
+def _dry_run(
+    data_source: str,
+    request: dict[str, Any],
+    options: dict[str, Any],
+    *,
+    json_output: bool,
+) -> None:
+    """Build the request, count what it would fetch, and print the report.
+
+    Args:
+        data_source: The resolved facade key.
+        request: The request arguments, keyed as the facade names them.
+        options: The parsed `--option` values.
+        json_output: Print a JSON object instead of aligned lines.
+    """
+    instance = _build_instance(data_source, **request, **options)
+    products, size_bytes = _dry_run_counts(instance)
+    report = {
+        "source": data_source,
+        "dataset": request["dataset"],
+        "bbox": _report_bbox(request["aoi"], request["buffer"]),
+        "products": products,
+        "size_bytes": size_bytes,
+    }
+    if json_output:
+        typer.echo(json.dumps(report))
+    else:
+        _print_report(report)
+
+
+def _missing_sdk_message(source: str, data_source: str, module: str | None) -> str:
+    """Return the message for a backend whose SDK is not installed.
+
+    Args:
+        source: The source id as the user typed it.
+        data_source: The resolved facade key, used to find the pip extra.
+        module: The module that failed to import, or `None` when unknown.
+
+    Returns:
+        A sentence naming the module and the extra to install, where known.
+    """
+    extra = _extra_for(data_source)
+    hint = f" — install it with `pip install earthlens[{extra}]`" if extra else ""
+    name = f" ({module})" if module else ""
+    return f"the {source!r} backend needs an SDK that is not installed{name}{hint}."
+
+
 def _failure(message: object, code: int) -> typer.Exit:
     """Print `message` on stderr and return the exit for the caller to raise.
 
     Plain text rather than a Rich console: Rich would read `[s3]` as markup and
-    wrap a long path at 80 columns, and a script has to match the message.
+    wrap a long path at 80 columns, and a script has to match the message. A
+    `KeyError` shows its first argument, because its `str()` adds quotes.
 
     Args:
         message: The text to show, or the exception carrying it.
@@ -267,6 +315,8 @@ def _failure(message: object, code: int) -> typer.Exit:
     Returns:
         The `typer.Exit` to raise.
     """
+    if isinstance(message, KeyError) and message.args:
+        message = message.args[0]
     typer.echo(str(message), err=True)
     return typer.Exit(code)
 
@@ -329,31 +379,14 @@ def download_command(
         request["cadence"] = cadence
     try:
         if dry_run:
-            instance = _build_instance(data_source, **request, **options)
-            products, size_bytes = _dry_run_counts(instance)
-            report = {
-                "source": data_source,
-                "dataset": dataset,
-                "bbox": _report_bbox(parsed_aoi, buffer),
-                "products": products,
-                "size_bytes": size_bytes,
-            }
-            if json_output:
-                typer.echo(json.dumps(report))
-            else:
-                _print_report(report)
+            _dry_run(data_source, request, options, json_output=json_output)
             return
         result = _download(
             data_source=data_source, progress_bar=not json_output, **request, **options
         )
         outputs = _write_result(result, data_source, out)
     except ModuleNotFoundError as exc:
-        extra = _extra_for(data_source)
-        hint = f" — install it with `pip install earthlens[{extra}]`" if extra else ""
-        module = f" ({exc.name})" if exc.name else ""
-        message = (
-            f"the {source!r} backend needs an SDK that is not installed{module}{hint}."
-        )
+        message = _missing_sdk_message(source, data_source, exc.name)
         raise _failure(message, 1) from exc
     except (AoiFileNotFoundError, NotImplementedError) as exc:
         # Wrong requests whose types subclass `OSError` and `RuntimeError`, so they
@@ -365,11 +398,8 @@ def download_command(
         # or `RuntimeError`, which the backends raise for an outage or no data.
         raise _failure(exc, 1) from exc
     except (ValueError, KeyError, UnknownOptionError) as exc:
-        # A bad source / option / aoi / request shape: show its message, not a
-        # traceback. A KeyError's `str()` repr-quotes the message, so read its
-        # first arg; everything else prints its own message verbatim.
-        text = exc.args[0] if isinstance(exc, KeyError) and exc.args else exc
-        raise _failure(text, 2) from exc
+        # A bad source / option / aoi / request shape.
+        raise _failure(exc, 2) from exc
 
     if json_output:
         typer.echo(json.dumps({"source": data_source, "outputs": outputs}))
