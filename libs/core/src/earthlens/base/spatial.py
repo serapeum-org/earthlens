@@ -305,6 +305,15 @@ def _to_clip_gdf(geom: Any) -> Any:
 _VECTOR_SUFFIXES = frozenset({".geojson", ".json", ".gpkg", ".shp", ".fgb"})
 
 
+class AoiFileNotFoundError(FileNotFoundError):
+    """The vector file named by `aoi` does not exist.
+
+    A `FileNotFoundError`, so existing handlers still catch it; the distinct type
+    lets `earthlens download` tell a wrong request from any other missing path,
+    such as an output drive that is not mounted.
+    """
+
+
 def load_aoi(aoi: Any) -> Any:
     """Read `aoi` into a `FeatureCollection` when it names a vector file.
 
@@ -325,7 +334,9 @@ def load_aoi(aoi: Any) -> Any:
         otherwise `aoi` itself, unchanged.
 
     Raises:
-        FileNotFoundError: If `aoi` names a vector file that does not exist.
+        AoiFileNotFoundError: If `aoi` names a vector file that does not exist.
+        ValueError: If the file exists but cannot be read as vector data, or
+            holds no geometry.
 
     Examples:
         - A non-path string is returned unchanged:
@@ -347,10 +358,17 @@ def load_aoi(aoi: Any) -> Any:
     ):
         path = Path(aoi)
         if not path.exists():
-            raise FileNotFoundError(f"aoi file not found: {path}")
+            raise AoiFileNotFoundError(f"aoi file not found: {path}")
         from pyramids.feature import FeatureCollection
 
-        result = FeatureCollection.read_file(path)
+        try:
+            result = FeatureCollection.read_file(path)
+        except (RuntimeError, UnicodeDecodeError) as exc:
+            # RuntimeError is pyogrio's DataSourceError; core does not depend on
+            # pyogrio directly.
+            raise ValueError(f"aoi file {path} could not be read: {exc}") from exc
+        if result.active_geometry_name is None or result.geometry.isna().all():
+            raise ValueError(f"aoi file {path} has no geometry")
     return result
 
 
@@ -413,7 +431,10 @@ def resolve_aoi(
         ValueError: If `aoi` is malformed, a point is given without
             `buffer`, or the resulting box is degenerate / inverted —
             including a west-of-east box, which denotes an antimeridian
-            crossing and must be split into two requests.
+            crossing and must be split into two requests. Also if `aoi` is a
+            string that is neither a supported vector file nor valid WKT, or
+            names a file that cannot be read or holds no geometry.
+        AoiFileNotFoundError: If `aoi` names a vector file that does not exist.
         TypeError: If `aoi` is of an unsupported type.
 
     Examples:
@@ -463,8 +484,14 @@ def resolve_aoi(
     point: tuple[float, float] | None = None
     if isinstance(aoi, str):
         from shapely import wkt
+        from shapely.errors import ShapelyError
 
-        shape = wkt.loads(aoi)
+        try:
+            shape = wkt.loads(aoi)
+        except ShapelyError as exc:
+            raise ValueError(
+                f"aoi {aoi!r} is not a supported vector file or valid WKT"
+            ) from exc
         min_lon, min_lat, max_lon, max_lat = shape.bounds
         if getattr(shape, "geom_type", None) == "Point":
             point = (float(shape.x), float(shape.y))

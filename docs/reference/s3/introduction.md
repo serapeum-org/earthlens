@@ -48,7 +48,8 @@ layout is the full ERA5 archive organised by product stream
 pip install earthlens[s3]
 ```
 
-The `[s3]` extra pulls `boto3` / `botocore`. The package imports without the
+The `[s3]` extra pulls `boto3` / `botocore`, and `utm`, which finds the tiles of a
+`sentinel-2-l2a` request. The package imports without the
 extra; the friendly `ImportError` (naming `earthlens[s3]`) is raised only when
 you actually build an S3 client.
 

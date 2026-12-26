@@ -45,6 +45,17 @@ if TYPE_CHECKING:
     from earthlens.base import AbstractCatalog, AbstractDataSource, RemoteProduct
 
 
+class UnknownOptionError(TypeError):
+    """A backend was given a keyword argument it does not accept.
+
+    A subclass of `TypeError`, so code that already catches the `TypeError`
+    Python raises for an unexpected keyword argument keeps working; the
+    distinct type lets the `earthlens download` CLI single out an unknown
+    `--option` and exit with a clean message instead of a traceback, without
+    swallowing unrelated `TypeError`s.
+    """
+
+
 #: Default longitude bounds used when `lon_lim` is not supplied
 #: (whole-Earth coverage).
 DEFAULT_LONGITUDE_LIMIT = [-180.0, 180.0]
@@ -1187,8 +1198,10 @@ class EarthLens:
             kwargs: The merged backend kwargs about to be forwarded.
 
         Raises:
-            TypeError: If a key in `kwargs` is not an accepted backend
-                parameter (skipped when the backend declares `**kwargs`).
+            UnknownOptionError: If a key in `kwargs` is not an accepted backend
+                parameter (skipped when the backend declares `**kwargs`). A
+                `TypeError` subclass, so existing `except TypeError` handlers
+                still catch it.
         """
         if any(p.kind == p.VAR_KEYWORD for p in backend_params.values()):
             return
@@ -1197,7 +1210,7 @@ class EarthLens:
             if name not in accepted:
                 close = difflib.get_close_matches(name, sorted(accepted), n=1)
                 hint = f" Did you mean {close[0]!r}?" if close else ""
-                raise TypeError(
+                raise UnknownOptionError(
                     f"the {data_source!r} backend got an unexpected keyword "
                     f"argument {name!r}.{hint} Backend options: "
                     f"{cls.options_for(data_source)}."

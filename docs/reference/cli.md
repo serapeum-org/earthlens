@@ -362,8 +362,20 @@ A file-writing backend (CHC, S3, ECMWF, GEE, …) returns the written paths. A v
 (FDSN, OpenAQ, USGS Water, …) returns data in memory, which the command writes to `--out` as a `.geojson`
 (a `FeatureCollection` / `GeoDataFrame`) or a `.csv` (a `DataFrame`), so every run ends with files.
 
-An unknown source or a malformed `--option` exits `2` with a one-line message and no traceback; a missing
-backend SDK exits non-zero and names the pip extra to install.
+The exit code tells a script what happened, and the reason is printed on stderr:
+
+- **`0`** — files were written, or a `--dry-run` reported its plan.
+- **`1`** — the request could not be served: no files were written, a login is missing or rejected, the
+  provider cannot be reached, `--out` cannot be written, or a backend SDK is not installed (the message names
+  the pip extra).
+- **`2`** — the request is wrong: an unknown source, dataset or `--option`, something the backend does not
+  support, or an `--aoi` that is neither a readable vector file nor valid WKT.
+
+These failures print a message without a traceback. An error the command does not recognise, such as a provider
+SDK's own exception type, keeps its traceback and exits `1`.
+
+With `--json`, a run that wrote nothing still prints its `{"source": ..., "outputs": []}` object before it
+exits `1`.
 
 ### `--dry-run` — plan the request without fetching
 

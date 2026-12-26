@@ -16,10 +16,11 @@ from typing import Any, cast
 import typer
 import yaml
 
+from earthlens.base import AuthenticationError
+from earthlens.base.spatial import AoiFileNotFoundError
 from earthlens.cli.adapter import list_backends
-from earthlens.cli.render import err_console
 from earthlens.core import download as _download
-from earthlens.earthlens import EarthLens
+from earthlens.earthlens import EarthLens, UnknownOptionError
 
 #: Request arguments the command passes positionally; a `--option` of the same
 #: name would collide with them when forwarded as `**options`, so it is rejected
@@ -253,6 +254,73 @@ def _print_report(report: dict[str, Any]) -> None:
         typer.echo(f"{key:<11} {'unknown' if value is None else value}")
 
 
+def _dry_run(
+    data_source: str,
+    request: dict[str, Any],
+    options: dict[str, Any],
+    *,
+    json_output: bool,
+) -> None:
+    """Build the request, count what it would fetch, and print the report.
+
+    Args:
+        data_source: The resolved facade key.
+        request: The request arguments, keyed as the facade names them.
+        options: The parsed `--option` values.
+        json_output: Print a JSON object instead of aligned lines.
+    """
+    instance = _build_instance(data_source, **request, **options)
+    products, size_bytes = _dry_run_counts(instance)
+    report = {
+        "source": data_source,
+        "dataset": request["dataset"],
+        "bbox": _report_bbox(request["aoi"], request["buffer"]),
+        "products": products,
+        "size_bytes": size_bytes,
+    }
+    if json_output:
+        typer.echo(json.dumps(report))
+    else:
+        _print_report(report)
+
+
+def _missing_sdk_message(source: str, data_source: str, module: str | None) -> str:
+    """Return the message for a backend whose SDK is not installed.
+
+    Args:
+        source: The source id as the user typed it.
+        data_source: The resolved facade key, used to find the pip extra.
+        module: The module that failed to import, or `None` when unknown.
+
+    Returns:
+        A sentence naming the module and the extra to install, where known.
+    """
+    extra = _extra_for(data_source)
+    hint = f" — install it with `pip install earthlens[{extra}]`" if extra else ""
+    name = f" ({module})" if module else ""
+    return f"the {source!r} backend needs an SDK that is not installed{name}{hint}."
+
+
+def _failure(message: object, code: int) -> typer.Exit:
+    """Print `message` on stderr and return the exit for the caller to raise.
+
+    Plain text rather than a Rich console: Rich would read `[s3]` as markup and
+    wrap a long path at 80 columns, and a script has to match the message. A
+    `KeyError` shows its first argument, because its `str()` adds quotes.
+
+    Args:
+        message: The text to show, or the exception carrying it.
+        code: The process exit code.
+
+    Returns:
+        The `typer.Exit` to raise.
+    """
+    if isinstance(message, KeyError) and message.args:
+        message = message.args[0]
+    typer.echo(str(message), err=True)
+    return typer.Exit(code)
+
+
 def download_command(
     source: str = typer.Argument(
         ..., help="Provider id or alias (see `earthlens providers list`)."
@@ -290,6 +358,10 @@ def download_command(
     progress go to stderr, so `--json` keeps stdout a clean machine-readable
     object. Credentials come from the environment or the provider's own
     configuration file, never from `--option`.
+
+    Exits 1 when no files were written, a login fails, the provider cannot be
+    reached or a backend SDK is not installed, and 2 when the request itself is
+    wrong.
     """
     data_source = _resolve_source(source)
     options = _parse_options(option)
@@ -307,40 +379,35 @@ def download_command(
         request["cadence"] = cadence
     try:
         if dry_run:
-            instance = _build_instance(data_source, **request, **options)
-            products, size_bytes = _dry_run_counts(instance)
-            report = {
-                "source": data_source,
-                "dataset": dataset,
-                "bbox": _report_bbox(parsed_aoi, buffer),
-                "products": products,
-                "size_bytes": size_bytes,
-            }
-            if json_output:
-                typer.echo(json.dumps(report))
-            else:
-                _print_report(report)
+            _dry_run(data_source, request, options, json_output=json_output)
             return
         result = _download(
             data_source=data_source, progress_bar=not json_output, **request, **options
         )
+        outputs = _write_result(result, data_source, out)
     except ModuleNotFoundError as exc:
-        extra = _extra_for(data_source)
-        hint = f" — install it with `pip install earthlens[{extra}]`" if extra else ""
-        err_console().print(
-            f"the {source!r} backend needs an SDK that is not installed "
-            f"({exc.name}){hint}."
-        )
-        raise typer.Exit(1) from exc
-    except (ValueError, KeyError) as exc:
-        # A bad source / option / request shape the facade rejects: show its
-        # message, not a traceback.
-        err_console().print(str(exc).strip("'\""))
-        raise typer.Exit(2) from exc
+        message = _missing_sdk_message(source, data_source, exc.name)
+        raise _failure(message, 1) from exc
+    except (AoiFileNotFoundError, NotImplementedError) as exc:
+        # Wrong requests whose types subclass `OSError` and `RuntimeError`, so they
+        # have to come before the next clause.
+        raise _failure(exc, 2) from exc
+    except (ImportError, AuthenticationError, RuntimeError, OSError) as exc:
+        # The request was valid but could not be served: a broken import, a failed
+        # login, a network / file-system error (`requests` errors are `OSError`s),
+        # or `RuntimeError`, which the backends raise for an outage or no data.
+        raise _failure(exc, 1) from exc
+    except (ValueError, KeyError, UnknownOptionError) as exc:
+        # A bad source / option / aoi / request shape.
+        raise _failure(exc, 2) from exc
 
-    outputs = _write_result(result, data_source, out)
     if json_output:
         typer.echo(json.dumps({"source": data_source, "outputs": outputs}))
     else:
         for path in outputs:
             typer.echo(path)
+    if not outputs:
+        # A download that wrote nothing is a failure for a script reading the
+        # exit code — surface it rather than exiting 0 (the --json object above
+        # is still printed first, so a pipe reader sees the empty result too).
+        raise _failure("no files were written", 1)

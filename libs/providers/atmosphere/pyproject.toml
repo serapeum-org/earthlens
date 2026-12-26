@@ -37,7 +37,12 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-s3 = ["earthlens-core[s3]"]
+# utm: the sentinel-2-l2a planner (s3/layouts.py) maps a bbox to MGRS tiles via
+# `utm.from_latlon`; without it a bare `earthlens[s3]` install fails that dataset
+# with ModuleNotFoundError. Declared here (not in earthlens-core[s3]) because only
+# this backend imports it; `pyramids.utm` lacks the latitude band / easting /
+# northing the tile name needs.
+s3 = ["earthlens-core[s3]", "utm >=0.8.1"]
 ecmwf = ["cdsapi >=0.7.7"]
 ecmwf-modern = ["ecmwf-datastores-client >=0.5.1"]
 cmip6 = []
