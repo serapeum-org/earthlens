@@ -47,7 +47,8 @@ Live cases run in a sandbox, which has three effects:
   fetches it over FTP. See "By hand" below.
 - They cannot read your home folder. Keep the checkout, its environment and its Python somewhere else.
 
-> The live cases have not run in the sandbox yet. Their requests were tried by hand outside it, except ERA5 with a login.
+> The live cases have not run in the sandbox yet. Their requests were tried by hand outside it, except ERA5 with a
+> login.
 
 Results go to `plugin/evals/results/`, which git ignores.
 
@@ -70,11 +71,13 @@ login unless you give it one, which is what the "no key" case needs.
   empty one there, so take your own from the system:
 
   ```bash
-  cp "$(getent passwd "$(id -u)" | cut -d: -f6)/.cdsapirc" "$HOME/.cdsapirc"
+  real_home=$(eval echo "~$(id -un)")
+  cp "$real_home/.cdsapirc" "$HOME/.cdsapirc"
   ```
 
 - **Earth Engine:** only variables that start with `EVAL_` reach a case. Export `EVAL_GEE_SERVICE_ACCOUNT` and
-  `EVAL_GEE_SERVICE_KEY`, and say in the case's prompt that the login is in those two variables.
+  `EVAL_GEE_SERVICE_KEY`, and ask in the case's prompt to give them to earthlens as `GEE_SERVICE_ACCOUNT` and
+  `GEE_SERVICE_KEY`. Keep the key file outside your home folder, because the sandbox cannot read it there.
 
 Never put a key in a case file.
 

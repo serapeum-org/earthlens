@@ -108,7 +108,8 @@ earthlens download gee ... --option engine=pixels --option nodata=-9999
   rainfall and no rainfall data then look the same. For images with whole numbers above zero, such as Sentinel-2, use
   `nodata=0`.
 
-For images, ask for the dates that have one. `gee` makes one file per day, and a day without an image fails.
+`gee` makes one file per day. It leaves out a day without an image, with a warning on stderr. For images, ask for a few
+weeks, because a single day often has none.
 
 ## Elevation
 
@@ -134,6 +135,7 @@ earthlens download fdsn -v USGS --start 2024-01-01 --end 2024-02-01 --aoi=135,30
 ```
 
 - `fdsn` stops at 00:00 on the end date. To include the last day, give the day after it, as in this example for January.
+- Without `min_magnitude`, it only gives earthquakes of magnitude 4.5 and above.
 - `USGS` covers the whole world. `earthlens datasets list --provider fdsn --json` has the others.
 
 ## Size

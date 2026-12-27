@@ -14,6 +14,7 @@ import typer
 from typer.testing import CliRunner
 
 from earthlens.cli.app import app
+from earthlens.core import EarthLens
 
 _PLUGIN = Path(__file__).resolve().parents[1]
 _GUIDES = _PLUGIN / "skills" / "download-data" / "references"
@@ -41,6 +42,33 @@ def _commands(page: Path) -> list[str]:
 _COMMANDS = sorted({command for page in _PAGES for command in _commands(page)})
 
 
+def _values(words: list[str], *flags: str) -> list[str]:
+    """Return the values that follow any of the flags, leaving out `<placeholders>`."""
+    pairs = zip(words, words[1:], strict=False)
+    return [value for flag, value in pairs if flag in flags and "<" not in value]
+
+
+def _command_names(command: str) -> tuple[set[str], set[tuple[str, str, str | None]]]:
+    """Return the sources, and the source, dataset and variable triples, of a command."""
+    words = shlex.split(command)[1:]
+    sources = set(_values(words, "--provider", "-p"))
+    datasets: set[tuple[str, str, str | None]] = set()
+    names = [word for word in words[1:] if not word.startswith("-") and "<" not in word]
+    if words[0] == "download" and names and names[0] == words[1]:
+        source = names[0]
+        sources.add(source)
+        variables = _values(words, "--variable", "-v")
+        for dataset in _values(words, "--dataset", "-d"):
+            datasets.add((source, dataset, next(iter(variables), None)))
+        if variables and not _values(words, "--dataset", "-d"):
+            # `fdsn` takes its dataset, a seismic network, as the variable.
+            datasets.update((source, variable, None) for variable in variables)
+    elif words[:2] == ["datasets", "show"] and len(names) == 3:
+        sources.add(names[1])
+        datasets.add((names[1], names[2], None))
+    return sources, datasets
+
+
 def _named_datasets() -> list[tuple[str, str, str | None]]:
     """Return each source, dataset and variable from the guide's tables and the commands."""
     guide = (_GUIDES / "choosing-a-dataset.md").read_text(encoding="utf-8")
@@ -48,10 +76,7 @@ def _named_datasets() -> list[tuple[str, str, str | None]]:
         (source, dataset, variable or None)
         for source, dataset, variable in _DATASET_ROW.findall(guide)
     }
-    pattern = re.compile(r"earthlens download (\w+) -d (\S+)(?: -v (\S+))?")
-    for command in _COMMANDS:
-        named.update((s, d, v or None) for s, d, v in pattern.findall(command))
-    return sorted(named, key=str)
+    return sorted(named.union(*(_command_names(c)[1] for c in _COMMANDS)), key=str)
 
 
 @cache
@@ -89,6 +114,16 @@ def test_the_pages_were_read():
 def test_command_exists(command):
     """Every command on the plugin's pages is a real one, with real options."""
     assert _unknown_parts(command) == []
+
+
+@pytest.mark.parametrize("command", _COMMANDS)
+def test_command_names_real_sources_and_options(command):
+    """The source and each `--option` key in a command are ones that earthlens has."""
+    sources = _command_names(command)[0]
+    assert sources <= _sources()
+    keys = {o.partition("=")[0] for o in _values(shlex.split(command), "--option")}
+    for source in sources if keys else ():
+        assert keys <= set(EarthLens.options_for(source))
 
 
 @pytest.mark.parametrize(("source", "dataset", "variable"), _named_datasets())

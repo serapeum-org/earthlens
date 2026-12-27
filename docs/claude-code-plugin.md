@@ -67,7 +67,8 @@ Claude can choose a dataset that does not fit your purpose. Before you use the d
 period in its report. Two things often surprise people:
 
 - A normal ERA5 download holds 00:00, 06:00, 12:00 and 18:00 UTC, not every hour. Do not add up its rainfall.
-- Some sources cut the data to your polygon, and others to its bounding box. The report says which.
+- Some sources cut the data to your polygon, others to its bounding box, and a few give whole tiles, such as the
+  elevation data above. The report says which.
 
 ## Update
 

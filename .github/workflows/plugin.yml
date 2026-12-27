@@ -18,6 +18,7 @@ on:
       - "uv.lock"
       - "libs/core/src/earthlens/cli/**"
       - "libs/providers/**/*.yaml"
+      - "libs/providers/*/src/earthlens/_*/**"
       - ".github/workflows/plugin.yml"
   push:
     branches: [main]
@@ -28,6 +29,7 @@ on:
       - "uv.lock"
       - "libs/core/src/earthlens/cli/**"
       - "libs/providers/**/*.yaml"
+      - "libs/providers/*/src/earthlens/_*/**"
       - ".github/workflows/plugin.yml"
   workflow_dispatch:
 
