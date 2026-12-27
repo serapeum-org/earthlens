@@ -31,7 +31,7 @@ from pyramids.dataset import Dataset
 
 dem = Dataset.read_file("bathy_out/gebco_2020.tif")
 dem.epsg                 # 4326 (WGS84)
-array = dem.read_array() # elevation in metres; negative below sea level
+array = dem.io.read_array() # elevation in metres; negative below sea level
 ```
 
 ## ETOPO1 ice surface vs bedrock
