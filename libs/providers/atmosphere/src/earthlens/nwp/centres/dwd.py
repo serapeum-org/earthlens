@@ -230,6 +230,32 @@ class DWDCentre(_NWPCentre):
             ValueError: When a pressure-level band is requested but the
                 row has no `pl_url_template`, or the row has no
                 single-level `url_template` for a surface band.
+
+        Examples:
+            - A pressure level is given in hPa and requested in Pa:
+                ```python
+                >>> import datetime as dt
+                >>> from earthlens.nwp import Catalog
+                >>> from earthlens.nwp.centres.dwd import DWDCentre
+                >>> model = Catalog().get_model("icon-eu")
+                >>> run = dt.datetime(2026, 12, 27, 6)
+                >>> url = DWDCentre._band_url(model, "temperature_850hPa", run, 3)
+                >>> url.split("/nwp/")[1]
+                'v1/m/icon-eu/p/T/lvt1/100/lv1/85000/r/2026-12-27T06%3A00/s/PT003H00M.grib2'
+
+                ```
+            - An ensemble member has its own folder:
+                ```python
+                >>> import datetime as dt
+                >>> from earthlens.nwp import Catalog
+                >>> from earthlens.nwp.centres.dwd import DWDCentre
+                >>> model = Catalog().get_model("icon-eps")
+                >>> run = dt.datetime(2026, 12, 27, 6)
+                >>> url = DWDCentre._band_url(model, "temperature_2m", run, 0, "7")
+                >>> url.split("/nwp/")[1]
+                'v1/m/icon-eps/p/T_2M/r/2026-12-27T06%3A00/e/07/s/PT000H00M.grib2'
+
+                ```
         """
         variable, _, level = model.bands[param].partition("@")
         levels: dict[str, Any] = {}

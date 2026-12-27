@@ -127,6 +127,38 @@ class IcosahedralRegridder:
 
     Attributes:
         shape: The `(rows, columns)` of the output raster.
+
+    Examples:
+        - Put four cells on a 2 x 2 raster:
+            ```python
+            >>> import numpy as np
+            >>> from earthlens.nwp._icosahedral import GribField, IcosahedralRegridder
+            >>> lat = np.array([1.4, 1.6, 0.4, 0.6])
+            >>> lon = np.array([0.6, 1.5, 0.5, 1.4])
+            >>> grid = IcosahedralRegridder(
+            ...     lat, lon, "grid", bbox=(0, 0, 2, 2), cell_size=1.0
+            ... )
+            >>> grid.shape
+            (2, 2)
+            >>> field = GribField(np.array([1.0, 2.0, 3.0, 4.0]), "grid")
+            >>> grid.to_dataset([field], ["rain"]).io.read_array().tolist()
+            [[1.0, 2.0], [3.0, 4.0]]
+
+            ```
+        - A bbox the cells do not reach is an error:
+            ```python
+            >>> import numpy as np
+            >>> from earthlens.nwp._icosahedral import IcosahedralRegridder
+            >>> cells = np.array([0.0, 1.0, 2.0])
+            >>> try:
+            ...     IcosahedralRegridder(
+            ...         cells, cells, "grid", bbox=(50, 50, 51, 51), cell_size=1.0
+            ...     )
+            ... except ValueError as exc:
+            ...     print("outside the model's domain" in str(exc))
+            True
+
+            ```
     """
 
     def __init__(
