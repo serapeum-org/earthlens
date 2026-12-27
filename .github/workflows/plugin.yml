@@ -52,4 +52,5 @@ jobs:
           version: "0.11.29"
 
       - name: Run the plugin tests
-        run: uv run --locked pytest -c pyproject.toml plugin/tests
+        # The step above installed everything, so nothing is synced or built here.
+        run: uv run --locked --no-sync --no-build pytest -c pyproject.toml plugin/tests
