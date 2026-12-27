@@ -19,7 +19,7 @@ import io
 import pytest
 
 from earthlens.earthlens import EarthLens
-from earthlens.nwp import Catalog
+from earthlens.nwp import NWP, Catalog
 from earthlens.nwp.centres.dwd import DWDCentre
 from earthlens.nwp.centres.noaa import NOAACentre
 from earthlens.testing import skip_on_upstream
@@ -104,20 +104,64 @@ class TestIFSLive:
 
 
 class TestICONLive:
-    """Live DWD ICON raw-GRIB fetch (no crop — native icosahedral grid)."""
+    """Live DWD ICON fetches from the v1 open-data layout."""
 
-    def test_icon_file_downloads(self, tmp_path):
-        """A single ICON variable downloads + decompresses to a non-empty GRIB2."""
-        model = Catalog().get_model("icon-global")
+    @pytest.mark.parametrize(
+        "key",
+        ["icon-global", "icon-eu", "icon-d2", "icon-eps", "icon-eu-eps", "icon-d2-eps"],
+    )
+    def test_icon_file_downloads(self, tmp_path, key):
+        """One ICON variable downloads as GRIB2 for every model."""
         # DWD keeps only ~the last day online; use a fresh cycle (~8 h old).
         cycle = _recent_cycle(hours_ago=8)
         try:
             out = DWDCentre(tmp_path).fetch_one(
-                model, cycle, 0, ["temperature_2m"], "auto"
+                Catalog().get_model(key), cycle, 0, ["temperature_2m"], "auto"
             )
         except Exception as exc:  # noqa: BLE001 - upstream -> skip, else re-raise
             skip_on_upstream(exc)
-        assert out.exists() and out.stat().st_size > 0
+        assert out.read_bytes()[:4] == b"GRIB"
+
+    @pytest.mark.parametrize("key", ["icon-global", "icon-eu", "icon-d2"])
+    def test_icon_regrids_to_the_nearest_cell(self, tmp_path, key):
+        """The Berlin pixel of a downloaded raster holds the nearest cell's value."""
+        import numpy as np
+        from pyramids.dataset import Dataset
+
+        from earthlens.nwp._icosahedral import read_fields
+
+        cycle = _recent_cycle(hours_ago=8)
+        nwp = NWP(
+            start=f"{cycle:%Y-%m-%d}",
+            end=f"{cycle:%Y-%m-%d}",
+            variables={key: ["temperature_2m"]},
+            lat_lim=[50, 55],
+            lon_lim=[10, 15],
+            path=tmp_path,
+        )
+        nwp._requests = [
+            (k, m.model_copy(update={"cycles_utc": [cycle.hour]}), p)
+            for k, m, p in nwp._requests
+        ]
+        try:
+            (path,) = nwp.download(progress_bar=False, errors="raise")
+        except Exception as exc:  # noqa: BLE001 - upstream -> skip, else re-raise
+            skip_on_upstream(exc)
+        raster = Dataset.read_file(path)
+        west, dx, _, north, _, dy = raster.geotransform
+        row, col = int((52.5 - north) / dy), int((13.4 - west) / dx)
+        at_lat, at_lon = north + (row + 0.5) * dy, west + (col + 0.5) * dx
+
+        (grid,) = tmp_path.glob("*_grid_*.grib2")
+        (field,) = (p for p in tmp_path.glob("*.grib2") if p != grid)
+        lat, lon = (f.values for f in read_fields(grid))
+        phi, theta = np.radians(lat), np.radians(at_lat)
+        half = np.sin((phi - theta) / 2) ** 2 + np.cos(phi) * np.cos(theta) * (
+            np.sin(np.radians(lon - at_lon) / 2) ** 2
+        )
+        nearest = read_fields(field)[0].values[half.argmin()]
+        assert raster.epsg == 4326
+        assert raster.io.read_array()[row, col] == pytest.approx(nearest)
 
 
 class TestModeLive:

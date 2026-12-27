@@ -3,7 +3,7 @@
 Each numerical-weather-prediction *centre* (NOAA NODD, ECMWF Open
 Data, DWD Open Data, …) has its own download protocol — Herbie's
 `.idx` byte-range subsetting, `ecmwf-opendata`'s `Client.retrieve`,
-or a plain per-variable HTTPS `.bz2` fetch. The `NWP` backend owns the
+or a plain per-variable HTTPS fetch. The `NWP` backend owns the
 provider-agnostic half (the cycle-grid walk, the GRIB2→cropped-COG
 pipeline); the per-centre half — "given a model, cycle, step, the
 requested params, and a mirror, put a GRIB2 file on disk" — lives

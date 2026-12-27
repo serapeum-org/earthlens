@@ -24,7 +24,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Literal, cast
 
-from pydantic import ConfigDict, Field, ValidationError
+from pydantic import ConfigDict, Field, ValidationError, model_validator
 
 from earthlens.base import AbstractCatalog, SummarisedLeaf
 from earthlens.base.catalog_source import catalog_cache_key
@@ -183,12 +183,12 @@ class NWPModel(SummarisedLeaf):
             fourteen). Never inferred — populated per row from the
             provider's stated retention policy.
         grid_kind: The model's native horizontal grid type. Defaults to
-            `"regular-latlon"` (every NOAA / ECMWF / DWD-ICON-EU / ECCC
-            row); `"icosahedral"` flags an unstructured DWD ICON grid
-            (icon-global, icon-d2, icon-eps, icon-eu-eps, icon-d2-eps).
-            `NWP._aggregate` checks this field — not the URL — to refuse
-            aggregation on a grid `pyramids.dataset.DatasetCollection`
-            cannot co-register.
+            `"regular-latlon"` (every NOAA / ECMWF / ECCC row);
+            `"icosahedral"` flags the triangular grid of the DWD ICON rows,
+            which `NWP` regrids onto the request bbox instead of cropping.
+        cell_size: Pixel size in degrees of the raster an icosahedral model
+            is regridded to, close to the size of its triangles. Required
+            for an icosahedral row and unused otherwise.
         title: Short human-readable label (e.g. `"NOAA GFS (Global
             Forecast System)"`). Surfaced as the `title` column in the
             federated `earthlens datasets where / search / list` CLI
@@ -253,8 +253,16 @@ class NWPModel(SummarisedLeaf):
     license: str | None = None
     retention_days: int | None = None
     grid_kind: Literal["regular-latlon", "icosahedral"] = "regular-latlon"
+    cell_size: float | None = Field(default=None, gt=0)
     title: str | None = None
     description: str | None = None
+
+    @model_validator(mode="after")
+    def _icosahedral_needs_cell_size(self) -> NWPModel:
+        """Reject an icosahedral row that does not say how finely to regrid."""
+        if self.grid_kind == "icosahedral" and self.cell_size is None:
+            raise ValueError("an icosahedral model needs a cell_size in degrees.")
+        return self
 
 
 class Catalog(AbstractCatalog[NWPModel]):

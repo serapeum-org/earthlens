@@ -392,7 +392,7 @@ datasets:
       relative_humidity_100hPa: "r@100"
       relative_humidity_50hPa: "r@50"
 
-  icon-global:                            # DWD Open Data, direct HTTPS .bz2 (no .idx)
+  icon-global:                            # DWD Open Data, direct HTTPS (no .idx); icosahedral, regridded
     provider: dwd-opendata
     title: "DWD ICON (global)"
     description: "DWD ICON global model on its native icosahedral grid (~13 km), deterministic to 180 h."
@@ -408,10 +408,11 @@ datasets:
     idx: false
     backend: direct-https
     grid_kind: icosahedral
+    cell_size: 0.125
     mirrors: [origin]
-    url_template: "https://opendata.dwd.de/weather/nwp/icon/grib/{cycle:%H}/{var_lc}/icon_global_icosahedral_single-level_{date:%Y%m%d%H}_{step:03d}_{var}.grib2.bz2"
+    url_template: "https://opendata.dwd.de/weather/nwp/v1/m/icon/p/{var}/r/{cycle:%Y-%m-%dT%H}%3A00/s/PT{step:03d}H00M.grib2"
     request_options:
-      pl_url_template: "https://opendata.dwd.de/weather/nwp/icon/grib/{cycle:%H}/{var_lc}/icon_global_icosahedral_pressure-level_{date:%Y%m%d%H}_{step:03d}_{level}_{var}.grib2.bz2"
+      pl_url_template: "https://opendata.dwd.de/weather/nwp/v1/m/icon/p/{var}/lvt1/100/lv1/{level_pa}/r/{cycle:%Y-%m-%dT%H}%3A00/s/PT{step:03d}H00M.grib2"
     bands:
       temperature_2m: T_2M
       precipitation_acc: TOT_PREC
@@ -424,7 +425,7 @@ datasets:
       surface_pressure: PS
       total_cloud_cover: CLCT
       cape: CAPE_ML
-      # Pressure-level (3-D) via the pl_url_template — "VAR@level" (FI = geopotential).
+      # Pressure-level (3-D) via the pl_url_template — "VAR@level" in hPa (FI = geopotential).
       geopotential_height_1000hPa: "FI@1000"
       geopotential_height_925hPa: "FI@925"
       geopotential_height_850hPa: "FI@850"
@@ -1112,10 +1113,10 @@ datasets:
       temperature_500hPa: "TMP_ISBL_0500"
       temperature_250hPa: "TMP_ISBL_0250"
 
-  icon-eu:                                # DWD, ICON-EU regular lat-lon (croppable), direct HTTPS
+  icon-eu:                                # DWD ICON-EU, direct HTTPS; icosahedral, regridded
     provider: dwd-opendata
     title: "DWD ICON-EU"
-    description: "DWD ICON European nest — 0.0625° (~6.5 km) regular lat/lon, deterministic to 120 h."
+    description: "DWD ICON European nest — ~6.5 km native icosahedral grid, deterministic to 120 h."
     license: CC-BY-4.0
     retention_days: 1
     model_family: icon-eu
@@ -1127,10 +1128,12 @@ datasets:
     format: grib2
     idx: false
     backend: direct-https
+    grid_kind: icosahedral
+    cell_size: 0.0625
     mirrors: [origin]
-    url_template: "https://opendata.dwd.de/weather/nwp/icon-eu/grib/{cycle:%H}/{var_lc}/icon-eu_europe_regular-lat-lon_single-level_{date:%Y%m%d%H}_{step:03d}_{var}.grib2.bz2"
+    url_template: "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/{var}/r/{cycle:%Y-%m-%dT%H}%3A00/s/PT{step:03d}H00M.grib2"
     request_options:
-      pl_url_template: "https://opendata.dwd.de/weather/nwp/icon-eu/grib/{cycle:%H}/{var_lc}/icon-eu_europe_regular-lat-lon_pressure-level_{date:%Y%m%d%H}_{step:03d}_{level}_{var}.grib2.bz2"
+      pl_url_template: "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/{var}/lvt1/100/lv1/{level_pa}/r/{cycle:%Y-%m-%dT%H}%3A00/s/PT{step:03d}H00M.grib2"
     bands:
       temperature_2m: T_2M
       precipitation_acc: TOT_PREC
@@ -1143,7 +1146,7 @@ datasets:
       surface_pressure: PS
       total_cloud_cover: CLCT
       cape: CAPE_ML
-      # Pressure-level (3-D) via the pl_url_template — "VAR@level" (FI = geopotential).
+      # Pressure-level (3-D) via the pl_url_template — "VAR@level" in hPa (FI = geopotential).
       geopotential_height_1000hPa: "FI@1000"
       geopotential_height_925hPa: "FI@925"
       geopotential_height_850hPa: "FI@850"
@@ -1210,7 +1213,7 @@ datasets:
       relative_humidity_100hPa: "RELHUM@100"
       relative_humidity_50hPa: "RELHUM@50"
 
-  icon-d2:                                # DWD, ICON-D2 native icosahedral (raw fetch; not croppable), direct HTTPS
+  icon-d2:                                # DWD ICON-D2, direct HTTPS; icosahedral, regridded
     provider: dwd-opendata
     title: "DWD ICON-D2"
     description: "DWD ICON-D2 — 2.2 km central-Europe convection-allowing on its native icosahedral grid, to 48 h."
@@ -1226,90 +1229,69 @@ datasets:
     idx: false
     backend: direct-https
     grid_kind: icosahedral
+    cell_size: 0.02
     mirrors: [origin]
-    # ICON-D2 single-level files are icosahedral (like icon-global) and use a
-    # lowercase var token in the filename — raw download works; crop does not.
-    url_template: "https://opendata.dwd.de/weather/nwp/icon-d2/grib/{cycle:%H}/{var_lc}/icon-d2_germany_icosahedral_single-level_{date:%Y%m%d%H}_{step:03d}_2d_{var_lc}.grib2.bz2"
+    url_template: "https://opendata.dwd.de/weather/nwp/v1/m/icon-d2/p/{var}/r/{cycle:%Y-%m-%dT%H}%3A00/s/PT{step:03d}H00M.grib2"
     request_options:
-      pl_url_template: "https://opendata.dwd.de/weather/nwp/icon-d2/grib/{cycle:%H}/{var_lc}/icon-d2_germany_icosahedral_pressure-level_{date:%Y%m%d%H}_{step:03d}_{level}_{var_lc}.grib2.bz2"
+      pl_url_template: "https://opendata.dwd.de/weather/nwp/v1/m/icon-d2/p/{var}/lvt1/100/lv1/{level_pa}/r/{cycle:%Y-%m-%dT%H}%3A00/s/PT{step:03d}H00M.grib2"
     bands:
-      temperature_2m: t_2m
-      precipitation_acc: tot_prec
-      dewpoint_2m: td_2m
-      relative_humidity_2m: relhum_2m
-      wind_u_10m: u_10m
-      wind_v_10m: v_10m
-      wind_gust: vmax_10m
-      pressure_msl: pmsl
-      surface_pressure: ps
-      total_cloud_cover: clct
-      cape: cape_ml
-      # Pressure-level (3-D) via the pl_url_template — "var@level" (fi = geopotential).
-      geopotential_height_1000hPa: "fi@1000"
-      geopotential_height_925hPa: "fi@925"
-      geopotential_height_850hPa: "fi@850"
-      geopotential_height_700hPa: "fi@700"
-      geopotential_height_600hPa: "fi@600"
-      geopotential_height_500hPa: "fi@500"
-      geopotential_height_400hPa: "fi@400"
-      geopotential_height_300hPa: "fi@300"
-      geopotential_height_250hPa: "fi@250"
-      geopotential_height_200hPa: "fi@200"
-      geopotential_height_150hPa: "fi@150"
-      geopotential_height_100hPa: "fi@100"
-      geopotential_height_50hPa: "fi@50"
-      temperature_1000hPa: "t@1000"
-      temperature_925hPa: "t@925"
-      temperature_850hPa: "t@850"
-      temperature_700hPa: "t@700"
-      temperature_600hPa: "t@600"
-      temperature_500hPa: "t@500"
-      temperature_400hPa: "t@400"
-      temperature_300hPa: "t@300"
-      temperature_250hPa: "t@250"
-      temperature_200hPa: "t@200"
-      temperature_150hPa: "t@150"
-      temperature_100hPa: "t@100"
-      temperature_50hPa: "t@50"
-      wind_u_1000hPa: "u@1000"
-      wind_u_925hPa: "u@925"
-      wind_u_850hPa: "u@850"
-      wind_u_700hPa: "u@700"
-      wind_u_600hPa: "u@600"
-      wind_u_500hPa: "u@500"
-      wind_u_400hPa: "u@400"
-      wind_u_300hPa: "u@300"
-      wind_u_250hPa: "u@250"
-      wind_u_200hPa: "u@200"
-      wind_u_150hPa: "u@150"
-      wind_u_100hPa: "u@100"
-      wind_u_50hPa: "u@50"
-      wind_v_1000hPa: "v@1000"
-      wind_v_925hPa: "v@925"
-      wind_v_850hPa: "v@850"
-      wind_v_700hPa: "v@700"
-      wind_v_600hPa: "v@600"
-      wind_v_500hPa: "v@500"
-      wind_v_400hPa: "v@400"
-      wind_v_300hPa: "v@300"
-      wind_v_250hPa: "v@250"
-      wind_v_200hPa: "v@200"
-      wind_v_150hPa: "v@150"
-      wind_v_100hPa: "v@100"
-      wind_v_50hPa: "v@50"
-      relative_humidity_1000hPa: "relhum@1000"
-      relative_humidity_925hPa: "relhum@925"
-      relative_humidity_850hPa: "relhum@850"
-      relative_humidity_700hPa: "relhum@700"
-      relative_humidity_600hPa: "relhum@600"
-      relative_humidity_500hPa: "relhum@500"
-      relative_humidity_400hPa: "relhum@400"
-      relative_humidity_300hPa: "relhum@300"
-      relative_humidity_250hPa: "relhum@250"
-      relative_humidity_200hPa: "relhum@200"
-      relative_humidity_150hPa: "relhum@150"
-      relative_humidity_100hPa: "relhum@100"
-      relative_humidity_50hPa: "relhum@50"
+      temperature_2m: T_2M
+      precipitation_acc: TOT_PREC
+      dewpoint_2m: TD_2M
+      relative_humidity_2m: RELHUM_2M
+      wind_u_10m: U_10M
+      wind_v_10m: V_10M
+      wind_gust: VMAX_10M
+      pressure_msl: PMSL
+      surface_pressure: PS
+      total_cloud_cover: CLCT
+      cape: CAPE_ML
+      # Pressure-level (3-D) via the pl_url_template — "VAR@level" in hPa (FI = geopotential).
+      geopotential_height_1000hPa: "FI@1000"
+      geopotential_height_850hPa: "FI@850"
+      geopotential_height_700hPa: "FI@700"
+      geopotential_height_600hPa: "FI@600"
+      geopotential_height_500hPa: "FI@500"
+      geopotential_height_400hPa: "FI@400"
+      geopotential_height_300hPa: "FI@300"
+      geopotential_height_250hPa: "FI@250"
+      geopotential_height_200hPa: "FI@200"
+      temperature_1000hPa: "T@1000"
+      temperature_850hPa: "T@850"
+      temperature_700hPa: "T@700"
+      temperature_600hPa: "T@600"
+      temperature_500hPa: "T@500"
+      temperature_400hPa: "T@400"
+      temperature_300hPa: "T@300"
+      temperature_250hPa: "T@250"
+      temperature_200hPa: "T@200"
+      wind_u_1000hPa: "U@1000"
+      wind_u_850hPa: "U@850"
+      wind_u_700hPa: "U@700"
+      wind_u_600hPa: "U@600"
+      wind_u_500hPa: "U@500"
+      wind_u_400hPa: "U@400"
+      wind_u_300hPa: "U@300"
+      wind_u_250hPa: "U@250"
+      wind_u_200hPa: "U@200"
+      wind_v_1000hPa: "V@1000"
+      wind_v_850hPa: "V@850"
+      wind_v_700hPa: "V@700"
+      wind_v_600hPa: "V@600"
+      wind_v_500hPa: "V@500"
+      wind_v_400hPa: "V@400"
+      wind_v_300hPa: "V@300"
+      wind_v_250hPa: "V@250"
+      wind_v_200hPa: "V@200"
+      relative_humidity_1000hPa: "RELHUM@1000"
+      relative_humidity_850hPa: "RELHUM@850"
+      relative_humidity_700hPa: "RELHUM@700"
+      relative_humidity_600hPa: "RELHUM@600"
+      relative_humidity_500hPa: "RELHUM@500"
+      relative_humidity_400hPa: "RELHUM@400"
+      relative_humidity_300hPa: "RELHUM@300"
+      relative_humidity_250hPa: "RELHUM@250"
+      relative_humidity_200hPa: "RELHUM@200"
 
   ens:                                    # ECMWF Open Data, IFS ENS control forecast
     provider: ecmwf-opendata
@@ -2032,7 +2014,7 @@ datasets:
       relative_humidity_100hPa: "RELATIVE_HUMIDITY__ISOBARIC_SURFACE@100"
       relative_humidity_50hPa: "RELATIVE_HUMIDITY__ISOBARIC_SURFACE@50"
 
-  icon-eps:                                  # DWD ICON-EPS ensemble (all members per file; icosahedral, raw; surface-only)
+  icon-eps:                                  # DWD ICON-EPS ensemble (one file per member; icosahedral, regridded; surface-only)
     provider: dwd-opendata
     title: "DWD ICON-EPS (global ensemble)"
     description: "DWD ICON global ensemble (40 members) on the native icosahedral grid, surface fields to 180 h."
@@ -2045,20 +2027,22 @@ datasets:
     format: grib2
     idx: false
     backend: direct-https
+    members: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30", "31", "32", "33", "34", "35", "36", "37", "38", "39", "40"]
     grid_kind: icosahedral
+    cell_size: 0.2
     mirrors: [origin]
-    url_template: "https://opendata.dwd.de/weather/nwp/icon-eps/grib/{cycle:%H}/{var_lc}/icon-eps_global_icosahedral_single-level_{date:%Y%m%d%H}_{step:03d}_{var_lc}.grib2.bz2"
+    url_template: "https://opendata.dwd.de/weather/nwp/v1/m/icon-eps/p/{var}/r/{cycle:%Y-%m-%dT%H}%3A00/e/{member:02d}/s/PT{step:03d}H00M.grib2"
     bands:
-      temperature_2m: t_2m
-      precipitation_acc: tot_prec
-      dewpoint_2m: td_2m
-      relative_humidity_2m: relhum_2m
-      wind_u_10m: u_10m
-      wind_v_10m: v_10m
-      wind_gust: vmax_10m
-      surface_pressure: ps
-      total_cloud_cover: clct
-  icon-eu-eps:                                  # DWD ICON-EPS ensemble (all members per file; icosahedral, raw; surface-only)
+      temperature_2m: T_2M
+      precipitation_acc: TOT_PREC
+      dewpoint_2m: TD_2M
+      relative_humidity_2m: RELHUM_2M
+      wind_u_10m: U_10M
+      wind_v_10m: V_10M
+      wind_gust: VMAX_10M
+      surface_pressure: PS
+      total_cloud_cover: CLCT
+  icon-eu-eps:                                  # DWD ICON-EU-EPS ensemble (one file per member; icosahedral, regridded; surface-only)
     provider: dwd-opendata
     title: "DWD ICON-EU-EPS (European ensemble)"
     description: "DWD ICON-EU ensemble (40 members) on the native icosahedral grid, surface fields to 120 h."
@@ -2071,20 +2055,20 @@ datasets:
     format: grib2
     idx: false
     backend: direct-https
+    members: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30", "31", "32", "33", "34", "35", "36", "37", "38", "39", "40"]
     grid_kind: icosahedral
+    cell_size: 0.1
     mirrors: [origin]
-    url_template: "https://opendata.dwd.de/weather/nwp/icon-eu-eps/grib/{cycle:%H}/{var_lc}/icon-eu-eps_europe_icosahedral_single-level_{date:%Y%m%d%H}_{step:03d}_{var_lc}.grib2.bz2"
+    url_template: "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu-eps/p/{var}/r/{cycle:%Y-%m-%dT%H}%3A00/e/{member:02d}/s/PT{step:03d}H00M.grib2"
     bands:
-      temperature_2m: t_2m
-      precipitation_acc: tot_prec
-      dewpoint_2m: td_2m
-      relative_humidity_2m: relhum_2m
-      wind_u_10m: u_10m
-      wind_v_10m: v_10m
-      wind_gust: vmax_10m
-      surface_pressure: ps
-      total_cloud_cover: clct
-  icon-d2-eps:                                  # DWD ICON-EPS ensemble (all members per file; icosahedral, raw; surface-only)
+      temperature_2m: T_2M
+      precipitation_acc: TOT_PREC
+      wind_u_10m: U_10M
+      wind_v_10m: V_10M
+      wind_gust: VMAX_10M
+      surface_pressure: PS
+      total_cloud_cover: CLCT
+  icon-d2-eps:                                  # DWD ICON-D2-EPS ensemble (one file per member; icosahedral, regridded; surface-only)
     provider: dwd-opendata
     title: "DWD ICON-D2-EPS (convective ensemble)"
     description: "DWD ICON-D2 ensemble (20 members) convection-allowing on the native icosahedral grid, to 48 h."
@@ -2097,19 +2081,21 @@ datasets:
     format: grib2
     idx: false
     backend: direct-https
+    members: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20"]
     grid_kind: icosahedral
+    cell_size: 0.02
     mirrors: [origin]
-    url_template: "https://opendata.dwd.de/weather/nwp/icon-d2-eps/grib/{cycle:%H}/{var_lc}/icon-d2-eps_germany_icosahedral_single-level_{date:%Y%m%d%H}_{step:03d}_2d_{var_lc}.grib2.bz2"
+    url_template: "https://opendata.dwd.de/weather/nwp/v1/m/icon-d2-eps/p/{var}/r/{cycle:%Y-%m-%dT%H}%3A00/e/{member:02d}/s/PT{step:03d}H00M.grib2"
     bands:
-      temperature_2m: t_2m
-      precipitation_acc: tot_prec
-      dewpoint_2m: td_2m
-      relative_humidity_2m: relhum_2m
-      wind_u_10m: u_10m
-      wind_v_10m: v_10m
-      wind_gust: vmax_10m
-      surface_pressure: ps
-      total_cloud_cover: clct
+      temperature_2m: T_2M
+      precipitation_acc: TOT_PREC
+      dewpoint_2m: TD_2M
+      relative_humidity_2m: RELHUM_2M
+      wind_u_10m: U_10M
+      wind_v_10m: V_10M
+      wind_gust: VMAX_10M
+      surface_pressure: PS
+      total_cloud_cover: CLCT
   nam-conusnest:                                  # NAM 5 km CONUS nest
     provider: noaa-nodd
     title: "NOAA NAM CONUS Nest"

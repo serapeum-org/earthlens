@@ -19,7 +19,8 @@ dispatched to a sibling `earthlens.nwp.centres` module.
 `OUTPUT_KIND` is fixed `"raster"`: every centre yields a GRIB2 file
 that the shared pipeline reads with `pyramids.grib.open_grib`, crops
 to the request bbox, and writes as a COG (`C3`); `aggregate=` reduces
-the `(cycle, step)` stack (`C6`).
+the `(cycle, step)` stack (`C6`). The DWD ICON models are not rasters, so
+they are regridded onto the bbox instead (`earthlens.nwp._icosahedral`).
 """
 
 from __future__ import annotations
@@ -27,7 +28,7 @@ from __future__ import annotations
 import datetime as dt
 import warnings
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 from loguru import logger
 
@@ -38,6 +39,7 @@ from earthlens.base import (
     TemporalExtent,
     crop_to_aoi,
     date_windows,
+    mask_to_geometry,
     to_datetime,
 )
 from earthlens.nwp._helpers import (
@@ -52,7 +54,9 @@ from earthlens.nwp.centres import resolve_centre
 
 if TYPE_CHECKING:
     from earthlens.aggregate import AggregationConfig
+    from earthlens.nwp._icosahedral import IcosahedralRegridder
     from earthlens.nwp.centres.base import _NWPCentre
+    from earthlens.nwp.centres.dwd import DWDCentre
 
 #: The download modes `NWP` accepts. `"subset"` fetches only the
 #: requested bands (`.idx` byte-range where the model has one, else the
@@ -175,6 +179,8 @@ class NWP(AbstractDataSource):
         self._crop_bbox: list[float] = []
         self._open_grib: Any = None
         self._write_cog: Any = None
+        #: One nearest-cell lookup per icosahedral model, for the same batch.
+        self._regridders: dict[str, IcosahedralRegridder] = {}
         self._steps_arg = steps
         self._horizon_arg = horizon
         self._members_arg = members
@@ -497,6 +503,7 @@ class NWP(AbstractDataSource):
             self._crop_bbox = []
             self._open_grib = None
             self._write_cog = None
+            self._regridders = {}
         return out
 
     def _fetch_one(self, product: RemoteProduct) -> Path:
@@ -528,18 +535,60 @@ class NWP(AbstractDataSource):
             meta.get("member"),
             whole=self._mode == "whole",
         )
-        dataset = self._open_grib(str(grib_path))
-        dataset = self._normalise_longitude(dataset)
-        # touch=False crops to the bbox *extent*; touch=True takes pyramids'
-        # cutline path, which masks the field but keeps the full grid extent
-        # (and historically crashed on the GRIB driver's EPSG:9122 CRS — fixed
-        # in pyramids 0.24.1, pyramids#403 / PY-1). We want the bbox window.
-        cropped = crop_to_aoi(dataset, self.space, bbox=self._crop_bbox, touch=False)
+        if meta["model"].grid_kind == "icosahedral":
+            cropped = self._regrid(cast("DWDCentre", centre), meta, grib_path)
+        else:
+            dataset = self._open_grib(str(grib_path))
+            dataset = self._normalise_longitude(dataset)
+            # touch=False crops to the bbox *extent*; touch=True takes pyramids'
+            # cutline path, which masks the field but keeps the full grid extent
+            # (and historically crashed on the GRIB driver's EPSG:9122 CRS —
+            # fixed in pyramids 0.24.1, pyramids#403 / PY-1). We want the bbox
+            # window.
+            cropped = crop_to_aoi(
+                dataset, self.space, bbox=self._crop_bbox, touch=False
+            )
         target = self.root_dir / cog_name(
             meta["model_key"], meta["cycle"], meta["step"], meta.get("member")
         )
         self._write_cog(cropped, str(target))
         return target
+
+    def _regrid(self, centre: DWDCentre, meta: dict[str, Any], grib_path: Path) -> Any:
+        """Put one icosahedral GRIB2 on a regular raster over the request bbox.
+
+        The nearest-cell lookup is built from the model's cell centres on the
+        first step and reused for the rest of the batch.
+
+        Args:
+            centre: The centre that fetched the file.
+            meta: The product's metadata from `_search`.
+            grib_path: The fetched GRIB2.
+
+        Returns:
+            The raster `Dataset`, masked to the polygon when `aoi=` has one.
+        """
+        from earthlens.nwp._icosahedral import IcosahedralRegridder, read_fields
+
+        key, model, params = meta["model_key"], meta["model"], meta["params"]
+        if key not in self._regridders:
+            grid_path = centre.fetch_grid(model, meta["cycle"], meta.get("member"))
+            lat, lon = read_fields(grid_path)
+            west, south, east, north = self._crop_bbox
+            self._regridders[key] = IcosahedralRegridder(
+                lat.values,
+                lon.values,
+                lat.grid_id,
+                bbox=(west, south, east, north),
+                cell_size=model.cell_size,
+            )
+        raster = self._regridders[key].to_dataset(read_fields(grib_path), params)
+        if self.space.geometry is not None:
+            # The masked view of an in-memory raster cannot be written as a
+            # COG, and it loses the band names; a copy fixes the first.
+            raster = mask_to_geometry(raster, self.space).copy()
+            raster.band_names = params
+        return raster
 
     def _normalise_longitude(self, dataset):
         """Shift a 0–360° global grid to −180..180 when the bbox needs it.
@@ -652,25 +701,6 @@ class NWP(AbstractDataSource):
                 f"got {sorted(model_keys)}. Different models have different "
                 "native grids and cannot be co-registered into one stack — "
                 "issue one request per model."
-            )
-        # The only model row that is not a regular lat/lon raster is ICON
-        # global on its native icosahedral grid (DWD `icon_global_icosahedral_…`
-        # URL pattern). The shared COG stack reducer assumes co-registered
-        # rasters, so refuse the aggregation explicitly here rather than letting
-        # pyramids silently mis-grid an unstructured layout (the C4 / M12
-        # icosahedral guard).
-        only_key, only_model, _ = self._requests[0]
-        # `grid_kind` is the declarative source of truth for whether a row
-        # is co-registerable into a DatasetCollection stack. The catalog
-        # tags every icosahedral DWD ICON row (icon-global, icon-d2,
-        # icon-eps, icon-eu-eps, icon-d2-eps); every other row defaults to
-        # `"regular-latlon"`.
-        if only_model.grid_kind == "icosahedral":
-            raise NotImplementedError(
-                f"NWP aggregate: {only_key!r} is on an icosahedral grid "
-                "(not a regular lat/lon raster); aggregation is not "
-                "supported. Request a griddable model (ICON-EU, or a "
-                "regridded global feed) instead."
             )
         from pyramids.dataset import Dataset, DatasetCollection, GeoReference
         from pyramids.dataset.cog import write_cog

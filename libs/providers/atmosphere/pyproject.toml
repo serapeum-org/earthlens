@@ -51,7 +51,16 @@ isimip = ["isimip-client >=2"]
 # which pyramids-core 0.81+ routes through the `pyramids.compute_backend`
 # plugin; 0.3.0 is the first release implementing the `read_raster_array_lazy`
 # capability 0.81+ calls.
-nwp = ["herbie-data >=2026.3", "ecmwf-opendata >=0.3", "ecmwflibs; sys_platform == 'win32'", "pyramids-lazy >=0.4.0"]
+# eccodes + scipy decode and regrid the DWD ICON files, whose triangular grid GDAL
+# cannot open as a raster (nwp/_icosahedral.py).
+nwp = [
+    "herbie-data >=2026.3",
+    "ecmwf-opendata >=0.3",
+    "eccodes >=2.37",
+    "ecmwflibs; sys_platform == 'win32'",
+    "pyramids-lazy >=0.4.0",
+    "scipy >=1.11",
+]
 radar = ["earthlens-core[s3]"]
 goes = ["earthlens-core[s3]"]
 tropycal = ["tropycal >=1.5.2", "cartopy >=0.22"]
