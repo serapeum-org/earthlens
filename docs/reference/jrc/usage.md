@@ -33,7 +33,7 @@ from pyramids.dataset import Dataset
 
 depth = Dataset.read_file("efhm_out/efhm_RP100.tif")
 depth.epsg                  # 4326 (WGS84)
-array = depth.read_array()  # river-flood water depth in metres (-9999 = no data)
+array = depth.io.read_array()  # river-flood water depth in metres (-9999 = no data)
 ```
 
 The `efhm`, `jrc-flood`, `jrc-flood-hazard`, and `jrc:european-flood-hazard` aliases route to the

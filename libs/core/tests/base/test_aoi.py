@@ -3,6 +3,7 @@ from __future__ import annotations
 import pytest
 
 from earthlens.base.spatial import (
+    AoiFileNotFoundError,
     crop_to_aoi,
     estimate_pixel_dims,
     load_aoi,
@@ -502,6 +503,55 @@ def _vector_file(tmp_path, geom, name, crs="EPSG:4326"):
 class TestResolveAoiFile:
     """`aoi=` accepting a vector file path (#1448)."""
 
+    def test_unsupported_suffix_or_bad_wkt_raises_valueerror(self):
+        """A string that is neither a supported vector file nor valid WKT raises ValueError (#1454)."""
+        with pytest.raises(
+            ValueError, match="not a supported vector file or valid WKT"
+        ) as exc:
+            resolve_aoi("basin.kml")
+        assert "basin.kml" in str(exc.value), str(exc.value)
+
+    @pytest.mark.parametrize("name", ["bad.geojson", "bad.gpkg", "bad.shp", "bad.fgb"])
+    def test_unreadable_file_raises_valueerror(self, tmp_path, name):
+        """A file that exists but cannot be read raises a ValueError naming it."""
+        path = tmp_path / name
+        path.write_bytes(b"not a vector file")
+        with pytest.raises(ValueError, match="could not be read") as exc:
+            resolve_aoi(str(path))
+        assert name in str(exc.value), str(exc.value)
+
+    def test_wrongly_encoded_file_raises_valueerror_naming_it(self, tmp_path):
+        """A Latin-1 GeoJSON raises a ValueError that names the file."""
+        path = tmp_path / "latin1.geojson"
+        feature = '{"type": "Feature", "properties": {"n": "\xe9"}, "geometry": null}'
+        text = '{"type": "FeatureCollection", "features": [' + feature + "]}"
+        path.write_bytes(text.encode("latin-1"))
+        with pytest.raises(ValueError, match="latin1.geojson could not be read"):
+            resolve_aoi(str(path))
+
+    @pytest.mark.parametrize("geometry", [None, "null"], ids=["empty", "null"])
+    def test_file_without_geometry_raises_valueerror(self, tmp_path, geometry):
+        """A file with no features, or only null geometries, is rejected by name."""
+        feature = '{"type": "Feature", "properties": {}, "geometry": null}'
+        path = tmp_path / "bare.geojson"
+        path.write_text(
+            '{"type": "FeatureCollection", "features": ['
+            + (feature if geometry else "")
+            + "]}",
+            encoding="utf-8",
+        )
+        with pytest.raises(ValueError, match="bare.geojson has no geometry"):
+            resolve_aoi(str(path))
+
+    def test_attribute_table_raises_valueerror(self, tmp_path):
+        """A GeoPackage holding only an attribute table is rejected by name."""
+        pd = pytest.importorskip("pandas")
+        pyogrio = pytest.importorskip("pyogrio")
+        path = tmp_path / "table.gpkg"
+        pyogrio.write_dataframe(pd.DataFrame({"a": [1]}), path)
+        with pytest.raises(ValueError, match="table.gpkg has no geometry"):
+            resolve_aoi(str(path))
+
     def test_str_path_matches_handloaded(self, tmp_path):
         """A string file path resolves to the same result as loading it by hand."""
         shapely = pytest.importorskip("shapely")
@@ -545,7 +595,7 @@ class TestResolveAoiFile:
 
     def test_missing_file_raises_filenotfound(self):
         """A vector-suffixed path that does not exist raises FileNotFoundError naming it."""
-        with pytest.raises(FileNotFoundError, match="missing.geojson"):
+        with pytest.raises(AoiFileNotFoundError, match="missing.geojson"):
             resolve_aoi("missing.geojson")
 
     def test_one_point_file_with_buffer_grows_to_square(self, tmp_path):

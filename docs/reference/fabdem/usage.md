@@ -35,7 +35,7 @@ from pyramids.dataset import Dataset
 
 dem = Dataset.read_file("fabdem_out/fabdem_V1-2.tif")
 dem.epsg                 # 4326 (WGS84)
-array = dem.read_array() # bare-earth elevation in metres
+array = dem.io.read_array() # bare-earth elevation in metres
 ```
 
 The `fab-dem` and `fabdem:bare-earth-dem` aliases route to the same backend.

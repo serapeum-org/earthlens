@@ -4,7 +4,7 @@ Two terminal conversions, both thin wrappers so the heavier machinery stays in
 pyramids:
 
 * `to_numpy` reads an already-downloaded pyramids `Dataset` into a numpy array
-  (`Dataset.read_array`), feeding the client-side zonal strategy and the Epic 2
+  (`Dataset.io.read_array`), feeding the client-side zonal strategy and the Epic 2
   raster operations.
 * `to_netcdf` writes a pyramids `DatasetCollection` (a multi-band / time stack)
   to NetCDF through `DatasetCollection.to_netcdf`.

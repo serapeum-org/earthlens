@@ -5,10 +5,14 @@ from __future__ import annotations
 import json
 
 import pytest
+import requests
 from typer.testing import CliRunner
 
 import earthlens.cli.download as dl
+from earthlens.base import AuthenticationError
+from earthlens.base.spatial import AoiFileNotFoundError
 from earthlens.cli.app import app
+from earthlens.earthlens import UnknownOptionError
 
 pytestmark = pytest.mark.cli
 
@@ -51,7 +55,7 @@ class TestArgumentMapping:
 
     def test_example_maps_dataset_variables_path(self, monkeypatch, tmp_path):
         """The README example maps to dataset=, variables=[...] and path=."""
-        capture = _patch(monkeypatch)
+        capture = _patch(monkeypatch, result=[tmp_path / "out.tif"])
         result = runner.invoke(
             app,
             [
@@ -196,7 +200,7 @@ class TestErrors:
 
     def test_multi_alias_provider_id_resolves(self, monkeypatch):
         """A provider id that fronts one source under several aliases resolves (#1451 M1)."""
-        capture = _patch(monkeypatch)
+        capture = _patch(monkeypatch, result=["out.geojson"])
         result = runner.invoke(app, ["download", "risk_indicators"])
         assert result.exit_code == 0, result.output
         assert capture.kwargs["data_source"] == "risk-indicators", capture.kwargs
@@ -221,7 +225,7 @@ class TestErrors:
         monkeypatch.setattr(dl, "_download", _RaisingDownload(exc))
         result = runner.invoke(app, ["download", "ecmwf"])
         assert result.exit_code != 0, result.output
-        assert "ecmwf" in result.output, result.output
+        assert "earthlens[ecmwf]" in result.output, result.output
 
 
 class _FakeInstance:
@@ -426,3 +430,139 @@ class TestNativeAoiFilePath:
         mask = el.datasource.space.geometry
         assert isinstance(mask, FeatureCollection), type(mask)
         assert len(mask) == 1, len(mask)
+
+
+class TestErrorReporting:
+    """Failures exit non-zero with a clean message, never a traceback (#1454)."""
+
+    def test_empty_result_exits_1(self, monkeypatch):
+        """A run that writes nothing exits 1 and says so, instead of a silent 0."""
+        _patch(monkeypatch, result=[])
+        result = runner.invoke(app, ["download", "chc"])
+        assert result.exit_code == 1, result.output
+        assert "no files were written" in result.output, result.output
+
+    def test_empty_result_still_prints_json_object_then_exits_1(self, monkeypatch):
+        """With --json the report object is printed first, then the run exits 1."""
+        _patch(monkeypatch, result=[])
+        result = runner.invoke(app, ["download", "ecmwf", "--json"])
+        assert result.exit_code == 1, result.output
+        assert json.loads(result.stdout)["outputs"] == [], result.stdout
+        assert "no files were written" in result.stderr, result.stderr
+
+    def test_authentication_error_exits_1_without_traceback(self, monkeypatch):
+        """A backend auth failure shows its message and exits 1, no traceback."""
+        exc = AuthenticationError("no CDS login: set up ~/.cdsapirc")
+        monkeypatch.setattr(dl, "_download", _RaisingDownload(exc))
+        result = runner.invoke(app, ["download", "ecmwf"])
+        assert result.exit_code == 1, result.output
+        assert "no CDS login" in result.output, result.output
+        assert isinstance(result.exception, SystemExit), repr(result.exception)
+
+    def test_bare_import_error_exits_1(self, monkeypatch):
+        """A non-ModuleNotFound ImportError still exits 1 with its message."""
+        monkeypatch.setattr(dl, "_download", _RaisingDownload(ImportError("ee broke")))
+        result = runner.invoke(app, ["download", "gee"])
+        assert result.exit_code == 1, result.output
+        assert "ee broke" in result.output, result.output
+        assert isinstance(result.exception, SystemExit), repr(result.exception)
+
+    def test_missing_sdk_names_the_bracketed_extra(self, monkeypatch):
+        """The hint keeps its `[s3]` extra — Rich must not read it as markup."""
+        exc = ModuleNotFoundError("No module named 'utm'", name="utm")
+        monkeypatch.setattr(dl, "_download", _RaisingDownload(exc))
+        result = runner.invoke(app, ["download", "s3"])
+        assert result.exit_code == 1, result.output
+        assert "earthlens[s3]" in result.output, result.output
+
+    def test_missing_sdk_without_a_module_name(self, monkeypatch):
+        """An import error that carries no module name does not print `(None)`."""
+        exc = ModuleNotFoundError("isimip-client is not installed")
+        monkeypatch.setattr(dl, "_download", _RaisingDownload(exc))
+        result = runner.invoke(app, ["download", "isimip"])
+        assert "None" not in result.output, result.output
+        assert "earthlens[isimip]" in result.output, result.output
+
+    def test_missing_file_exits_2_naming_the_file(self, monkeypatch):
+        """A missing aoi file exits 2 with the path, not a FileNotFoundError traceback."""
+        exc = AoiFileNotFoundError("aoi file not found: missing.geojson")
+        monkeypatch.setattr(dl, "_download", _RaisingDownload(exc))
+        result = runner.invoke(app, ["download", "chc"])
+        assert result.exit_code == 2, result.output
+        assert "missing.geojson" in result.output, result.output
+        assert isinstance(result.exception, SystemExit), repr(result.exception)
+
+    def test_unknown_option_exits_2_without_traceback(self, monkeypatch):
+        """An unknown backend option exits 2 with the facade's message, no traceback."""
+        exc = UnknownOptionError(
+            "the 'chc' backend got an unexpected keyword argument 'foo'."
+        )
+        monkeypatch.setattr(dl, "_download", _RaisingDownload(exc))
+        result = runner.invoke(app, ["download", "chc"])
+        assert result.exit_code == 2, result.output
+        assert "unexpected keyword argument 'foo'" in result.output, result.output
+        assert isinstance(result.exception, SystemExit), repr(result.exception)
+
+    def test_value_error_message_keeps_both_quotes(self, monkeypatch):
+        """A message that starts with a quoted name keeps its opening quote."""
+        exc = ValueError("'nope' is not a curated CHIRPS dataset")
+        monkeypatch.setattr(dl, "_download", _RaisingDownload(exc))
+        result = runner.invoke(app, ["download", "chc"])
+        assert result.exit_code == 2, result.output
+        assert "'nope' is not a curated CHIRPS dataset" in result.output, result.output
+
+    def test_key_error_shows_message_without_repr_quotes(self, monkeypatch):
+        """A KeyError prints its message, not Python's repr-quoted form."""
+        exc = KeyError("'nope' is not a curated CHIRPS dataset")
+        monkeypatch.setattr(dl, "_download", _RaisingDownload(exc))
+        result = runner.invoke(app, ["download", "chc"])
+        assert result.exit_code == 2, result.output
+        assert "'nope' is not a curated CHIRPS dataset" in result.output, result.output
+        assert "\"'nope'" not in result.output, result.output
+
+    def test_long_message_is_not_wrapped(self, monkeypatch):
+        """A long path stays on one line when stderr is captured."""
+        path = "inputs/" + "upper_magdalena_basin_" * 8 + ".geojson"
+        exc = AoiFileNotFoundError(f"aoi file not found: {path}")
+        monkeypatch.setattr(dl, "_download", _RaisingDownload(exc))
+        result = runner.invoke(app, ["download", "chc"])
+        assert path in result.output, result.output
+
+    @pytest.mark.parametrize(
+        ("exc", "code"),
+        [
+            (RuntimeError("none of the 1 planned object(s) exist"), 1),
+            (requests.ConnectionError("connection refused"), 1),
+            (requests.exceptions.JSONDecodeError("not JSON", "", 0), 1),
+            (PermissionError("403 for s3://bucket/key"), 1),
+            (FileNotFoundError("cannot find the path: Q:/data"), 1),
+            (NotImplementedError("pass allow_large_archive=True"), 2),
+        ],
+        ids=[
+            "not-served",
+            "network",
+            "bad-json",
+            "forbidden",
+            "no-path",
+            "unsupported",
+        ],
+    )
+    def test_provider_errors_exit_without_traceback(self, monkeypatch, exc, code):
+        """An unserved request exits 1 and an unsupported one 2, each with its message."""
+        monkeypatch.setattr(dl, "_download", _RaisingDownload(exc))
+        result = runner.invoke(app, ["download", "chc"])
+        assert result.exit_code == code, result.output
+        assert str(exc) in result.output, result.output
+        assert isinstance(result.exception, SystemExit), repr(result.exception)
+
+    def test_unwritable_out_exits_1(self, monkeypatch, tmp_path):
+        """An --out that is already a file exits 1 with a message naming it."""
+        import pandas as pd
+
+        out = tmp_path / "taken"
+        out.write_text("", encoding="utf-8")
+        _patch(monkeypatch, result=pd.DataFrame({"value": [1]}))
+        result = runner.invoke(app, ["download", "openaq", "--out", str(out)])
+        assert result.exit_code == 1, result.output
+        assert "taken" in result.output, result.output
+        assert isinstance(result.exception, SystemExit), repr(result.exception)

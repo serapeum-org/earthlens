@@ -162,6 +162,30 @@ def test_polygon_aoi_masks_band_before_write(
     assert result[0].exists()
 
 
+def test_polygon_aoi_writes_a_masked_geotiff_from_a_real_file(tmp_path: Path):
+    """Masking a real NetCDF band to a triangle writes a GeoTIFF with cells removed."""
+    np = pytest.importorskip("numpy")
+    from pyramids.dataset import Dataset as Raster
+    from pyramids.dataset import GeoReference
+    from pyramids.netcdf import NetCDF
+
+    nc_path = tmp_path / "gebco.nc"
+    NetCDF.from_array(
+        np.full((20, 20), -100.0, dtype="float32"),
+        geo_ref=GeoReference(geo=(-18.0, 0.05, 0.0, 26.0, 0.0, -0.05), epsg=4326),
+        variable_name="elevation",
+        no_data_value=-9999.0,
+    ).to_file(str(nc_path))
+    wkt = "POLYGON ((-18 25, -17 25, -17 26, -18 25))"
+    backend = Bathymetry(dataset="gebco_2020", aoi=wkt, path=tmp_path)
+    target = tmp_path / "gebco.tif"
+
+    backend._to_geotiff(nc_path, "elevation", target)
+
+    kept = Raster.read_file(target).io.read_array(masked=True).count()
+    assert 0 < kept < 400, kept
+
+
 def test_download_rejects_aggregate(tmp_path: Path):
     """A non-None aggregate is rejected for the static DEM."""
     backend = _make("gebco_2020", tmp_path)

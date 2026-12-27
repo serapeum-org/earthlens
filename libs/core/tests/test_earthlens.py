@@ -1035,8 +1035,10 @@ class TestFacadeOptions:
 
     @pytest.mark.chc
     def test_unexpected_kwarg_raises_typeerror(self, tmp_path):
-        """An unknown backend kwarg is rejected up front with a TypeError."""
-        with pytest.raises(TypeError, match="unexpected keyword argument 'foo'"):
+        """An unknown backend kwarg is rejected up front with an UnknownOptionError."""
+        from earthlens.earthlens import UnknownOptionError
+
+        with pytest.raises(TypeError, match="unexpected keyword argument 'foo'") as exc:
             EarthLens(
                 data_source="chc",
                 variables=["precipitation"],
@@ -1045,6 +1047,7 @@ class TestFacadeOptions:
                 path=str(tmp_path),
                 foo="bar",
             )
+        assert isinstance(exc.value, UnknownOptionError), type(exc.value)
 
     @pytest.mark.gee
     def test_unexpected_kwarg_suggests_closest(self):
