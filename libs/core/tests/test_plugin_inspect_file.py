@@ -31,6 +31,24 @@ def _write_raster(path: Path, values: np.ndarray) -> Path:
     return path
 
 
+class _Era5File:
+    """A stand-in for a CDS NetCDF file, whose time axis is called valid_time."""
+
+    variable_names = ["t2m"]
+
+    def __init__(self, raster: Path):
+        self._raster = raster
+
+    def get_time_variable(self, name: str, time_format: str) -> list[str] | None:
+        """Answer only for the name the CDS uses."""
+        dates = ["2022-06-01 00:00", "2022-06-01 06:00"]
+        return dates if name == "valid_time" else None
+
+    def get_variable(self, name: str) -> Dataset:
+        """Return a raster in place of the variable."""
+        return Dataset.read_file(self._raster)
+
+
 class TestDescribe:
     """Each supported file type reports the facts that the skill relies on."""
 
@@ -103,24 +121,12 @@ class TestDescribe:
 
     def test_netcdf_reports_every_time_step(self, tmp_path, monkeypatch):
         """Dates come from whichever time axis the file has."""
-
-        class _Container:
-            variable_names = ["t2m"]
-
-            def get_time_variable(self, name, time_format):
-                """Answer only for the name the CDS uses."""
-                dates = ["2022-06-01 00:00", "2022-06-01 06:00"]
-                return dates if name == "valid_time" else None
-
-            def get_variable(self, name):
-                """Return a raster in place of the variable."""
-                values = np.array([[280.0, 290.0]], dtype="float32")
-                return Dataset.read_file(_write_raster(tmp_path / "t.tif", values))
-
+        values = np.array([[280.0, 290.0]], dtype="float32")
+        raster = _write_raster(tmp_path / "t.tif", values)
         path = tmp_path / "era5.nc"
         path.touch()
         monkeypatch.setattr(
-            inspect_file.NetCDF, "read_file", lambda _path: _Container()
+            inspect_file.NetCDF, "read_file", lambda _path: _Era5File(raster)
         )
         report = inspect_file.describe(path)
         assert report["steps"] == 2
