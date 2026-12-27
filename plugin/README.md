@@ -34,14 +34,14 @@ plugin/
     references/                   guides that Claude opens when it needs them
     scripts/inspect_file.py       reports what is in a location file or a downloaded file
   evals/                          requests to Claude with checks, run by hand
-  tests/                          tests for the script and the version
+  tests/                          tests for the script, the version, and the names the skill uses
 ```
 
 ## Check a change
 
 ```bash
 claude plugin validate plugin --strict
-uv run --locked pytest -c pyproject.toml plugin/tests
+uv run --locked --extra ecmwf --extra gee pytest -c pyproject.toml plugin/tests
 ```
 
 The tests in `tests/` run in their own workflow, `.github/workflows/plugin.yml`.

@@ -8,13 +8,15 @@ permissions:
   contents: read
 
 on:
-  # `pyproject.toml` holds the version the plugin has to match, and `uv.lock` the pyramids
-  # version that the inspection script runs on.
+  # The tests read the version in `pyproject.toml`, run the inspection script on the pyramids
+  # in `uv.lock`, and look up the skill's commands and datasets in the CLI and the catalogs.
   pull_request:
     paths:
       - "plugin/**"
       - "pyproject.toml"
       - "uv.lock"
+      - "libs/core/src/earthlens/cli/**"
+      - "libs/providers/**/*.yaml"
       - ".github/workflows/plugin.yml"
   push:
     branches: [main]
@@ -22,6 +24,8 @@ on:
       - "plugin/**"
       - "pyproject.toml"
       - "uv.lock"
+      - "libs/core/src/earthlens/cli/**"
+      - "libs/providers/**/*.yaml"
       - ".github/workflows/plugin.yml"
   workflow_dispatch:
 
@@ -48,7 +52,8 @@ jobs:
         uses: serapeum-org/github-actions/actions/python-setup/uv@38c111084f99d5ff5f4a1e63bedce48fe33a10c0 # uv/v1.2.1
         with:
           python-version: "3.12"
-          install-groups: "groups: dev"
+          # The `ecmwf` and `gee` catalogs only load with their extras installed.
+          install-groups: "groups: dev, extras: ecmwf gee"
           version: "0.11.29"
 
       - name: Run the plugin tests

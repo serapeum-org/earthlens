@@ -62,6 +62,9 @@ Read [choosing-a-dataset.md](references/choosing-a-dataset.md) first.
   word, such as `chirps` or `sentinel`. The query is matched as one piece of text, so `ERA5 Land` finds nothing but
   `era5-land` does. Try other spellings, and `earthlens datasets list --provider <source>`, before you say that
   earthlens does not have it. Do not invent an id.
+- **A source was skipped:** without its extra, `ecmwf` or `gee` is left out of every search, and `datasets show` says
+  that it has no such dataset. The only sign is `warning: skipped provider` on stderr. The dataset may well exist, so
+  install the extra as in step 5, then look again.
 - **The user only described the data**, such as "rainfall" or "a satellite image": offer two or three datasets with
   their differences, say which one you would pick, and stop there until they answer. Go on without asking only if they
   told you to choose, or if a single dataset meets what they asked for.
