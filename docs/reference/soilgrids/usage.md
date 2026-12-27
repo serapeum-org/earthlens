@@ -63,7 +63,7 @@ from pyramids.dataset import Dataset
 
 ph = Dataset.read_file("soil_out/phh2o_0-5cm_mean.tif")
 ph.epsg                              # 4326 (WGS84, the default output CRS)
-scaled = ph.read_array()             # e.g. 65  (pH x10)
+scaled = ph.io.read_array()             # e.g. 65  (pH x10)
 real_ph = scaled / 10.0              # -> 6.5   (phh2o scale factor is 10)
 ```
 

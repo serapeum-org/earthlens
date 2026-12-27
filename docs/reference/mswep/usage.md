@@ -97,7 +97,7 @@ granules with no server-side crop. Clip after download with pyramids:
 ```python
 from pyramids.netcdf import NetCDF
 
-NetCDF.read_file(paths[0]).subset(bounds=(-20, 0, 55, 40))
+NetCDF.read_file(paths[0]).selection.subset("precipitation", bbox=(-20, 0, 55, 40))
 ```
 
 ## Errors worth catching

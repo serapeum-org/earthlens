@@ -32,7 +32,7 @@ from pyramids.dataset import Dataset
 
 wind = Dataset.read_file("atlas_out/wind_100m.tif")
 wind.epsg                  # 4326 (WGS84)
-array = wind.read_array()  # mean wind speed at 100 m, in m/s
+array = wind.io.read_array()  # mean wind speed at 100 m, in m/s
 ```
 
 ## Wind is windowed; solar downloads once

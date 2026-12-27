@@ -39,7 +39,7 @@ from pyramids.dataset import Dataset
 
 dem = Dataset.read_file(str(paths[0]))
 dem.epsg              # 4326 (WGS84)
-array = dem.read_array()   # elevation in metres (EGM2008 vertical datum)
+array = dem.io.read_array()   # elevation in metres (EGM2008 vertical datum)
 ```
 
 Copernicus DEM's vertical datum is **EGM2008**, and the horizontal datum
@@ -55,7 +55,7 @@ want; if you need ellipsoidal heights, add the geoid separation.
 from pyramids.dataset import Dataset
 
 dem = Dataset.read_file(str(paths[0]))
-cropped = dem.crop([31.2, 30.2, 31.8, 30.8])  # [west, south, east, north]
+cropped = dem.spatial.crop(bbox=[31.2, 30.2, 31.8, 30.8], epsg=4326)  # [west, south, east, north]
 ```
 
 ## Mosaicking neighbouring tiles

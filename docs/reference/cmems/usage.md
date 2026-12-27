@@ -168,8 +168,8 @@ from pyramids.netcdf import NetCDF
 
 paths = cmems.download()
 nc = NetCDF.read_file(str(paths[0]), read_only=True)
-list(nc.meta_data.variables)          # ['time', 'lat', 'lon', 'depth', 'thetao', ...]
-thetao_attrs = nc.meta_data.variables["thetao"]
+list(nc.metadata.variables)          # ['time', 'lat', 'lon', 'depth', 'thetao', ...]
+thetao_attrs = nc.metadata.variables["thetao"]
 thetao_attrs.long_name                # 'Sea water potential temperature'
 thetao_attrs.unit                     # 'degrees_C'
 arr = nc.read_array("thetao")         # numpy ndarray (time, depth, lat, lon)
