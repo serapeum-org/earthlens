@@ -194,6 +194,13 @@ class TestIcosahedralRegridder:
         with pytest.raises(ValueError, match="different grid"):
             self._regridder(lat, lon, (2, 47, 3, 48)).to_dataset(fields, ["p"])
 
+    def test_a_missing_field_raises(self, tmp_path):
+        """A GRIB2 holding fewer fields than requested bands is refused."""
+        lat, lon = _mesh()
+        fields = self._field(tmp_path, np.ones(lat.size))
+        with pytest.raises(ValueError, match=r"1 field\(s\) for the 2"):
+            self._regridder(lat, lon, (2, 47, 3, 48)).to_dataset(fields, ["a", "b"])
+
 
 V1 = "https://x/{var}/r/{cycle:%Y-%m-%dT%H}%3A00/s/PT{step:03d}H00M.grib2"
 

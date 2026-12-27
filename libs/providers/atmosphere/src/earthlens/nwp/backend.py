@@ -584,10 +584,8 @@ class NWP(AbstractDataSource):
             )
         raster = self._regridders[key].to_dataset(read_fields(grib_path), params)
         if self.space.geometry is not None:
-            # The masked view of an in-memory raster cannot be written as a
-            # COG, and it loses the band names; a copy fixes the first.
-            raster = mask_to_geometry(raster, self.space).copy()
-            raster.band_names = params
+            raster = mask_to_geometry(raster, self.space)
+            raster.band_names = params  # Masking drops them.
         return raster
 
     def _normalise_longitude(self, dataset):
