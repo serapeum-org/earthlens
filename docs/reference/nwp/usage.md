@@ -179,6 +179,9 @@ Aggregation requires a **single model** per request — different models
 have different native grids and cannot be co-registered into one stack.
 Issue one request per model.
 
+Ensemble members are reduced separately: `members=["1", "2"]` writes one file per
+window and member, named `…_m1.tif` and `…_m2.tif`.
+
 !!! warning "Accumulated fields"
     `precipitation_acc` (and other `*_acc` fields) are **accumulations**
     over a step-dependent window, not instantaneous values. Reducing

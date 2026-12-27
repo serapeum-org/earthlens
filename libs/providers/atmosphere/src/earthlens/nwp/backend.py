@@ -46,7 +46,7 @@ from earthlens.base import (
 from earthlens.nwp._helpers import (
     cog_name,
     enumerate_cycles,
-    parse_cog_valid_time,
+    parse_cog_name,
     window_labels,
 )
 from earthlens.nwp._warnings import RetentionWarning
@@ -665,10 +665,11 @@ class NWP(AbstractDataSource):
         """Reduce the `(cycle, step)` COG stack into per-window COGs (`C6`).
 
         Labels each COG by the window its **valid time** (`cycle + step`)
-        falls in, then reduces the co-registered stack with `config.op`
+        falls in, plus its ensemble member if it has one, then reduces the
+        co-registered stack with `config.op`
         via `DatasetCollection.groupby(labels).<op>()` — the COG analog
         of the NetCDF reducer the observation-time backends use. One COG
-        is written per window.
+        is written per window and member.
 
         Aggregation requires a **single model**: different models have
         different native grids and cannot be co-registered into one
@@ -723,10 +724,17 @@ class NWP(AbstractDataSource):
         )
         out_dir.mkdir(parents=True, exist_ok=True)
 
-        dated = sorted((parse_cog_valid_time(p), str(p)) for p in paths)
+        dated = sorted((parse_cog_name(p)[0], str(p)) for p in paths)
         times = [t for t, _ in dated]
         files = [f for _, f in dated]
-        labels = window_labels(times, config.freq)
+        # The reduction is over time only, so each member keeps its own window.
+        members = [parse_cog_name(f)[1] for f in files]
+        labels = [
+            label if member is None else f"{label}_m{member}"
+            for label, member in zip(
+                window_labels(times, config.freq), members, strict=True
+            )
+        ]
         grouped = DatasetCollection.from_files(files).groupby(labels)
         reduced = getattr(grouped, op)(skipna=config.skipna)
         reference = Dataset.read_file(files[0])

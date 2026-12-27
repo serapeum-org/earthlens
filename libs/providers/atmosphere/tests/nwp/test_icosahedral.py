@@ -235,10 +235,11 @@ class _FakeDWD:
         """Return the GRIB2 for the variable named in the address."""
         self.urls.append(url)
         step = int(url.rsplit("PT", 1)[1][:3])
+        member = int(url.split("/e/")[1][:2]) if "/e/" in url else 0
         body = {
             "CLAT": lambda: _message(self.lat, CLAT),
             "CLON": lambda: _message(self.lon, CLON),
-            "T_2M": lambda: _message(self.lat + 273.15 + step, T_2M),
+            "T_2M": lambda: _message(self.lat + 273.15 + step + 10 * member, T_2M),
             "TOT_PREC": lambda: _message(self.lon + 1.0, TOT_PREC),
         }[url.split("/")[3]]()
         return _Response(body)
@@ -371,6 +372,36 @@ class TestIcosahedralDownload:
         np.testing.assert_array_equal(
             np.isnan(np.squeeze(reduced.io.read_array())), gaps
         )
+
+    def test_aggregate_keeps_ensemble_members_apart(self, tmp_path, dwd):
+        """Each member gets its own time mean instead of one blended file."""
+        from pyramids.dataset import Dataset
+
+        nwp = _icon(
+            tmp_path,
+            steps=[0, 2],
+            members=["1", "2"],
+            variables={"icon-eu": ["temperature_2m"]},
+        )
+        key, model, params = nwp._requests[0]
+        ensemble = {
+            "members": ["1", "2"],
+            "url_template": V1.replace("/s/", "/e/{member:02d}/s/"),
+        }
+        nwp._requests = [(key, model.model_copy(update=ensemble), params)]
+        paths = nwp.download(
+            progress_bar=False,
+            errors="raise",
+            aggregate=AggregationConfig(freq="1D", op="mean", out_dir=tmp_path / "d"),
+        )
+        assert [p.name for p in paths] == [
+            "icon-eu_mean_1D_2026122700_m1.tif",
+            "icon-eu_mean_1D_2026122700_m2.tif",
+        ]
+        source = _nearest(dwd.lat, dwd.lon, 48.95, 2.05)
+        means = [np.squeeze(Dataset.read_file(p).io.read_array())[0, 0] for p in paths]
+        expected = dwd.lat[source] + 1 + np.array([10, 20])
+        np.testing.assert_allclose(means, expected, atol=1e-3)
 
 
 def _over_triangle(nwp: NWP) -> NWP:
