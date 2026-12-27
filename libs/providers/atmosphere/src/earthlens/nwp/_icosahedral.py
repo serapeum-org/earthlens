@@ -9,6 +9,9 @@ nearest to it.
 "Nearest" is measured on the sphere rather than in degrees. A degree of
 longitude shrinks with latitude, so a search in degrees picks the wrong cell
 for a good share of European pixels, and it breaks at the dateline.
+
+This search belongs in pyramids, whose `Dataset.from_point_arrays` only measures
+in degrees. Replace it once serapeum-org/pyramids-core#2067 is released.
 """
 
 from __future__ import annotations
