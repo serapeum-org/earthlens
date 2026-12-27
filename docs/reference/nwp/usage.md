@@ -135,8 +135,8 @@ longitudes), and writes the COG.
 
 DWD publishes every ICON model on its native **icosahedral** grid, a list of
 triangular cells rather than a raster. earthlens puts it on a regular EPSG:4326
-raster over your bbox, at a pixel size close to the size of the triangles (see
-[the model list](catalog.md)):
+raster over the part of your bbox the model covers, at a pixel size close to the
+size of the triangles (see [the model list](catalog.md)):
 
 * each pixel takes the value of the nearest cell, with no interpolation;
 * pixels outside the model's domain, and cells DWD marks as missing, are nodata

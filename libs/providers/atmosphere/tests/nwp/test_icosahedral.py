@@ -147,16 +147,35 @@ class TestIcosahedralRegridder:
         assert raster.geotransform == (2.0, 0.1, 0.0, 49.0, 0.0, -0.1)
         assert raster.band_names == ["precipitation_acc"]
 
-    def test_cells_outside_the_domain_are_nodata(self, tmp_path):
+    def test_pixels_outside_the_domain_are_nodata(self, tmp_path):
         """The domain edge is not smeared outwards."""
         lat, lon = _mesh()
-        raster = self._regridder(lat, lon, (-5, 46, 5, 48)).to_dataset(
+        corner = (lat > 50) & (lon > 5)
+        lat, lon = lat[~corner], lon[~corner]
+        raster = self._regridder(lat, lon, (3, 48, 7, 52)).to_dataset(
             self._field(tmp_path, np.ones(lat.size)), ["precipitation_acc"]
         )
         array = raster.io.read_array()
         assert np.isnan(raster.no_data_value[0])
-        assert np.isnan(array[:, :45]).all(), "west of the domain"
-        assert (array[:, 50:] == 1).all(), "inside the domain"
+        assert np.isnan(array[:15, 25:]).all(), "inside the missing corner"
+        assert (array[20:] == 1).all() and (array[:, :20] == 1).all()
+
+    @pytest.mark.parametrize("cell_size", [0.1, 0.3])
+    def test_a_global_bbox_is_cut_to_the_domain(self, tmp_path, cell_size):
+        """A regional model is not searched, or written, over the whole globe."""
+        lat, lon = _mesh()
+        values = np.arange(lat.size, dtype="float64")
+        fields = self._field(tmp_path, values)
+        cut = self._regridder(lat, lon, (-180, -90, 180, 90), cell_size)
+        raster = cut.to_dataset(fields, ["precipitation_acc"])
+        west, dx, _, north, _, dy = raster.geotransform
+        assert max(cut.shape) * cell_size < 12, "about the 10 degree domain"
+        assert (west + 180) / dx == pytest.approx(round((west + 180) / dx))
+
+        array = raster.io.read_array()
+        row, col = int((north - 50.02) / -dy), int((5.02 - west) / dx)
+        nearest = _nearest(lat, lon, north + (row + 0.5) * dy, west + (col + 0.5) * dx)
+        assert array[row, col] == pytest.approx(values[nearest], abs=0.01)
 
     def test_a_missing_source_cell_is_nodata(self, tmp_path):
         """A missing cell stays a gap instead of borrowing a neighbour."""

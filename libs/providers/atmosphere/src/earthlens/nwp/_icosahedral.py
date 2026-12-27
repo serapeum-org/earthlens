@@ -119,11 +119,31 @@ def _pixel_centres(start: float, stop: float, cell_size: float) -> np.ndarray:
     return start + (np.arange(count) + 0.5) * cell_size
 
 
+def _within(centres: np.ndarray, low: float, high: float) -> tuple[int, np.ndarray]:
+    """Keep the pixel centres between two bounds.
+
+    Args:
+        centres: Evenly spaced centres, ascending or descending.
+        low: The lower bound.
+        high: The upper bound.
+
+    Returns:
+        tuple[int, numpy.ndarray]: How many centres were cut from the start,
+            and the centres kept, which may be none.
+    """
+    keep = np.flatnonzero((centres >= low) & (centres <= high))
+    first = int(keep[0]) if keep.size else 0
+    return first, centres[keep]
+
+
 class IcosahedralRegridder:
     """Nearest-cell lookup from one ICON grid to one lat/lon raster.
 
     Finding the nearest cells is the slow part and depends only on the grid and
     the bbox, so it is done once here and reused for every step and variable.
+
+    The raster is the part of the bbox the model can cover, on the pixel grid
+    that starts at the bbox's north-west corner.
 
     Attributes:
         shape: The `(rows, columns)` of the output raster.
@@ -187,20 +207,41 @@ class IcosahedralRegridder:
         west, south, east, north = bbox
         self._cells = lat.size
         self._grid_id = grid_id
-        self._geotransform = (west, cell_size, 0.0, north, 0.0, -cell_size)
-        columns = _pixel_centres(west, east, cell_size)
-        rows = north - (_pixel_centres(south, north, cell_size) - south)
-        self.shape = (rows.size, columns.size)
-
         cells = _unit_vectors(lat, lon)
         tree = cKDTree(cells, balanced_tree=False, compact_nodes=False)
         sample = cells[:: max(1, self._cells // _SPACING_SAMPLE)]
-        spacing = float(np.median(tree.query(sample, k=2)[0][:, 1]))
-        pixel_lon, pixel_lat = np.meshgrid(columns, rows)
-        distance, self._source = tree.query(
-            _unit_vectors(pixel_lat.ravel(), pixel_lon.ravel()), workers=-1
+        reach = _REACH * float(np.median(tree.query(sample, k=2)[0][:, 1]))
+
+        # Without this cut, a global bbox on a regional model asks for up to
+        # 162 million pixels, nearly all of them outside the domain.
+        margin = np.degrees(reach)
+        lon_margin = margin / max(np.cos(np.radians(np.abs(lat).max())), 1e-6)
+        columns = _pixel_centres(west, east, cell_size)
+        rows = north - (_pixel_centres(south, north, cell_size) - south)
+        first_column, columns = _within(
+            columns, lon.min() - lon_margin, lon.max() + lon_margin
         )
-        self._uncovered = distance > _REACH * spacing
+        first_row, rows = _within(rows, lat.min() - margin, lat.max() + margin)
+        self.shape = (rows.size, columns.size)
+        self._geotransform = (
+            west + first_column * cell_size,
+            cell_size,
+            0.0,
+            north - first_row * cell_size,
+            0.0,
+            -cell_size,
+        )
+
+        pixel_lon, pixel_lat = np.meshgrid(columns, rows)
+        distance, source = tree.query(
+            _unit_vectors(pixel_lat.ravel(), pixel_lon.ravel()),
+            distance_upper_bound=reach,
+            workers=-1,
+        )
+        # A pixel with no cell within reach comes back at an infinite distance
+        # with an index past the last cell.
+        self._uncovered = np.isinf(distance)
+        self._source = np.where(self._uncovered, 0, source)
         if self._uncovered.all():
             raise ValueError(
                 f"the bounding box {bbox} is outside the model's domain, which "
