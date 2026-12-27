@@ -3260,7 +3260,9 @@ class TestReleaseWorkflows:
 
 #: A `pyramids-core` lower-bound pin, optionally extra-qualified, capturing the
 #: floor version — e.g. `pyramids-core[viz] >=0.91.0` captures `0.91.0`.
-_PYRAMIDS_CORE_PIN = re.compile(r"pyramids-core(?:\[[a-z,]+\])?\s*>=\s*([0-9]+(?:\.[0-9]+)+)")
+_PYRAMIDS_CORE_PIN = re.compile(
+    r"pyramids-core(?:\[[a-z,]+\])?\s*>=\s*([0-9]+(?:\.[0-9]+)+)"
+)
 
 
 def _pyramids_core_pins() -> dict[str, set[str]]:
@@ -3285,7 +3287,9 @@ def _pyramids_core_pins() -> dict[str, set[str]]:
             reqs.extend(req for req in group if isinstance(req, str))
         for group in data.get("dependency-groups", {}).values():
             reqs.extend(req for req in group if isinstance(req, str))
-        floors = {match.group(1) for req in reqs if (match := _PYRAMIDS_CORE_PIN.search(req))}
+        floors = {
+            match.group(1) for req in reqs if (match := _PYRAMIDS_CORE_PIN.search(req))
+        }
         if floors:
             pins[str(path.relative_to(_ROOT))] = floors
     return pins
