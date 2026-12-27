@@ -24911,9 +24911,9 @@ negative (no longer water). Bounding by the spring channel is what keeps farmlan
 <span class="c1"># 0.000135 vs 0.000191 degree cells), so the spring image is resampled onto the</span>
 <span class="c1"># July grid before the two are compared cell by cell.</span>
 <span class="n">wet_raw</span> <span class="o">=</span> <span class="n">Dataset</span><span class="o">.</span><span class="n">read_file</span><span class="p">(</span><span class="n">paths</span><span class="p">[</span><span class="s2">"wet"</span><span class="p">])</span>
-<span class="n">wet_source</span> <span class="o">=</span> <span class="n">wet_raw</span><span class="o">.</span><span class="n">align</span><span class="p">(</span><span class="n">dry_source</span><span class="p">)</span>
-<span class="n">wet</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">wet_source</span><span class="o">.</span><span class="n">read_array</span><span class="p">(),</span> <span class="n">dtype</span><span class="o">=</span><span class="s2">"float32"</span><span class="p">)</span>
-<span class="n">dry</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">dry_source</span><span class="o">.</span><span class="n">read_array</span><span class="p">(),</span> <span class="n">dtype</span><span class="o">=</span><span class="s2">"float32"</span><span class="p">)</span>
+<span class="n">wet_source</span> <span class="o">=</span> <span class="n">wet_raw</span><span class="o">.</span><span class="n">spatial</span><span class="o">.</span><span class="n">align</span><span class="p">(</span><span class="n">dry_source</span><span class="p">)</span>
+<span class="n">wet</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">wet_source</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_array</span><span class="p">(),</span> <span class="n">dtype</span><span class="o">=</span><span class="s2">"float32"</span><span class="p">)</span>
+<span class="n">dry</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">dry_source</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_array</span><span class="p">(),</span> <span class="n">dtype</span><span class="o">=</span><span class="s2">"float32"</span><span class="p">)</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">ndwi</span><span class="p">(</span><span class="n">a</span><span class="p">):</span>  <span class="c1"># bands: 0=B4 red, 1=B3 green, 2=B2 blue, 3=B8 NIR</span>
@@ -24937,9 +24937,9 @@ negative (no longer water). Bounding by the spring channel is what keeps farmlan
 # 0.000135 vs 0.000191 degree cells), so the spring image is resampled onto the
 # July grid before the two are compared cell by cell.
 wet_raw = Dataset.read_file(paths["wet"])
-wet_source = wet_raw.align(dry_source)
-wet = np.asarray(wet_source.read_array(), dtype="float32")
-dry = np.asarray(dry_source.read_array(), dtype="float32")
+wet_source = wet_raw.spatial.align(dry_source)
+wet = np.asarray(wet_source.io.read_array(), dtype="float32")
+dry = np.asarray(dry_source.io.read_array(), dtype="float32")
 
 
 def ndwi(a):  # bands: 0=B4 red, 1=B3 green, 2=B2 blue, 3=B8 NIR

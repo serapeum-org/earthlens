@@ -25134,7 +25134,7 @@ for p in paths:
 <span class="n">glyph</span><span class="o">.</span><span class="n">ax</span><span class="o">.</span><span class="n">title</span><span class="o">.</span><span class="n">set_fontsize</span><span class="p">(</span><span class="mi">11</span><span class="p">)</span>
 <span class="n">glyph</span><span class="o">.</span><span class="n">im</span><span class="o">.</span><span class="n">set_clim</span><span class="p">(</span><span class="o">*</span><span class="n">VV_DISPLAY_RANGE</span><span class="p">)</span>
 
-<span class="n">stats</span> <span class="o">=</span> <span class="n">preview</span><span class="o">.</span><span class="n">stats</span><span class="p">(</span><span class="n">approx_ok</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="n">stats</span> <span class="o">=</span> <span class="n">preview</span><span class="o">.</span><span class="n">analysis</span><span class="o">.</span><span class="n">stats</span><span class="p">(</span><span class="n">approx_ok</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 <span class="n">low</span><span class="p">,</span> <span class="n">high</span> <span class="o">=</span> <span class="n">stats</span><span class="p">[</span><span class="s1">'min'</span><span class="p">]</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">stats</span><span class="p">[</span><span class="s1">'max'</span><span class="p">]</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'value range:     [</span><span class="si">{</span><span class="n">low</span><span class="si">:</span><span class="s1">.4g</span><span class="si">}</span><span class="s1">, </span><span class="si">{</span><span class="n">high</span><span class="si">:</span><span class="s1">.4g</span><span class="si">}</span><span class="s1">] dB'</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'display stretch: [</span><span class="si">{</span><span class="n">VV_DISPLAY_RANGE</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">:</span><span class="s1">.0f</span><span class="si">}</span><span class="s1">, </span><span class="si">{</span><span class="n">VV_DISPLAY_RANGE</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="si">:</span><span class="s1">.0f</span><span class="si">}</span><span class="s1">] dB'</span><span class="p">)</span>
@@ -25153,7 +25153,7 @@ glyph = preview.plot(
 glyph.ax.title.set_fontsize(11)
 glyph.im.set_clim(*VV_DISPLAY_RANGE)
 
-stats = preview.stats(approx_ok=False)
+stats = preview.analysis.stats(approx_ok=False)
 low, high = stats['min'].iloc[0], stats['max'].iloc[0]
 print(f'value range:     [{low:.4g}, {high:.4g}] dB')
 print(f'display stretch: [{VV_DISPLAY_RANGE[0]:.0f}, {VV_DISPLAY_RANGE[1]:.0f}] dB')</div>

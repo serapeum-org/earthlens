@@ -25361,18 +25361,18 @@ stack, so every animation frame is directly comparable.</p>
 </div>
 </clipboard-copy>
 </div>
-<div class="highlight-ipynb hl-python"><pre><span></span><span class="n">dc_cdi</span> <span class="o">=</span> <span class="n">DatasetCollection</span><span class="o">.</span><span class="n">read_multiple_files</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">cdi_dir</span><span class="p">),</span> <span class="n">date</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<div class="highlight-ipynb hl-python"><pre><span></span><span class="n">dc_cdi</span> <span class="o">=</span> <span class="n">DatasetCollection</span><span class="o">.</span><span class="n">from_files</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">cdi_dir</span><span class="p">))</span>
 <span class="n">cdi_frames</span> <span class="o">=</span> <span class="p">[</span>
-    <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">dc_cdi</span><span class="o">.</span><span class="n">iloc</span><span class="p">(</span><span class="n">i</span><span class="p">)</span><span class="o">.</span><span class="n">read_array</span><span class="p">(),</span> <span class="s2">"float32"</span><span class="p">)</span>
+    <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">dc_cdi</span><span class="o">.</span><span class="n">iloc</span><span class="p">(</span><span class="n">i</span><span class="p">)</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_array</span><span class="p">(),</span> <span class="s2">"float32"</span><span class="p">)</span>
     <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">dc_cdi</span><span class="o">.</span><span class="n">time_length</span><span class="p">)</span>
 <span class="p">]</span>
 <span class="n">cdi_stack</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">stack</span><span class="p">(</span><span class="n">cdi_frames</span><span class="p">)</span>
 <span class="n">cdi_vmin</span><span class="p">,</span> <span class="n">cdi_vmax</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">nanmin</span><span class="p">(</span><span class="n">cdi_stack</span><span class="p">)),</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">nanmax</span><span class="p">(</span><span class="n">cdi_stack</span><span class="p">))</span>
 <span class="n">cdi_vmin</span><span class="p">,</span> <span class="n">cdi_vmax</span>
 </pre></div>
-<div class="clipboard-copy-txt" id="cell-9">dc_cdi = DatasetCollection.read_multiple_files(str(cdi_dir), date=False)
+<div class="clipboard-copy-txt" id="cell-9">dc_cdi = DatasetCollection.from_files(str(cdi_dir))
 cdi_frames = [
-    np.asarray(dc_cdi.iloc(i).read_array(), "float32")
+    np.asarray(dc_cdi.iloc(i).io.read_array(), "float32")
     for i in range(dc_cdi.time_length)
 ]
 cdi_stack = np.stack(cdi_frames)
@@ -25646,12 +25646,12 @@ used in the next cell. Everything is cached, so re-runs skip the Earth Engine pu
         <span class="k">if</span> <span class="ow">not</span> <span class="n">outputs</span><span class="p">:</span>
             <span class="k">continue</span>
         <span class="n">shutil</span><span class="o">.</span><span class="n">copy</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">outputs</span><span class="p">[</span><span class="mi">0</span><span class="p">]),</span> <span class="n">rgb_path</span><span class="p">)</span>
-    <span class="n">a</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">Dataset</span><span class="o">.</span><span class="n">read_file</span><span class="p">(</span><span class="n">rgb_path</span><span class="p">)</span><span class="o">.</span><span class="n">read_array</span><span class="p">(),</span> <span class="n">dtype</span><span class="o">=</span><span class="s2">"float32"</span><span class="p">)</span>
+    <span class="n">a</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">Dataset</span><span class="o">.</span><span class="n">read_file</span><span class="p">(</span><span class="n">rgb_path</span><span class="p">)</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_array</span><span class="p">(),</span> <span class="n">dtype</span><span class="o">=</span><span class="s2">"float32"</span><span class="p">)</span>
     <span class="n">ndwi</span> <span class="o">=</span> <span class="p">(</span><span class="n">a</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="n">a</span><span class="p">[</span><span class="mi">3</span><span class="p">])</span> <span class="o">/</span> <span class="p">(</span><span class="n">a</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="n">a</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span> <span class="o">+</span> <span class="mf">1e-6</span><span class="p">)</span>
     <span class="n">src</span> <span class="o">=</span> <span class="n">Dataset</span><span class="o">.</span><span class="n">read_file</span><span class="p">(</span><span class="n">rgb_path</span><span class="p">)</span>
     <span class="n">Dataset</span><span class="o">.</span><span class="n">from_array</span><span class="p">(</span>
         <span class="n">arr</span><span class="o">=</span><span class="n">ndwi</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="p">:,</span> <span class="p">:],</span> <span class="n">geo_ref</span><span class="o">=</span><span class="n">GeoReference</span><span class="p">(</span><span class="n">geo</span><span class="o">=</span><span class="n">src</span><span class="o">.</span><span class="n">geotransform</span><span class="p">,</span> <span class="n">epsg</span><span class="o">=</span><span class="n">src</span><span class="o">.</span><span class="n">epsg</span><span class="p">)</span>
-    <span class="p">)</span><span class="o">.</span><span class="n">to_file</span><span class="p">(</span><span class="n">ndwi_dir</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"ndwi_</span><span class="si">{</span><span class="n">tag</span><span class="si">}</span><span class="s2">.tif"</span><span class="p">)</span>
+    <span class="p">)</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">to_file</span><span class="p">(</span><span class="n">ndwi_dir</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"ndwi_</span><span class="si">{</span><span class="n">tag</span><span class="si">}</span><span class="s2">.tif"</span><span class="p">)</span>
     <span class="n">labels</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">start</span><span class="p">)</span>
     <span class="n">visible_means</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">a</span><span class="p">[:</span><span class="mi">3</span><span class="p">]</span><span class="o">.</span><span class="n">mean</span><span class="p">()))</span>
 <span class="n">labels</span>
@@ -25679,12 +25679,12 @@ for start, end in WINDOWS:
         if not outputs:
             continue
         shutil.copy(str(outputs[0]), rgb_path)
-    a = np.asarray(Dataset.read_file(rgb_path).read_array(), dtype="float32")
+    a = np.asarray(Dataset.read_file(rgb_path).io.read_array(), dtype="float32")
     ndwi = (a[1] - a[3]) / (a[1] + a[3] + 1e-6)
     src = Dataset.read_file(rgb_path)
     Dataset.from_array(
         arr=ndwi[None, :, :], geo_ref=GeoReference(geo=src.geotransform, epsg=src.epsg)
-    ).to_file(ndwi_dir / f"ndwi_{tag}.tif")
+    ).io.to_file(ndwi_dir / f"ndwi_{tag}.tif")
     labels.append(start)
     visible_means.append(float(a[:3].mean()))
 labels</div>
@@ -25728,15 +25728,15 @@ in the animation). This catches a hazy spring composite that would otherwise cor
 <div class="highlight-ipynb hl-python"><pre><span></span><span class="n">visible_means</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">visible_means</span><span class="p">)</span>
 <span class="n">clear</span> <span class="o">=</span> <span class="n">visible_means</span> <span class="o">&lt;=</span> <span class="mf">1.5</span> <span class="o">*</span> <span class="n">visible_means</span><span class="o">.</span><span class="n">min</span><span class="p">()</span>
 <span class="n">clear_idx</span> <span class="o">=</span> <span class="p">[</span><span class="n">i</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">ok</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">clear</span><span class="p">)</span> <span class="k">if</span> <span class="n">ok</span><span class="p">]</span>
-<span class="n">dc_rgb</span> <span class="o">=</span> <span class="n">DatasetCollection</span><span class="o">.</span><span class="n">read_multiple_files</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">rgb_dir</span><span class="p">),</span> <span class="n">date</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
-<span class="n">dc_ndwi</span> <span class="o">=</span> <span class="n">DatasetCollection</span><span class="o">.</span><span class="n">read_multiple_files</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">ndwi_dir</span><span class="p">),</span> <span class="n">date</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="n">dc_rgb</span> <span class="o">=</span> <span class="n">DatasetCollection</span><span class="o">.</span><span class="n">from_files</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">rgb_dir</span><span class="p">))</span>
+<span class="n">dc_ndwi</span> <span class="o">=</span> <span class="n">DatasetCollection</span><span class="o">.</span><span class="n">from_files</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">ndwi_dir</span><span class="p">))</span>
 <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span><span class="s2">"window"</span><span class="p">:</span> <span class="n">labels</span><span class="p">,</span> <span class="s2">"mean_visible"</span><span class="p">:</span> <span class="n">visible_means</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">0</span><span class="p">),</span> <span class="s2">"clear"</span><span class="p">:</span> <span class="n">clear</span><span class="p">})</span>
 </pre></div>
 <div class="clipboard-copy-txt" id="cell-14">visible_means = np.array(visible_means)
 clear = visible_means &lt;= 1.5 * visible_means.min()
 clear_idx = [i for i, ok in enumerate(clear) if ok]
-dc_rgb = DatasetCollection.read_multiple_files(str(rgb_dir), date=False)
-dc_ndwi = DatasetCollection.read_multiple_files(str(ndwi_dir), date=False)
+dc_rgb = DatasetCollection.from_files(str(rgb_dir))
+dc_ndwi = DatasetCollection.from_files(str(ndwi_dir))
 pd.DataFrame({"window": labels, "mean_visible": visible_means.round(0), "clear": clear})</div>
 </div>
 </div>
@@ -25896,7 +25896,7 @@ cloud-clear windows to get the channel's wetted area per window.</p>
 <span class="n">clear_labels</span> <span class="o">=</span> <span class="p">[</span><span class="n">labels</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">clear_idx</span><span class="p">]</span>
 <span class="n">areas</span> <span class="o">=</span> <span class="p">[]</span>
 <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">clear_idx</span><span class="p">:</span>
-    <span class="n">a</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">dc_rgb</span><span class="o">.</span><span class="n">iloc</span><span class="p">(</span><span class="n">i</span><span class="p">)</span><span class="o">.</span><span class="n">read_array</span><span class="p">(),</span> <span class="n">dtype</span><span class="o">=</span><span class="s2">"float32"</span><span class="p">)</span>
+    <span class="n">a</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">dc_rgb</span><span class="o">.</span><span class="n">iloc</span><span class="p">(</span><span class="n">i</span><span class="p">)</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_array</span><span class="p">(),</span> <span class="n">dtype</span><span class="o">=</span><span class="s2">"float32"</span><span class="p">)</span>
     <span class="n">ndwi</span> <span class="o">=</span> <span class="p">(</span><span class="n">a</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="n">a</span><span class="p">[</span><span class="mi">3</span><span class="p">])</span> <span class="o">/</span> <span class="p">(</span><span class="n">a</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="n">a</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span> <span class="o">+</span> <span class="mf">1e-6</span><span class="p">)</span>
     <span class="n">areas</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">ndwi</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">)</span> <span class="o">*</span> <span class="n">px_km2</span><span class="p">))</span>
 
@@ -25914,7 +25914,7 @@ cloud-clear windows to get the channel's wetted area per window.</p>
 clear_labels = [labels[i] for i in clear_idx]
 areas = []
 for i in clear_idx:
-    a = np.asarray(dc_rgb.iloc(i).read_array(), dtype="float32")
+    a = np.asarray(dc_rgb.iloc(i).io.read_array(), dtype="float32")
     ndwi = (a[1] - a[3]) / (a[1] + a[3] + 1e-6)
     areas.append(float(np.sum(ndwi &gt; 0) * px_km2))
 
@@ -26123,7 +26123,7 @@ for year in PRECIP_YEARS:
 <span class="k">for</span> <span class="n">year</span><span class="p">,</span> <span class="n">paths</span> <span class="ow">in</span> <span class="n">era5</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
     <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">paths</span><span class="p">):</span>
         <span class="n">day</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">to_datetime</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">p</span><span class="p">)</span><span class="o">.</span><span class="n">stem</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"_"</span><span class="p">)[</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span>
-        <span class="n">arr</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">Dataset</span><span class="o">.</span><span class="n">read_file</span><span class="p">(</span><span class="n">p</span><span class="p">)</span><span class="o">.</span><span class="n">read_array</span><span class="p">(),</span> <span class="n">dtype</span><span class="o">=</span><span class="s2">"float32"</span><span class="p">)</span>
+        <span class="n">arr</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">Dataset</span><span class="o">.</span><span class="n">read_file</span><span class="p">(</span><span class="n">p</span><span class="p">)</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_array</span><span class="p">(),</span> <span class="n">dtype</span><span class="o">=</span><span class="s2">"float32"</span><span class="p">)</span>
         <span class="n">rows</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
             <span class="p">{</span>
                 <span class="s2">"year"</span><span class="p">:</span> <span class="n">year</span><span class="p">,</span>
@@ -26138,7 +26138,7 @@ for year in PRECIP_YEARS:
 for year, paths in era5.items():
     for p in sorted(paths):
         day = pd.to_datetime(Path(p).stem.split("_")[-1])
-        arr = np.asarray(Dataset.read_file(p).read_array(), dtype="float32")
+        arr = np.asarray(Dataset.read_file(p).io.read_array(), dtype="float32")
         rows.append(
             {
                 "year": year,

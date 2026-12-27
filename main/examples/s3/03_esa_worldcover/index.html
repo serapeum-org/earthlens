@@ -24863,11 +24863,11 @@ bounding box and shape to confirm the crop landed on the requested AOI.</p>
 </div>
 <div class="highlight-ipynb hl-python"><pre><span></span><span class="n">raster</span> <span class="o">=</span> <span class="n">paths</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
 <span class="n">ds</span> <span class="o">=</span> <span class="n">Dataset</span><span class="o">.</span><span class="n">read_file</span><span class="p">(</span><span class="n">raster</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="s1">'bbox:'</span><span class="p">,</span> <span class="p">[</span><span class="nb">round</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">ds</span><span class="o">.</span><span class="n">bbox</span><span class="p">],</span> <span class="s1">'shape:'</span><span class="p">,</span> <span class="n">ds</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s1">'bbox:'</span><span class="p">,</span> <span class="p">[</span><span class="nb">round</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">ds</span><span class="o">.</span><span class="n">total_bounds</span><span class="o">.</span><span class="n">tolist</span><span class="p">()],</span> <span class="s1">'shape:'</span><span class="p">,</span> <span class="n">ds</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
 </pre></div>
 <div class="clipboard-copy-txt" id="cell-5">raster = paths[0]
 ds = Dataset.read_file(raster)
-print('bbox:', [round(x, 3) for x in ds.bbox], 'shape:', ds.shape)</div>
+print('bbox:', [round(x, 3) for x in ds.total_bounds.tolist()], 'shape:', ds.shape)</div>
 </div>
 </div>
 </div>

@@ -24745,7 +24745,7 @@ depth interval.</p>
 <div class="highlight-ipynb hl-python"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">mean_clay_pct</span><span class="p">(</span><span class="n">depth</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
     <span class="n">arr</span> <span class="o">=</span> <span class="p">(</span>
         <span class="n">Dataset</span><span class="o">.</span><span class="n">read_file</span><span class="p">(</span><span class="n">OUT_DIR</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"clay_</span><span class="si">{</span><span class="n">depth</span><span class="si">}</span><span class="s2">_mean.tif"</span><span class="p">)</span>
-        <span class="o">.</span><span class="n">read_array</span><span class="p">()</span>
+        <span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_array</span><span class="p">()</span>
         <span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="s2">"float64"</span><span class="p">)</span>
     <span class="p">)</span>
     <span class="n">arr</span><span class="p">[</span><span class="n">arr</span> <span class="o">==</span> <span class="n">NO_DATA</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span>
@@ -24758,7 +24758,7 @@ depth interval.</p>
 <div class="clipboard-copy-txt" id="cell-2">def mean_clay_pct(depth: str) -&gt; float:
     arr = (
         Dataset.read_file(OUT_DIR / f"clay_{depth}_mean.tif")
-        .read_array()
+        .io.read_array()
         .astype("float64")
     )
     arr[arr == NO_DATA] = np.nan

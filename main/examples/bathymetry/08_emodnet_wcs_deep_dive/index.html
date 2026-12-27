@@ -25027,7 +25027,7 @@ emodnet_depth.shape</div>
 </div>
 </clipboard-copy>
 </div>
-<div class="highlight-ipynb hl-python"><pre><span></span><span class="n">stats</span> <span class="o">=</span> <span class="n">emodnet_depth</span><span class="o">.</span><span class="n">stats</span><span class="p">(</span><span class="n">approx_ok</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<div class="highlight-ipynb hl-python"><pre><span></span><span class="n">stats</span> <span class="o">=</span> <span class="n">emodnet_depth</span><span class="o">.</span><span class="n">analysis</span><span class="o">.</span><span class="n">stats</span><span class="p">(</span><span class="n">approx_ok</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span>
     <span class="s1">'depth range'</span><span class="p">,</span>
     <span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">stats</span><span class="p">[</span><span class="s1">'min'</span><span class="p">]</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="mi">0</span><span class="p">])),</span>
@@ -25036,7 +25036,7 @@ emodnet_depth.shape</div>
     <span class="s1">'m'</span><span class="p">,</span>
 <span class="p">)</span>
 </pre></div>
-<div class="clipboard-copy-txt" id="cell-5">stats = emodnet_depth.stats(approx_ok=False)
+<div class="clipboard-copy-txt" id="cell-5">stats = emodnet_depth.analysis.stats(approx_ok=False)
 print(
     'depth range',
     round(float(stats['min'].iloc[0])),
@@ -25229,7 +25229,7 @@ of the AOI sits depth-wise.</p>
 </div>
 </clipboard-copy>
 </div>
-<div class="highlight-ipynb hl-python"><pre><span></span><span class="n">emodnet_depth</span><span class="o">.</span><span class="n">plot_histogram</span><span class="p">(</span>
+<div class="highlight-ipynb hl-python"><pre><span></span><span class="n">emodnet_depth</span><span class="o">.</span><span class="n">analysis</span><span class="o">.</span><span class="n">plot_histogram</span><span class="p">(</span>
     <span class="n">bins</span><span class="o">=</span><span class="mi">60</span><span class="p">,</span>
     <span class="n">color</span><span class="o">=</span><span class="p">[</span><span class="s1">'steelblue'</span><span class="p">],</span>
     <span class="n">xlabel</span><span class="o">=</span><span class="s1">'depth (m)'</span><span class="p">,</span>
@@ -25237,7 +25237,7 @@ of the AOI sits depth-wise.</p>
     <span class="n">title</span><span class="o">=</span><span class="s1">'EMODnet depth distribution — southern North Sea'</span><span class="p">,</span>
 <span class="p">)</span>
 </pre></div>
-<div class="clipboard-copy-txt" id="cell-8">emodnet_depth.plot_histogram(
+<div class="clipboard-copy-txt" id="cell-8">emodnet_depth.analysis.plot_histogram(
     bins=60,
     color=['steelblue'],
     xlabel='depth (m)',
@@ -25420,8 +25420,8 @@ issue — so the table compares magnitudes:</p>
 <span class="n">emodnet2016_depth</span><span class="o">.</span><span class="n">no_data_value</span> <span class="o">=</span> <span class="p">[</span><span class="n">GEBCO_FILL</span><span class="p">]</span>
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'emodnet_2016: no-data </span><span class="si">{</span><span class="n">emodnet2016_depth</span><span class="o">.</span><span class="n">no_data_value</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
 
-<span class="n">latest</span> <span class="o">=</span> <span class="n">emodnet_depth</span><span class="o">.</span><span class="n">stats</span><span class="p">(</span><span class="n">approx_ok</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
-<span class="n">older</span> <span class="o">=</span> <span class="n">emodnet2016_depth</span><span class="o">.</span><span class="n">stats</span><span class="p">(</span><span class="n">approx_ok</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="n">latest</span> <span class="o">=</span> <span class="n">emodnet_depth</span><span class="o">.</span><span class="n">analysis</span><span class="o">.</span><span class="n">stats</span><span class="p">(</span><span class="n">approx_ok</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="n">older</span> <span class="o">=</span> <span class="n">emodnet2016_depth</span><span class="o">.</span><span class="n">analysis</span><span class="o">.</span><span class="n">stats</span><span class="p">(</span><span class="n">approx_ok</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 <span class="c1"># Depth is negative below sea level, so the shallow and deep edges of each grid are</span>
 <span class="c1"># the smaller and larger absolute value of its min/max pair.</span>
 <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span>
@@ -25453,8 +25453,8 @@ emodnet2016_depth = Dataset.read_file(paths[0], read_only=False)
 emodnet2016_depth.no_data_value = [GEBCO_FILL]
 print(f'emodnet_2016: no-data {emodnet2016_depth.no_data_value}')
 
-latest = emodnet_depth.stats(approx_ok=False)
-older = emodnet2016_depth.stats(approx_ok=False)
+latest = emodnet_depth.analysis.stats(approx_ok=False)
+older = emodnet2016_depth.analysis.stats(approx_ok=False)
 # Depth is negative below sea level, so the shallow and deep edges of each grid are
 # the smaller and larger absolute value of its min/max pair.
 pd.DataFrame(

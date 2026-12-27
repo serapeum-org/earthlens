@@ -25081,7 +25081,7 @@ a single cube of joules per square metre.</p>
         <span class="s2">"surface_solar_radiation_downwards_reanalysis-era5-single-levels-monthly-means_1MS_*.tif"</span>
     <span class="p">)</span>
 <span class="p">)</span>
-<span class="n">joules_per_m2</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">stack</span><span class="p">([</span><span class="n">Dataset</span><span class="o">.</span><span class="n">read_file</span><span class="p">(</span><span class="n">p</span><span class="p">)</span><span class="o">.</span><span class="n">read_array</span><span class="p">()</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">paths</span><span class="p">])</span>
+<span class="n">joules_per_m2</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">stack</span><span class="p">([</span><span class="n">Dataset</span><span class="o">.</span><span class="n">read_file</span><span class="p">(</span><span class="n">p</span><span class="p">)</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_array</span><span class="p">()</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">paths</span><span class="p">])</span>
 </pre></div>
 <div class="clipboard-copy-txt" id="cell-5">agg = OUT / "aggregated"
 paths = sorted(
@@ -25089,7 +25089,7 @@ paths = sorted(
         "surface_solar_radiation_downwards_reanalysis-era5-single-levels-monthly-means_1MS_*.tif"
     )
 )
-joules_per_m2 = np.stack([Dataset.read_file(p).read_array() for p in paths])</div>
+joules_per_m2 = np.stack([Dataset.read_file(p).io.read_array() for p in paths])</div>
 </div>
 </div>
 </div>

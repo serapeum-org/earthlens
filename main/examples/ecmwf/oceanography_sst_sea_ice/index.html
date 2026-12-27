@@ -25106,7 +25106,7 @@ returning one map, so they answer a different question.</p>
     <span class="n">means</span> <span class="o">=</span> <span class="p">[]</span>
     <span class="k">for</span> <span class="n">index</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">collection</span><span class="p">)):</span>
         <span class="n">raster</span> <span class="o">=</span> <span class="n">collection</span><span class="o">.</span><span class="n">iloc</span><span class="p">(</span><span class="n">index</span><span class="p">)</span>
-        <span class="n">stats</span> <span class="o">=</span> <span class="n">raster</span><span class="o">.</span><span class="n">stats</span><span class="p">(</span><span class="n">approx_ok</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+        <span class="n">stats</span> <span class="o">=</span> <span class="n">raster</span><span class="o">.</span><span class="n">analysis</span><span class="o">.</span><span class="n">stats</span><span class="p">(</span><span class="n">approx_ok</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
         <span class="n">means</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">stats</span><span class="p">[</span><span class="s2">"mean"</span><span class="p">]</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="mi">0</span><span class="p">]))</span>
     <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">means</span><span class="p">)</span>
 
@@ -25126,7 +25126,7 @@ def domain_mean(collection):
     means = []
     for index in range(len(collection)):
         raster = collection.iloc(index)
-        stats = raster.stats(approx_ok=False)
+        stats = raster.analysis.stats(approx_ok=False)
         means.append(float(stats["mean"].iloc[0]))
     return np.array(means)
 
@@ -25247,12 +25247,13 @@ than a hole in the data.</p>
 </div>
 <div class="highlight-ipynb hl-python"><pre><span></span><span class="n">panels</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"February"</span><span class="p">:</span> <span class="n">sst</span><span class="o">.</span><span class="n">iloc</span><span class="p">(</span><span class="mi">1</span><span class="p">),</span> <span class="s2">"August"</span><span class="p">:</span> <span class="n">sst</span><span class="o">.</span><span class="n">iloc</span><span class="p">(</span><span class="mi">7</span><span class="p">)}</span>
 <span class="n">celsius</span> <span class="o">=</span> <span class="p">{</span>
-    <span class="n">label</span><span class="p">:</span> <span class="n">raster</span><span class="o">.</span><span class="n">apply</span><span class="p">(</span><span class="k">lambda</span> <span class="n">a</span><span class="p">:</span> <span class="n">a</span> <span class="o">-</span> <span class="mf">273.15</span><span class="p">)</span> <span class="k">for</span> <span class="n">label</span><span class="p">,</span> <span class="n">raster</span> <span class="ow">in</span> <span class="n">panels</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+    <span class="n">label</span><span class="p">:</span> <span class="n">raster</span><span class="o">.</span><span class="n">analysis</span><span class="o">.</span><span class="n">apply</span><span class="p">(</span><span class="k">lambda</span> <span class="n">a</span><span class="p">:</span> <span class="n">a</span> <span class="o">-</span> <span class="mf">273.15</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">label</span><span class="p">,</span> <span class="n">raster</span> <span class="ow">in</span> <span class="n">panels</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
 <span class="p">}</span>
 
 <span class="n">bounds</span> <span class="o">=</span> <span class="p">[]</span>
 <span class="k">for</span> <span class="n">raster</span> <span class="ow">in</span> <span class="n">celsius</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
-    <span class="n">stats</span> <span class="o">=</span> <span class="n">raster</span><span class="o">.</span><span class="n">stats</span><span class="p">(</span><span class="n">approx_ok</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="n">stats</span> <span class="o">=</span> <span class="n">raster</span><span class="o">.</span><span class="n">analysis</span><span class="o">.</span><span class="n">stats</span><span class="p">(</span><span class="n">approx_ok</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
     <span class="n">bounds</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="nb">float</span><span class="p">(</span><span class="n">stats</span><span class="p">[</span><span class="s2">"min"</span><span class="p">]</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="mi">0</span><span class="p">]),</span> <span class="nb">float</span><span class="p">(</span><span class="n">stats</span><span class="p">[</span><span class="s2">"max"</span><span class="p">]</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="mi">0</span><span class="p">])))</span>
 <span class="n">vmin</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">low</span> <span class="k">for</span> <span class="n">low</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">bounds</span><span class="p">)</span>
 <span class="n">vmax</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">high</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">high</span> <span class="ow">in</span> <span class="n">bounds</span><span class="p">)</span>
@@ -25290,12 +25291,13 @@ than a hole in the data.</p>
 </pre></div>
 <div class="clipboard-copy-txt" id="cell-9">panels = {"February": sst.iloc(1), "August": sst.iloc(7)}
 celsius = {
-    label: raster.apply(lambda a: a - 273.15) for label, raster in panels.items()
+    label: raster.analysis.apply(lambda a: a - 273.15)
+    for label, raster in panels.items()
 }
 
 bounds = []
 for raster in celsius.values():
-    stats = raster.stats(approx_ok=False)
+    stats = raster.analysis.stats(approx_ok=False)
     bounds.append((float(stats["min"].iloc[0]), float(stats["max"].iloc[0])))
 vmin = min(low for low, _ in bounds)
 vmax = max(high for _, high in bounds)

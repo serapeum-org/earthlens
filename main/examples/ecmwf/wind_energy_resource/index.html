@@ -24954,7 +24954,7 @@ the mean — careful!).</p>
 <div class="highlight-ipynb hl-python"><pre><span></span><span class="n">agg</span> <span class="o">=</span> <span class="n">OUT</span> <span class="o">/</span> <span class="s2">"aggregated"</span>
 <span class="n">u</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">stack</span><span class="p">(</span>
     <span class="p">[</span>
-        <span class="n">Dataset</span><span class="o">.</span><span class="n">read_file</span><span class="p">(</span><span class="n">p</span><span class="p">)</span><span class="o">.</span><span class="n">read_array</span><span class="p">()</span>
+        <span class="n">Dataset</span><span class="o">.</span><span class="n">read_file</span><span class="p">(</span><span class="n">p</span><span class="p">)</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_array</span><span class="p">()</span>
         <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span>
             <span class="n">agg</span><span class="o">.</span><span class="n">glob</span><span class="p">(</span>
                 <span class="s2">"100m_u_component_of_wind_reanalysis-era5-single-levels-monthly-means_1MS_*.tif"</span>
@@ -24964,7 +24964,7 @@ the mean — careful!).</p>
 <span class="p">)</span>
 <span class="n">v</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">stack</span><span class="p">(</span>
     <span class="p">[</span>
-        <span class="n">Dataset</span><span class="o">.</span><span class="n">read_file</span><span class="p">(</span><span class="n">p</span><span class="p">)</span><span class="o">.</span><span class="n">read_array</span><span class="p">()</span>
+        <span class="n">Dataset</span><span class="o">.</span><span class="n">read_file</span><span class="p">(</span><span class="n">p</span><span class="p">)</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_array</span><span class="p">()</span>
         <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span>
             <span class="n">agg</span><span class="o">.</span><span class="n">glob</span><span class="p">(</span>
                 <span class="s2">"100m_v_component_of_wind_reanalysis-era5-single-levels-monthly-means_1MS_*.tif"</span>
@@ -24976,7 +24976,7 @@ the mean — careful!).</p>
 <div class="clipboard-copy-txt" id="cell-5">agg = OUT / "aggregated"
 u = np.stack(
     [
-        Dataset.read_file(p).read_array()
+        Dataset.read_file(p).io.read_array()
         for p in sorted(
             agg.glob(
                 "100m_u_component_of_wind_reanalysis-era5-single-levels-monthly-means_1MS_*.tif"
@@ -24986,7 +24986,7 @@ u = np.stack(
 )
 v = np.stack(
     [
-        Dataset.read_file(p).read_array()
+        Dataset.read_file(p).io.read_array()
         for p in sorted(
             agg.glob(
                 "100m_v_component_of_wind_reanalysis-era5-single-levels-monthly-means_1MS_*.tif"

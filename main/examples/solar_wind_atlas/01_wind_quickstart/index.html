@@ -24704,7 +24704,7 @@ paths</div>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pyramids.dataset</span><span class="w"> </span><span class="kn">import</span> <span class="n">Dataset</span>
 
 <span class="n">ds</span> <span class="o">=</span> <span class="n">Dataset</span><span class="o">.</span><span class="n">read_file</span><span class="p">(</span><span class="n">paths</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
-<span class="n">arr</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">ds</span><span class="o">.</span><span class="n">read_array</span><span class="p">(),</span> <span class="n">dtype</span><span class="o">=</span><span class="s1">'float64'</span><span class="p">)</span>
+<span class="n">arr</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">ds</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_array</span><span class="p">(),</span> <span class="n">dtype</span><span class="o">=</span><span class="s1">'float64'</span><span class="p">)</span>
 <span class="n">finite</span> <span class="o">=</span> <span class="n">arr</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">arr</span><span class="p">)]</span>
 <span class="nb">print</span><span class="p">(</span><span class="s1">'grid     :'</span><span class="p">,</span> <span class="n">ds</span><span class="o">.</span><span class="n">columns</span><span class="p">,</span> <span class="s1">'x'</span><span class="p">,</span> <span class="n">ds</span><span class="o">.</span><span class="n">rows</span><span class="p">,</span> <span class="s1">'EPSG'</span><span class="p">,</span> <span class="n">ds</span><span class="o">.</span><span class="n">epsg</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span>
@@ -24715,7 +24715,7 @@ paths</div>
 from pyramids.dataset import Dataset
 
 ds = Dataset.read_file(paths[0])
-arr = np.asarray(ds.read_array(), dtype='float64')
+arr = np.asarray(ds.io.read_array(), dtype='float64')
 finite = arr[np.isfinite(arr)]
 print('grid     :', ds.columns, 'x', ds.rows, 'EPSG', ds.epsg)
 print(
@@ -24734,7 +24734,7 @@ print(
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
 <h2 id="why-this-is-fast">Why this is fast<a class="anchor-link" href="#why-this-is-fast">¶</a></h2><p><code>download()</code> opens the remote COG over <code>/vsicurl/</code> and reads only the tiles
-overlapping the bbox via pyramids <code>Dataset.crop(bbox=)</code> — a few hundred KB, not the
+overlapping the bbox via pyramids <code>Dataset.spatial.crop(bbox=)</code> — a few hundred KB, not the
 13.9 GB global file. The Global Solar Atlas layers (<code>ghi</code>, <code>dni</code>, …) instead
 download their full ~2.7 GB ZIP once and crop locally, since they are not served
 as range-accessible COGs.</p>

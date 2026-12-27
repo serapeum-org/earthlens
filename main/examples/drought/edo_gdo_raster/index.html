@@ -24884,12 +24884,12 @@ bounds — which should match the box we asked for.</p>
 <div class="highlight-ipynb hl-python"><pre><span></span><span class="n">ds</span> <span class="o">=</span> <span class="n">Dataset</span><span class="o">.</span><span class="n">read_file</span><span class="p">(</span><span class="n">paths</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
 <span class="nb">print</span><span class="p">(</span><span class="s2">"CRS EPSG:"</span><span class="p">,</span> <span class="n">ds</span><span class="o">.</span><span class="n">epsg</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="s2">"grid (rows x cols):"</span><span class="p">,</span> <span class="n">ds</span><span class="o">.</span><span class="n">rows</span><span class="p">,</span> <span class="s2">"x"</span><span class="p">,</span> <span class="n">ds</span><span class="o">.</span><span class="n">columns</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="s2">"bounds [x_min, y_min, x_max, y_max]:"</span><span class="p">,</span> <span class="n">ds</span><span class="o">.</span><span class="n">bbox</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"bounds [x_min, y_min, x_max, y_max]:"</span><span class="p">,</span> <span class="n">ds</span><span class="o">.</span><span class="n">total_bounds</span><span class="o">.</span><span class="n">tolist</span><span class="p">())</span>
 </pre></div>
 <div class="clipboard-copy-txt" id="cell-3">ds = Dataset.read_file(paths[0])
 print("CRS EPSG:", ds.epsg)
 print("grid (rows x cols):", ds.rows, "x", ds.columns)
-print("bounds [x_min, y_min, x_max, y_max]:", ds.bbox)</div>
+print("bounds [x_min, y_min, x_max, y_max]:", ds.total_bounds.tolist())</div>
 </div>
 </div>
 </div>

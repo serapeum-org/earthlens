@@ -25609,7 +25609,7 @@ invents imagery — both only attenuate or tint pixels that already carry data.<
 <span class="k">def</span><span class="w"> </span><span class="nf">soften_file</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Read an RGBA GeoTIFF frame, clean its seam and boundary, write it back in place."""</span>
     <span class="n">ds</span> <span class="o">=</span> <span class="n">Dataset</span><span class="o">.</span><span class="n">read_file</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">read_only</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
-    <span class="n">bands</span> <span class="o">=</span> <span class="n">ds</span><span class="o">.</span><span class="n">read_array</span><span class="p">()</span>
+    <span class="n">bands</span> <span class="o">=</span> <span class="n">ds</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_array</span><span class="p">()</span>
     <span class="c1"># read_array returns (bands, rows, cols), so `bands[:3]` slices the band</span>
     <span class="c1"># axis; a single-band read comes back 2-D and would slice rows instead.</span>
     <span class="k">if</span> <span class="n">bands</span><span class="o">.</span><span class="n">ndim</span> <span class="o">!=</span> <span class="mi">3</span><span class="p">:</span>
@@ -25620,7 +25620,7 @@ invents imagery — both only attenuate or tint pixels that already carry data.<
     <span class="p">)</span>
     <span class="n">out</span> <span class="o">=</span> <span class="n">soften</span><span class="p">(</span><span class="n">declip_cyan</span><span class="p">(</span><span class="n">rgb</span><span class="p">),</span> <span class="n">alpha</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
     <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">3</span><span class="p">):</span>
-        <span class="n">ds</span><span class="o">.</span><span class="n">write_array</span><span class="p">(</span><span class="n">out</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n">i</span><span class="p">],</span> <span class="n">band</span><span class="o">=</span><span class="n">i</span><span class="p">)</span>
+        <span class="n">ds</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">write_array</span><span class="p">(</span><span class="n">out</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n">i</span><span class="p">],</span> <span class="n">band</span><span class="o">=</span><span class="n">i</span><span class="p">)</span>
     <span class="n">ds</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>  <span class="c1"># flush the in-place writes before the next frame reads them</span>
     <span class="k">return</span> <span class="n">path</span>
 </pre></div>
@@ -25709,7 +25709,7 @@ def soften(rgb, alpha, feather=14.0, glow=0.55, glow_rgb=(0.60, 0.78, 1.0), trim
 def soften_file(path, **kwargs):
     """Read an RGBA GeoTIFF frame, clean its seam and boundary, write it back in place."""
     ds = Dataset.read_file(path, read_only=False)
-    bands = ds.read_array()
+    bands = ds.io.read_array()
     # read_array returns (bands, rows, cols), so `bands[:3]` slices the band
     # axis; a single-band read comes back 2-D and would slice rows instead.
     if bands.ndim != 3:
@@ -25720,7 +25720,7 @@ def soften_file(path, **kwargs):
     )
     out = soften(declip_cyan(rgb), alpha, **kwargs)
     for i in range(3):
-        ds.write_array(out[..., i], band=i)
+        ds.io.write_array(out[..., i], band=i)
     ds.close()  # flush the in-place writes before the next frame reads them
     return path</div>
 </div>
@@ -25770,7 +25770,7 @@ def soften_file(path, **kwargs):
 <span class="sd">        An `(array, geotransform, crs)` triple on the 2 km grid.</span>
 <span class="sd">    """</span>
     <span class="n">dataset</span> <span class="o">=</span> <span class="n">read_fci_l1c</span><span class="p">(</span><span class="n">chunks</span><span class="p">,</span> <span class="n">channel</span><span class="p">)</span>
-    <span class="n">array</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">dataset</span><span class="o">.</span><span class="n">read_array</span><span class="p">(),</span> <span class="n">dtype</span><span class="o">=</span><span class="s2">"float32"</span><span class="p">)</span>
+    <span class="n">array</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">dataset</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_array</span><span class="p">(),</span> <span class="n">dtype</span><span class="o">=</span><span class="s2">"float32"</span><span class="p">)</span>
     <span class="n">geo</span><span class="p">,</span> <span class="n">crs</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">dataset</span><span class="o">.</span><span class="n">geotransform</span><span class="p">),</span> <span class="nb">str</span><span class="p">(</span><span class="n">dataset</span><span class="o">.</span><span class="n">crs</span><span class="p">)</span>
     <span class="k">del</span> <span class="n">dataset</span>
     <span class="n">gc</span><span class="o">.</span><span class="n">collect</span><span class="p">()</span>
@@ -25874,7 +25874,7 @@ def soften_file(path, **kwargs):
     <span class="p">)</span>
     <span class="n">city_lights</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">nan_to_num</span><span class="p">(</span>
         <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span>
-            <span class="n">static_image</span><span class="p">(</span><span class="n">BLACK_MARBLE</span><span class="p">,</span> <span class="n">like</span><span class="o">=</span><span class="n">like</span><span class="p">,</span> <span class="n">cache_dir</span><span class="o">=</span><span class="n">AUX</span><span class="p">)</span><span class="o">.</span><span class="n">read_array</span><span class="p">(),</span>
+            <span class="n">static_image</span><span class="p">(</span><span class="n">BLACK_MARBLE</span><span class="p">,</span> <span class="n">like</span><span class="o">=</span><span class="n">like</span><span class="p">,</span> <span class="n">cache_dir</span><span class="o">=</span><span class="n">AUX</span><span class="p">)</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_array</span><span class="p">(),</span>
             <span class="n">dtype</span><span class="o">=</span><span class="s2">"float32"</span><span class="p">,</span>
         <span class="p">),</span>
         <span class="n">nan</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span>
@@ -25945,7 +25945,7 @@ def soften_file(path, **kwargs):
             <span class="p">)</span>
             <span class="n">eight_bit</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span>
                 <span class="n">stretch</span><span class="p">(</span>
-                    <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">framed</span><span class="o">.</span><span class="n">read_array</span><span class="p">(),</span> <span class="n">dtype</span><span class="o">=</span><span class="s2">"float32"</span><span class="p">),</span>
+                    <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">framed</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_array</span><span class="p">(),</span> <span class="n">dtype</span><span class="o">=</span><span class="s2">"float32"</span><span class="p">),</span>
                     <span class="c1"># Tuned against the satpy frames: max_stretch sets overall</span>
                     <span class="c1"># brightness, gamma the lift on the low end. A high gamma turned</span>
                     <span class="c1"># the near-zero signal inside the umbra into a visible green cast,</span>
@@ -25973,7 +25973,7 @@ def soften_file(path, **kwargs):
                 <span class="c1"># (0 off-disc, ~255 on) for anything that wants it.</span>
                 <span class="n">no_data_value</span><span class="o">=</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="mi">0</span><span class="p">],</span>
                 <span class="n">geo_ref</span><span class="o">=</span><span class="n">GeoReference</span><span class="p">(</span><span class="n">geo</span><span class="o">=</span><span class="n">framed</span><span class="o">.</span><span class="n">geotransform</span><span class="p">,</span> <span class="n">epsg</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">framed</span><span class="o">.</span><span class="n">crs</span><span class="p">)),</span>
-            <span class="p">)</span><span class="o">.</span><span class="n">to_file</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+            <span class="p">)</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">to_file</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
         <span class="k">del</span> <span class="n">frame</span><span class="p">,</span> <span class="n">composite</span>
         <span class="n">gc</span><span class="o">.</span><span class="n">collect</span><span class="p">()</span>
 
@@ -26005,7 +26005,7 @@ def load_channel(chunks, channel):
         An `(array, geotransform, crs)` triple on the 2 km grid.
     """
     dataset = read_fci_l1c(chunks, channel)
-    array = np.asarray(dataset.read_array(), dtype="float32")
+    array = np.asarray(dataset.io.read_array(), dtype="float32")
     geo, crs = list(dataset.geotransform), str(dataset.crs)
     del dataset
     gc.collect()
@@ -26109,7 +26109,7 @@ def build_composite(chunks, when):
     )
     city_lights = np.nan_to_num(
         np.asarray(
-            static_image(BLACK_MARBLE, like=like, cache_dir=AUX).read_array(),
+            static_image(BLACK_MARBLE, like=like, cache_dir=AUX).io.read_array(),
             dtype="float32",
         ),
         nan=0.0,
@@ -26180,7 +26180,7 @@ def render_cycle(slot):
             )
             eight_bit = np.asarray(
                 stretch(
-                    np.asarray(framed.read_array(), dtype="float32"),
+                    np.asarray(framed.io.read_array(), dtype="float32"),
                     # Tuned against the satpy frames: max_stretch sets overall
                     # brightness, gamma the lift on the low end. A high gamma turned
                     # the near-zero signal inside the umbra into a visible green cast,
@@ -26208,7 +26208,7 @@ def render_cycle(slot):
                 # (0 off-disc, ~255 on) for anything that wants it.
                 no_data_value=[None, None, None, 0],
                 geo_ref=GeoReference(geo=framed.geotransform, epsg=str(framed.crs)),
-            ).to_file(path)
+            ).io.to_file(path)
         del frame, composite
         gc.collect()
 

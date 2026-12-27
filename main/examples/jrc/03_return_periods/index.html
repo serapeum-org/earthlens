@@ -24726,7 +24726,7 @@ paths = EarthLens(
 <div class="highlight-ipynb hl-python"><pre><span></span><span class="n">grids</span> <span class="o">=</span> <span class="p">[</span><span class="n">Dataset</span><span class="o">.</span><span class="n">read_file</span><span class="p">(</span><span class="n">p</span><span class="p">)</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">paths</span><span class="p">]</span>
 
 <span class="c1"># One shared upper bound so the three return periods are visually comparable.</span>
-<span class="n">vmax</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">grid</span><span class="o">.</span><span class="n">stats</span><span class="p">(</span><span class="n">approx_ok</span><span class="o">=</span><span class="kc">False</span><span class="p">)[</span><span class="s2">"max"</span><span class="p">]</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">for</span> <span class="n">grid</span> <span class="ow">in</span> <span class="n">grids</span><span class="p">)</span>
+<span class="n">vmax</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">grid</span><span class="o">.</span><span class="n">analysis</span><span class="o">.</span><span class="n">stats</span><span class="p">(</span><span class="n">approx_ok</span><span class="o">=</span><span class="kc">False</span><span class="p">)[</span><span class="s2">"max"</span><span class="p">]</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">for</span> <span class="n">grid</span> <span class="ow">in</span> <span class="n">grids</span><span class="p">)</span>
 
 <span class="c1"># Two rows: two maps on top, the third centred beneath them. A 4-column grid</span>
 <span class="c1"># makes that exact: each top panel spans two columns, and the bottom one spans</span>
@@ -24786,7 +24786,7 @@ paths = EarthLens(
 <div class="clipboard-copy-txt" id="cell-2">grids = [Dataset.read_file(p) for p in paths]
 
 # One shared upper bound so the three return periods are visually comparable.
-vmax = max(grid.stats(approx_ok=False)["max"].iloc[0] for grid in grids)
+vmax = max(grid.analysis.stats(approx_ok=False)["max"].iloc[0] for grid in grids)
 
 # Two rows: two maps on top, the third centred beneath them. A 4-column grid
 # makes that exact: each top panel spans two columns, and the bottom one spans
@@ -24880,8 +24880,8 @@ print(f"shared colour range: 0 to {vmax:.2f} m")</div>
 <div class="highlight-ipynb hl-python"><pre><span></span><span class="c1"># `read_array(masked=True)` returns a MaskedArray built from the band's own</span>
 <span class="c1"># nodata, so the flooded-cell count needs no sentinel comparison.</span>
 <span class="k">for</span> <span class="n">rp</span><span class="p">,</span> <span class="n">grid</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">periods</span><span class="p">,</span> <span class="n">grids</span><span class="p">):</span>
-    <span class="n">stats</span> <span class="o">=</span> <span class="n">grid</span><span class="o">.</span><span class="n">stats</span><span class="p">(</span><span class="n">approx_ok</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
-    <span class="n">flooded</span> <span class="o">=</span> <span class="n">grid</span><span class="o">.</span><span class="n">read_array</span><span class="p">(</span><span class="n">masked</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span><span class="o">.</span><span class="n">count</span><span class="p">()</span>
+    <span class="n">stats</span> <span class="o">=</span> <span class="n">grid</span><span class="o">.</span><span class="n">analysis</span><span class="o">.</span><span class="n">stats</span><span class="p">(</span><span class="n">approx_ok</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="n">flooded</span> <span class="o">=</span> <span class="n">grid</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_array</span><span class="p">(</span><span class="n">masked</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span><span class="o">.</span><span class="n">count</span><span class="p">()</span>
     <span class="nb">print</span><span class="p">(</span>
         <span class="sa">f</span><span class="s2">"RP</span><span class="si">{</span><span class="n">rp</span><span class="si">:</span><span class="s2">&gt;3</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">flooded</span><span class="si">:</span><span class="s2">&gt;7,</span><span class="si">}</span><span class="s2"> flooded cells | "</span>
         <span class="sa">f</span><span class="s2">"mean </span><span class="si">{</span><span class="n">stats</span><span class="p">[</span><span class="s1">'mean'</span><span class="p">]</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> m | max </span><span class="si">{</span><span class="n">stats</span><span class="p">[</span><span class="s1">'max'</span><span class="p">]</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> m"</span>
@@ -24890,8 +24890,8 @@ print(f"shared colour range: 0 to {vmax:.2f} m")</div>
 <div class="clipboard-copy-txt" id="cell-3"># `read_array(masked=True)` returns a MaskedArray built from the band's own
 # nodata, so the flooded-cell count needs no sentinel comparison.
 for rp, grid in zip(periods, grids):
-    stats = grid.stats(approx_ok=False).iloc[0]
-    flooded = grid.read_array(masked=True).count()
+    stats = grid.analysis.stats(approx_ok=False).iloc[0]
+    flooded = grid.io.read_array(masked=True).count()
     print(
         f"RP{rp:&gt;3}: {flooded:&gt;7,} flooded cells | "
         f"mean {stats['mean']:.2f} m | max {stats['max']:.2f} m"

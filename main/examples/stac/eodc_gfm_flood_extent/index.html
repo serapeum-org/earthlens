@@ -24804,7 +24804,7 @@ nodata (outside the swath / not processed).</p>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pyramids.dataset</span><span class="w"> </span><span class="kn">import</span> <span class="n">Dataset</span>
 
 <span class="n">ds</span> <span class="o">=</span> <span class="n">Dataset</span><span class="o">.</span><span class="n">read_file</span><span class="p">(</span><span class="n">paths</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
-<span class="n">arr</span> <span class="o">=</span> <span class="n">ds</span><span class="o">.</span><span class="n">read_array</span><span class="p">()</span>
+<span class="n">arr</span> <span class="o">=</span> <span class="n">ds</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_array</span><span class="p">()</span>
 <span class="n">values</span><span class="p">,</span> <span class="n">counts</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">arr</span><span class="p">,</span> <span class="n">return_counts</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="s2">"epsg:"</span><span class="p">,</span> <span class="n">ds</span><span class="o">.</span><span class="n">epsg</span><span class="p">,</span> <span class="s2">"| shape:"</span><span class="p">,</span> <span class="n">arr</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="s2">"value histogram:"</span><span class="p">,</span> <span class="p">{</span><span class="nb">int</span><span class="p">(</span><span class="n">v</span><span class="p">):</span> <span class="nb">int</span><span class="p">(</span><span class="n">c</span><span class="p">)</span> <span class="k">for</span> <span class="n">v</span><span class="p">,</span> <span class="n">c</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">values</span><span class="p">,</span> <span class="n">counts</span><span class="p">)})</span>
@@ -24813,7 +24813,7 @@ nodata (outside the swath / not processed).</p>
 from pyramids.dataset import Dataset
 
 ds = Dataset.read_file(paths[0])
-arr = ds.read_array()
+arr = ds.io.read_array()
 values, counts = np.unique(arr, return_counts=True)
 print("epsg:", ds.epsg, "| shape:", arr.shape)
 print("value histogram:", {int(v): int(c) for v, c in zip(values, counts)})</div>
@@ -24942,7 +24942,7 @@ same AOI:</p>
     <span class="n">path</span><span class="o">=</span><span class="n">tempfile</span><span class="o">.</span><span class="n">mkdtemp</span><span class="p">(),</span>
 <span class="p">)</span>
 <span class="n">ref_paths</span> <span class="o">=</span> <span class="n">el_ref</span><span class="o">.</span><span class="n">download</span><span class="p">()</span>
-<span class="n">ref</span> <span class="o">=</span> <span class="n">Dataset</span><span class="o">.</span><span class="n">read_file</span><span class="p">(</span><span class="n">ref_paths</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span><span class="o">.</span><span class="n">read_array</span><span class="p">()</span>
+<span class="n">ref</span> <span class="o">=</span> <span class="n">Dataset</span><span class="o">.</span><span class="n">read_file</span><span class="p">(</span><span class="n">ref_paths</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_array</span><span class="p">()</span>
 <span class="n">ref_band</span> <span class="o">=</span> <span class="n">ref</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="n">ref</span><span class="o">.</span><span class="n">ndim</span> <span class="o">==</span> <span class="mi">3</span> <span class="k">else</span> <span class="n">ref</span>
 <span class="nb">print</span><span class="p">(</span>
     <span class="s2">"reference_water_mask values:"</span><span class="p">,</span>
@@ -24959,7 +24959,7 @@ same AOI:</p>
     path=tempfile.mkdtemp(),
 )
 ref_paths = el_ref.download()
-ref = Dataset.read_file(ref_paths[0]).read_array()
+ref = Dataset.read_file(ref_paths[0]).io.read_array()
 ref_band = ref[0] if ref.ndim == 3 else ref
 print(
     "reference_water_mask values:",

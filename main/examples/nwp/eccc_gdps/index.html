@@ -24988,7 +24988,7 @@ summary statistics in Kelvin.</p>
     <span class="c1"># unaffected -- we degrade cleanly here.</span>
     <span class="k">try</span><span class="p">:</span>
         <span class="n">ds</span> <span class="o">=</span> <span class="n">open_grib</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">grib_path</span><span class="p">))</span>
-        <span class="n">arr</span> <span class="o">=</span> <span class="n">ds</span><span class="o">.</span><span class="n">read_array</span><span class="p">()</span>
+        <span class="n">arr</span> <span class="o">=</span> <span class="n">ds</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_array</span><span class="p">()</span>
         <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'shape   : </span><span class="si">{</span><span class="n">arr</span><span class="o">.</span><span class="n">shape</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
         <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'min K   : </span><span class="si">{</span><span class="nb">float</span><span class="p">(</span><span class="n">arr</span><span class="o">.</span><span class="n">min</span><span class="p">())</span><span class="si">:</span><span class="s1">.2f</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
         <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'mean K  : </span><span class="si">{</span><span class="nb">float</span><span class="p">(</span><span class="n">arr</span><span class="o">.</span><span class="n">mean</span><span class="p">())</span><span class="si">:</span><span class="s1">.2f</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
@@ -25020,7 +25020,7 @@ summary statistics in Kelvin.</p>
     # unaffected -- we degrade cleanly here.
     try:
         ds = open_grib(str(grib_path))
-        arr = ds.read_array()
+        arr = ds.io.read_array()
         print(f'shape   : {arr.shape}')
         print(f'min K   : {float(arr.min()):.2f}')
         print(f'mean K  : {float(arr.mean()):.2f}')

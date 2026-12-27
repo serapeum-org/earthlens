@@ -25036,7 +25036,7 @@ report the peak significant wave height as the storm passes.</p>
 <span class="c1"># CF-packed data to physical units by default as of pyramids 0.64.</span>
 <span class="n">cube</span> <span class="o">=</span> <span class="n">vhm0</span><span class="o">.</span><span class="n">read_array</span><span class="p">(</span><span class="n">masked</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="s1">'float64'</span><span class="p">)</span>
 
-<span class="n">row</span><span class="p">,</span> <span class="n">col</span> <span class="o">=</span> <span class="n">vhm0</span><span class="o">.</span><span class="n">rowcol</span><span class="p">(</span>
+<span class="n">row</span><span class="p">,</span> <span class="n">col</span> <span class="o">=</span> <span class="n">vhm0</span><span class="o">.</span><span class="n">cell</span><span class="o">.</span><span class="n">rowcol</span><span class="p">(</span>
     <span class="n">POINT_LON</span><span class="p">,</span> <span class="n">POINT_LAT</span>
 <span class="p">)</span>  <span class="c1"># nearest cell, from the variable's geotransform</span>
 <span class="n">point</span> <span class="o">=</span> <span class="n">cube</span><span class="p">[:,</span> <span class="n">row</span><span class="p">,</span> <span class="n">col</span><span class="p">]</span>
@@ -25058,7 +25058,7 @@ times = np.array(stamps, dtype='datetime64[m]')
 # CF-packed data to physical units by default as of pyramids 0.64.
 cube = vhm0.read_array(masked=True).astype('float64')
 
-row, col = vhm0.rowcol(
+row, col = vhm0.cell.rowcol(
     POINT_LON, POINT_LAT
 )  # nearest cell, from the variable's geotransform
 point = cube[:, row, col]

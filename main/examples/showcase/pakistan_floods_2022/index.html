@@ -25197,7 +25197,7 @@ print("composites:", bool(before), bool(after))</div>
 </clipboard-copy>
 </div>
 <div class="highlight-ipynb hl-python"><pre><span></span><span class="k">if</span> <span class="n">before</span> <span class="ow">and</span> <span class="n">after</span><span class="p">:</span>
-    <span class="n">a</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">after</span><span class="o">.</span><span class="n">read_array</span><span class="p">(),</span> <span class="n">dtype</span><span class="o">=</span><span class="s2">"float32"</span><span class="p">)</span>
+    <span class="n">a</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">after</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_array</span><span class="p">(),</span> <span class="n">dtype</span><span class="o">=</span><span class="s2">"float32"</span><span class="p">)</span>
     <span class="n">a</span> <span class="o">=</span> <span class="n">a</span> <span class="k">if</span> <span class="n">a</span><span class="o">.</span><span class="n">ndim</span> <span class="o">==</span> <span class="mi">2</span> <span class="k">else</span> <span class="n">a</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
     <span class="n">thr</span> <span class="o">=</span> <span class="n">otsu</span><span class="p">(</span><span class="n">a</span><span class="o">.</span><span class="n">ravel</span><span class="p">())</span>
     <span class="n">fig</span><span class="p">,</span> <span class="n">ax</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">8</span><span class="p">,</span> <span class="mf">3.4</span><span class="p">))</span>
@@ -25212,7 +25212,7 @@ print("composites:", bool(before), bool(after))</div>
     <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
 </pre></div>
 <div class="clipboard-copy-txt" id="cell-8">if before and after:
-    a = np.asarray(after.read_array(), dtype="float32")
+    a = np.asarray(after.io.read_array(), dtype="float32")
     a = a if a.ndim == 2 else a[0]
     thr = otsu(a.ravel())
     fig, ax = plt.subplots(figsize=(8, 3.4))
@@ -25261,7 +25261,7 @@ print("composites:", bool(before), bool(after))</div>
 </clipboard-copy>
 </div>
 <div class="highlight-ipynb hl-python"><pre><span></span><span class="k">if</span> <span class="n">before</span> <span class="ow">and</span> <span class="n">after</span><span class="p">:</span>
-    <span class="n">b</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">before</span><span class="o">.</span><span class="n">read_array</span><span class="p">(),</span> <span class="n">dtype</span><span class="o">=</span><span class="s2">"float32"</span><span class="p">)</span>
+    <span class="n">b</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">before</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_array</span><span class="p">(),</span> <span class="n">dtype</span><span class="o">=</span><span class="s2">"float32"</span><span class="p">)</span>
     <span class="n">b</span> <span class="o">=</span> <span class="n">b</span> <span class="k">if</span> <span class="n">b</span><span class="o">.</span><span class="n">ndim</span> <span class="o">==</span> <span class="mi">2</span> <span class="k">else</span> <span class="n">b</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
     <span class="n">new_water</span> <span class="o">=</span> <span class="p">(</span><span class="n">a</span> <span class="o">&lt;</span> <span class="n">thr</span><span class="p">)</span> <span class="o">&amp;</span> <span class="o">~</span><span class="p">(</span><span class="n">b</span> <span class="o">&lt;</span> <span class="n">thr</span><span class="p">)</span>
     <span class="n">px_km2</span> <span class="o">=</span> <span class="p">(</span><span class="mi">60</span> <span class="o">*</span> <span class="mi">60</span><span class="p">)</span> <span class="o">/</span> <span class="mf">1e6</span>
@@ -25281,7 +25281,7 @@ print("composites:", bool(before), bool(after))</div>
     <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"newly-flooded area in this tile: </span><span class="si">{</span><span class="n">new_water</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">px_km2</span><span class="si">:</span><span class="s2">,.0f</span><span class="si">}</span><span class="s2"> km^2"</span><span class="p">)</span>
 </pre></div>
 <div class="clipboard-copy-txt" id="cell-9">if before and after:
-    b = np.asarray(before.read_array(), dtype="float32")
+    b = np.asarray(before.io.read_array(), dtype="float32")
     b = b if b.ndim == 2 else b[0]
     new_water = (a &lt; thr) &amp; ~(b &lt; thr)
     px_km2 = (60 * 60) / 1e6
@@ -25346,7 +25346,7 @@ print("composites:", bool(before), bool(after))</div>
 </clipboard-copy>
 </div>
 <div class="highlight-ipynb hl-python"><pre><span></span><span class="k">if</span> <span class="n">before</span><span class="p">:</span>
-    <span class="n">b</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">before</span><span class="o">.</span><span class="n">read_array</span><span class="p">(),</span> <span class="n">dtype</span><span class="o">=</span><span class="s2">"float32"</span><span class="p">)</span>
+    <span class="n">b</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">before</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_array</span><span class="p">(),</span> <span class="n">dtype</span><span class="o">=</span><span class="s2">"float32"</span><span class="p">)</span>
     <span class="n">b</span> <span class="o">=</span> <span class="n">b</span> <span class="k">if</span> <span class="n">b</span><span class="o">.</span><span class="n">ndim</span> <span class="o">==</span> <span class="mi">2</span> <span class="k">else</span> <span class="n">b</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
     <span class="n">base_water</span> <span class="o">=</span> <span class="n">b</span> <span class="o">&lt;</span> <span class="n">otsu</span><span class="p">(</span><span class="n">b</span><span class="o">.</span><span class="n">ravel</span><span class="p">())</span>  <span class="c1"># permanent rivers/lakes</span>
     <span class="n">windows</span> <span class="o">=</span> <span class="p">[</span>
@@ -25359,7 +25359,7 @@ print("composites:", bool(before), bool(after))</div>
     <span class="n">px_km2</span> <span class="o">=</span> <span class="p">(</span><span class="mi">60</span> <span class="o">*</span> <span class="mi">60</span><span class="p">)</span> <span class="o">/</span> <span class="mf">1e6</span>
 </pre></div>
 <div class="clipboard-copy-txt" id="cell-10">if before:
-    b = np.asarray(before.read_array(), dtype="float32")
+    b = np.asarray(before.io.read_array(), dtype="float32")
     b = b if b.ndim == 2 else b[0]
     base_water = b &lt; otsu(b.ravel())  # permanent rivers/lakes
     windows = [
@@ -25426,7 +25426,7 @@ print("composites:", bool(before), bool(after))</div>
         <span class="n">gp</span> <span class="o">=</span> <span class="n">window_rasters</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="n">gp</span><span class="p">:</span>
             <span class="k">continue</span>
-        <span class="n">a</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">gp</span><span class="o">.</span><span class="n">read_array</span><span class="p">(),</span> <span class="n">dtype</span><span class="o">=</span><span class="s2">"float32"</span><span class="p">)</span>
+        <span class="n">a</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">gp</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_array</span><span class="p">(),</span> <span class="n">dtype</span><span class="o">=</span><span class="s2">"float32"</span><span class="p">)</span>
         <span class="n">a</span> <span class="o">=</span> <span class="n">a</span> <span class="k">if</span> <span class="n">a</span><span class="o">.</span><span class="n">ndim</span> <span class="o">==</span> <span class="mi">2</span> <span class="k">else</span> <span class="n">a</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
         <span class="n">new_water</span> <span class="o">=</span> <span class="p">(</span><span class="n">a</span> <span class="o">&lt;</span> <span class="n">otsu</span><span class="p">(</span><span class="n">a</span><span class="o">.</span><span class="n">ravel</span><span class="p">()))</span> <span class="o">&amp;</span> <span class="o">~</span><span class="n">base_water</span>
         <span class="n">labels</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">lab</span><span class="p">)</span>
@@ -25453,7 +25453,7 @@ print("composites:", bool(before), bool(after))</div>
         gp = window_rasters[0]
         if not gp:
             continue
-        a = np.asarray(gp.read_array(), dtype="float32")
+        a = np.asarray(gp.io.read_array(), dtype="float32")
         a = a if a.ndim == 2 else a[0]
         new_water = (a &lt; otsu(a.ravel())) &amp; ~base_water
         labels.append(lab)

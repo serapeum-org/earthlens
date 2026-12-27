@@ -24884,7 +24884,7 @@ for p in paths:
 </div>
 <div class="highlight-ipynb hl-python"><pre><span></span><span class="n">vh_path</span> <span class="o">=</span> <span class="n">paths</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
 <span class="n">ds</span> <span class="o">=</span> <span class="n">Dataset</span><span class="o">.</span><span class="n">read_file</span><span class="p">(</span><span class="n">vh_path</span><span class="p">)</span>
-<span class="n">arr</span> <span class="o">=</span> <span class="n">ds</span><span class="o">.</span><span class="n">read_array</span><span class="p">()</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="s1">'float32'</span><span class="p">)</span>
+<span class="n">arr</span> <span class="o">=</span> <span class="n">ds</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_array</span><span class="p">()</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="s1">'float32'</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'shape: </span><span class="si">{</span><span class="n">arr</span><span class="o">.</span><span class="n">shape</span><span class="si">}</span><span class="s1">, dtype: </span><span class="si">{</span><span class="n">arr</span><span class="o">.</span><span class="n">dtype</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span>
     <span class="sa">f</span><span class="s1">'value range: </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">nanmin</span><span class="p">(</span><span class="n">arr</span><span class="p">)</span><span class="si">:</span><span class="s1">.4f</span><span class="si">}</span><span class="s1"> .. </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">nanmax</span><span class="p">(</span><span class="n">arr</span><span class="p">)</span><span class="si">:</span><span class="s1">.4f</span><span class="si">}</span><span class="s1">  (linear power, unitless)'</span>
@@ -24892,7 +24892,7 @@ for p in paths:
 </pre></div>
 <div class="clipboard-copy-txt" id="cell-4">vh_path = paths[0]
 ds = Dataset.read_file(vh_path)
-arr = ds.read_array().astype('float32')
+arr = ds.io.read_array().astype('float32')
 print(f'shape: {arr.shape}, dtype: {arr.dtype}')
 print(
     f'value range: {np.nanmin(arr):.4f} .. {np.nanmax(arr):.4f}  (linear power, unitless)'
@@ -24960,7 +24960,7 @@ print(
     <span class="n">x0</span> <span class="o">+</span> <span class="p">(</span><span class="n">cols_with_data</span><span class="o">.</span><span class="n">max</span><span class="p">()</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span> <span class="o">*</span> <span class="n">dx</span><span class="p">,</span>
     <span class="n">y0</span> <span class="o">+</span> <span class="n">rows_with_data</span><span class="o">.</span><span class="n">min</span><span class="p">()</span> <span class="o">*</span> <span class="n">dy</span><span class="p">,</span>
 <span class="p">]</span>
-<span class="n">backscatter</span> <span class="o">=</span> <span class="n">backscatter</span><span class="o">.</span><span class="n">crop</span><span class="p">(</span><span class="n">bbox</span><span class="o">=</span><span class="n">valid_bbox</span><span class="p">,</span> <span class="n">epsg</span><span class="o">=</span><span class="n">ds</span><span class="o">.</span><span class="n">epsg</span><span class="p">)</span>
+<span class="n">backscatter</span> <span class="o">=</span> <span class="n">backscatter</span><span class="o">.</span><span class="n">spatial</span><span class="o">.</span><span class="n">crop</span><span class="p">(</span><span class="n">bbox</span><span class="o">=</span><span class="n">valid_bbox</span><span class="p">,</span> <span class="n">epsg</span><span class="o">=</span><span class="n">ds</span><span class="o">.</span><span class="n">epsg</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'cropped to </span><span class="si">{</span><span class="n">backscatter</span><span class="o">.</span><span class="n">rows</span><span class="si">}</span><span class="s1"> x </span><span class="si">{</span><span class="n">backscatter</span><span class="o">.</span><span class="n">columns</span><span class="si">}</span><span class="s1"> over the valid swath'</span><span class="p">)</span>
 
 <span class="n">vmin</span><span class="p">,</span> <span class="n">vmax</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">nanpercentile</span><span class="p">(</span><span class="n">db</span><span class="p">,</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mf">99.9</span><span class="p">])</span>
@@ -25001,7 +25001,7 @@ valid_bbox = [
     x0 + (cols_with_data.max() + 1) * dx,
     y0 + rows_with_data.min() * dy,
 ]
-backscatter = backscatter.crop(bbox=valid_bbox, epsg=ds.epsg)
+backscatter = backscatter.spatial.crop(bbox=valid_bbox, epsg=ds.epsg)
 print(f'cropped to {backscatter.rows} x {backscatter.columns} over the valid swath')
 
 vmin, vmax = np.nanpercentile(db, [1, 99.9])

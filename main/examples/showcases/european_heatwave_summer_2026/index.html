@@ -25013,10 +25013,10 @@ len(daily_tifs)</div>
     <span class="n">cpath</span> <span class="o">=</span> <span class="n">celsius_dir</span> <span class="o">/</span> <span class="n">Path</span><span class="p">(</span><span class="n">path</span><span class="p">)</span><span class="o">.</span><span class="n">name</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="n">cpath</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
         <span class="n">field</span> <span class="o">=</span> <span class="n">Dataset</span><span class="o">.</span><span class="n">read_file</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">path</span><span class="p">))</span>
-        <span class="n">field</span> <span class="o">=</span> <span class="n">field</span><span class="o">.</span><span class="n">apply</span><span class="p">(</span><span class="k">lambda</span> <span class="n">kelvin</span><span class="p">:</span> <span class="n">kelvin</span> <span class="o">-</span> <span class="mf">273.15</span><span class="p">)</span>
-        <span class="n">field</span><span class="o">.</span><span class="n">to_file</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">cpath</span><span class="p">))</span>
+        <span class="n">field</span> <span class="o">=</span> <span class="n">field</span><span class="o">.</span><span class="n">analysis</span><span class="o">.</span><span class="n">apply</span><span class="p">(</span><span class="k">lambda</span> <span class="n">kelvin</span><span class="p">:</span> <span class="n">kelvin</span> <span class="o">-</span> <span class="mf">273.15</span><span class="p">)</span>
+        <span class="n">field</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">to_file</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">cpath</span><span class="p">))</span>
     <span class="n">celsius_paths</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">cpath</span><span class="p">)</span>
-    <span class="n">area_mean</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">nanmean</span><span class="p">(</span><span class="n">Dataset</span><span class="o">.</span><span class="n">read_file</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">cpath</span><span class="p">))</span><span class="o">.</span><span class="n">read_array</span><span class="p">()))</span>
+    <span class="n">area_mean</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">nanmean</span><span class="p">(</span><span class="n">Dataset</span><span class="o">.</span><span class="n">read_file</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">cpath</span><span class="p">))</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_array</span><span class="p">()))</span>
 
 <span class="n">dates</span> <span class="o">=</span> <span class="p">[</span>
     <span class="n">pd</span><span class="o">.</span><span class="n">to_datetime</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">p</span><span class="p">)</span><span class="o">.</span><span class="n">stem</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"_"</span><span class="p">)[</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="nb">format</span><span class="o">=</span><span class="s2">"%Y%m</span><span class="si">%d</span><span class="s2">"</span><span class="p">)</span>
@@ -25034,10 +25034,10 @@ for path in sorted(daily_tifs):
     cpath = celsius_dir / Path(path).name
     if not cpath.exists():
         field = Dataset.read_file(str(path))
-        field = field.apply(lambda kelvin: kelvin - 273.15)
-        field.to_file(str(cpath))
+        field = field.analysis.apply(lambda kelvin: kelvin - 273.15)
+        field.io.to_file(str(cpath))
     celsius_paths.append(cpath)
-    area_mean.append(np.nanmean(Dataset.read_file(str(cpath)).read_array()))
+    area_mean.append(np.nanmean(Dataset.read_file(str(cpath)).io.read_array()))
 
 dates = [
     pd.to_datetime(Path(p).stem.split("_")[-1], format="%Y%m%d")

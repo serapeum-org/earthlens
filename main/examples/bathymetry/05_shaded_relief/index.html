@@ -24662,7 +24662,7 @@ CACHE.mkdir(parents=True, exist_ok=True)</div>
 
 <span class="n">source</span> <span class="o">=</span> <span class="n">Dataset</span><span class="o">.</span><span class="n">read_file</span><span class="p">(</span><span class="n">paths</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
 
-<span class="n">stats</span> <span class="o">=</span> <span class="n">source</span><span class="o">.</span><span class="n">stats</span><span class="p">(</span><span class="n">approx_ok</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="n">stats</span> <span class="o">=</span> <span class="n">source</span><span class="o">.</span><span class="n">analysis</span><span class="o">.</span><span class="n">stats</span><span class="p">(</span><span class="n">approx_ok</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span>
     <span class="s1">'grid'</span><span class="p">,</span>
     <span class="n">source</span><span class="o">.</span><span class="n">shape</span><span class="p">,</span>
@@ -24683,7 +24683,7 @@ paths = EarthLens(
 
 source = Dataset.read_file(paths[0])
 
-stats = source.stats(approx_ok=False)
+stats = source.analysis.stats(approx_ok=False)
 print(
     'grid',
     source.shape,

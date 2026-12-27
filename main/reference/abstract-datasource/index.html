@@ -26829,7 +26829,7 @@ cannot span processes.</p>
 <a id="__codelineno-0-1346" name="__codelineno-0-1346"></a><span class="sd">        Called by the ergonomic `__init__` wrapper when the request&#39;s</span>
 <a id="__codelineno-0-1347" name="__codelineno-0-1347"></a><span class="sd">        `aoi=` was a polygon rather than a plain bbox. The geometry is</span>
 <a id="__codelineno-0-1348" name="__codelineno-0-1348"></a><span class="sd">        stored on the (frozen) `SpatialExtent` via a copy so that</span>
-<a id="__codelineno-0-1349" name="__codelineno-0-1349"></a><span class="sd">        raster backends clipping through `pyramids.Dataset.crop` can mask</span>
+<a id="__codelineno-0-1349" name="__codelineno-0-1349"></a><span class="sd">        raster backends clipping through `pyramids.Dataset.spatial.crop` can mask</span>
 <a id="__codelineno-0-1350" name="__codelineno-0-1350"></a><span class="sd">        the fetched bbox down to the exact shape. A no-op when `self.space`</span>
 <a id="__codelineno-0-1351" name="__codelineno-0-1351"></a><span class="sd">        is not a `SpatialExtent`.</span>
 <a id="__codelineno-0-1352" name="__codelineno-0-1352"></a>
@@ -26851,7 +26851,7 @@ cannot span processes.</p>
 <a id="__codelineno-0-1368" name="__codelineno-0-1368"></a>        <span class="k">if</span> <span class="n">geometry</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">SUPPORTS_POLYGON_AOI</span><span class="p">:</span>
 <a id="__codelineno-0-1369" name="__codelineno-0-1369"></a>            <span class="c1"># The remedy differs by output shape: a raster is post-clipped with</span>
 <a id="__codelineno-0-1370" name="__codelineno-0-1370"></a>            <span class="c1"># pyramids, whereas vector / tabular rows are filtered with a</span>
-<a id="__codelineno-0-1371" name="__codelineno-0-1371"></a>            <span class="c1"># spatial predicate. Advising `Dataset.crop` to a FeatureCollection</span>
+<a id="__codelineno-0-1371" name="__codelineno-0-1371"></a>            <span class="c1"># spatial predicate. Advising `Dataset.spatial.crop` to a FeatureCollection</span>
 <a id="__codelineno-0-1372" name="__codelineno-0-1372"></a>            <span class="c1"># backend would be useless advice.</span>
 <a id="__codelineno-0-1373" name="__codelineno-0-1373"></a>            <span class="k">if</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">&quot;OUTPUT_KIND&quot;</span><span class="p">,</span> <span class="s2">&quot;raster&quot;</span><span class="p">)</span> <span class="ow">in</span> <span class="p">{</span><span class="s2">&quot;raster&quot;</span><span class="p">,</span> <span class="s2">&quot;mixed&quot;</span><span class="p">}:</span>
 <a id="__codelineno-0-1374" name="__codelineno-0-1374"></a>                <span class="n">remedy</span> <span class="o">=</span> <span class="s2">&quot;Post-clip the result with `pyramids.Dataset.spatial.crop(mask=...)`&quot;</span>

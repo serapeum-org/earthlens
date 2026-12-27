@@ -24764,10 +24764,10 @@ fabdem_paths</div>
 </clipboard-copy>
 </div>
 <div class="highlight-ipynb hl-python"><pre><span></span><span class="n">fabdem</span> <span class="o">=</span> <span class="n">Dataset</span><span class="o">.</span><span class="n">read_file</span><span class="p">(</span><span class="n">fabdem_paths</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
-<span class="n">bare_masked</span> <span class="o">=</span> <span class="n">fabdem</span><span class="o">.</span><span class="n">read_array</span><span class="p">(</span><span class="n">masked</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">bare_masked</span> <span class="o">=</span> <span class="n">fabdem</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_array</span><span class="p">(</span><span class="n">masked</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="n">bare</span> <span class="o">=</span> <span class="n">bare_masked</span><span class="o">.</span><span class="n">filled</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span>
 
-<span class="n">stats</span> <span class="o">=</span> <span class="n">fabdem</span><span class="o">.</span><span class="n">stats</span><span class="p">(</span><span class="n">approx_ok</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="n">stats</span> <span class="o">=</span> <span class="n">fabdem</span><span class="o">.</span><span class="n">analysis</span><span class="o">.</span><span class="n">stats</span><span class="p">(</span><span class="n">approx_ok</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span>
     <span class="sa">f</span><span class="s2">"elevation range: </span><span class="si">{</span><span class="nb">float</span><span class="p">(</span><span class="n">stats</span><span class="p">[</span><span class="s1">'min'</span><span class="p">]</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> .. "</span>
     <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">float</span><span class="p">(</span><span class="n">stats</span><span class="p">[</span><span class="s1">'max'</span><span class="p">]</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> m"</span>
@@ -24781,10 +24781,10 @@ fabdem_paths</div>
 <span class="p">)</span>
 </pre></div>
 <div class="clipboard-copy-txt" id="cell-3">fabdem = Dataset.read_file(fabdem_paths[0])
-bare_masked = fabdem.read_array(masked=True)
+bare_masked = fabdem.io.read_array(masked=True)
 bare = bare_masked.filled(np.nan)
 
-stats = fabdem.stats(approx_ok=False)
+stats = fabdem.analysis.stats(approx_ok=False)
 print(
     f"elevation range: {float(stats['min'].iloc[0]):.1f} .. "
     f"{float(stats['max'].iloc[0]):.1f} m"
@@ -24887,13 +24887,13 @@ copdem_paths</div>
     <span class="n">dst</span><span class="o">=</span><span class="n">aligned</span><span class="p">,</span>
     <span class="n">dst_crs</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
     <span class="n">resampling</span><span class="o">=</span><span class="s2">"bilinear"</span><span class="p">,</span>
-    <span class="n">no_data_value</span><span class="o">=</span><span class="s2">"none"</span><span class="p">,</span>
+    <span class="n">no_data_value</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span>
 <span class="n">cop_raw</span> <span class="o">=</span> <span class="n">Dataset</span><span class="o">.</span><span class="n">read_file</span><span class="p">(</span><span class="n">aligned</span><span class="p">)</span>
-<span class="n">cop</span> <span class="o">=</span> <span class="n">cop_raw</span><span class="o">.</span><span class="n">align</span><span class="p">(</span><span class="n">fabdem</span><span class="p">)</span>
-<span class="n">surface_masked</span> <span class="o">=</span> <span class="n">cop</span><span class="o">.</span><span class="n">read_array</span><span class="p">(</span><span class="n">masked</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">cop</span> <span class="o">=</span> <span class="n">cop_raw</span><span class="o">.</span><span class="n">spatial</span><span class="o">.</span><span class="n">align</span><span class="p">(</span><span class="n">fabdem</span><span class="p">)</span>
+<span class="n">surface_masked</span> <span class="o">=</span> <span class="n">cop</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_array</span><span class="p">(</span><span class="n">masked</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="n">surface</span> <span class="o">=</span> <span class="n">surface_masked</span><span class="o">.</span><span class="n">filled</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span>
-<span class="c1"># `no_data_value="none"` above means the aligned raster declares nothing, so</span>
+<span class="c1"># `no_data_value=None` above means the aligned raster declares nothing, so</span>
 <span class="c1"># masked=True masks nothing. Copernicus carries its voids as large negatives,</span>
 <span class="c1"># and an unmasked void would subtract into the difference map as hundreds of</span>
 <span class="c1"># metres of "canopy" — drop anything below a physical floor for this coast.</span>
@@ -24927,13 +24927,13 @@ merge_rasters(
     dst=aligned,
     dst_crs=None,
     resampling="bilinear",
-    no_data_value="none",
+    no_data_value=None,
 )
 cop_raw = Dataset.read_file(aligned)
-cop = cop_raw.align(fabdem)
-surface_masked = cop.read_array(masked=True)
+cop = cop_raw.spatial.align(fabdem)
+surface_masked = cop.io.read_array(masked=True)
 surface = surface_masked.filled(np.nan)
-# `no_data_value="none"` above means the aligned raster declares nothing, so
+# `no_data_value=None` above means the aligned raster declares nothing, so
 # masked=True masks nothing. Copernicus carries its voids as large negatives,
 # and an unmasked void would subtract into the difference map as hundreds of
 # metres of "canopy" — drop anything below a physical floor for this coast.

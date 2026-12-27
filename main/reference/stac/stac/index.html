@@ -24386,7 +24386,7 @@ GeoTIFF per <code>(collection, date)</code> to <code>path</code>.</p>
 <p>The GIS heavy lifting lives in pyramids (per the pyramids/earthlens split):
 <code>pyramids.stac.open_client</code> / <code>resolved_href</code> / <code>read_extension_metadata</code>,
 <code>pyramids.dataset.merge</code>'s <code>merge_rasters</code> / <code>stack_bands(align=True)</code>,
-<code>Dataset.crop</code>, and <code>pyramids.dataset.cog.write_cog</code>. earthlens owns the
+<code>Dataset.spatial.crop</code>, and <code>pyramids.dataset.cog.write_cog</code>. earthlens owns the
 provider signers (<code>earthlens.stac.signers</code> — Planetary Computer / Earthdata /
 CDSE bearer / CDSE S3; the generic <code>Signer</code> protocol + <code>anonymous</code> /
 <code>aws-requester-pays</code> signers come from <code>pyramids.stac</code>), the endpoint ×

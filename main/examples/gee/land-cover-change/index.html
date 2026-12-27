@@ -25279,7 +25279,7 @@ either side of each code, ESA's own published palette, and a colour bar labelled
 <span class="n">glyph</span><span class="o">.</span><span class="n">cbar</span><span class="o">.</span><span class="n">set_ticklabels</span><span class="p">([</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">  </span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s1">'</span> <span class="k">for</span> <span class="n">code</span><span class="p">,</span> <span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">_</span><span class="p">)</span> <span class="ow">in</span> <span class="n">WORLDCOVER</span><span class="o">.</span><span class="n">items</span><span class="p">()])</span>
 
 <span class="c1"># A class map has no meaningful min/max, so report the mix instead.</span>
-<span class="n">classes</span> <span class="o">=</span> <span class="n">preview</span><span class="o">.</span><span class="n">read_array</span><span class="p">(</span><span class="n">masked</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">classes</span> <span class="o">=</span> <span class="n">preview</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_array</span><span class="p">(</span><span class="n">masked</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="n">total</span> <span class="o">=</span> <span class="n">classes</span><span class="o">.</span><span class="n">count</span><span class="p">()</span>
 <span class="nb">print</span><span class="p">(</span><span class="s1">'classes present:'</span><span class="p">)</span>
 <span class="k">for</span> <span class="n">code</span> <span class="ow">in</span> <span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">classes</span><span class="o">.</span><span class="n">compressed</span><span class="p">()):</span>
@@ -25323,7 +25323,7 @@ glyph.cbar.set_ticks(list(WORLDCOVER))
 glyph.cbar.set_ticklabels([f'{code}  {name}' for code, (name, _) in WORLDCOVER.items()])
 
 # A class map has no meaningful min/max, so report the mix instead.
-classes = preview.read_array(masked=True)
+classes = preview.io.read_array(masked=True)
 total = classes.count()
 print('classes present:')
 for code in np.unique(classes.compressed()):

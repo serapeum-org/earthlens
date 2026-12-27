@@ -24830,14 +24830,14 @@ yourself.</p>
 </clipboard-copy>
 </div>
 <div class="highlight-ipynb hl-python"><pre><span></span><span class="n">ph</span> <span class="o">=</span> <span class="n">Dataset</span><span class="o">.</span><span class="n">read_file</span><span class="p">(</span><span class="n">OUT_DIR</span> <span class="o">/</span> <span class="s2">"phh2o_0-5cm_mean.tif"</span><span class="p">)</span>
-<span class="n">ph_scaled</span> <span class="o">=</span> <span class="n">ph</span><span class="o">.</span><span class="n">read_array</span><span class="p">()</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="s2">"float64"</span><span class="p">)</span>
+<span class="n">ph_scaled</span> <span class="o">=</span> <span class="n">ph</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_array</span><span class="p">()</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="s2">"float64"</span><span class="p">)</span>
 <span class="n">ph_scaled</span><span class="p">[</span><span class="n">ph_scaled</span> <span class="o">==</span> <span class="n">NO_DATA</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span>
 
 <span class="n">ph_real</span> <span class="o">=</span> <span class="n">ph_scaled</span> <span class="o">/</span> <span class="mf">10.0</span>  <span class="c1"># phh2o scale_factor is 10</span>
 <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">nanmin</span><span class="p">(</span><span class="n">ph_real</span><span class="p">)),</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">nanmax</span><span class="p">(</span><span class="n">ph_real</span><span class="p">))</span>
 </pre></div>
 <div class="clipboard-copy-txt" id="cell-3">ph = Dataset.read_file(OUT_DIR / "phh2o_0-5cm_mean.tif")
-ph_scaled = ph.read_array().astype("float64")
+ph_scaled = ph.io.read_array().astype("float64")
 ph_scaled[ph_scaled == NO_DATA] = np.nan
 
 ph_real = ph_scaled / 10.0  # phh2o scale_factor is 10
@@ -24931,7 +24931,7 @@ percentage.</p>
 </clipboard-copy>
 </div>
 <div class="highlight-ipynb hl-python"><pre><span></span><span class="n">clay</span> <span class="o">=</span> <span class="n">Dataset</span><span class="o">.</span><span class="n">read_file</span><span class="p">(</span><span class="n">OUT_DIR</span> <span class="o">/</span> <span class="s2">"clay_0-5cm_mean.tif"</span><span class="p">)</span>
-<span class="n">clay_pct</span> <span class="o">=</span> <span class="n">clay</span><span class="o">.</span><span class="n">read_array</span><span class="p">()</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="s2">"float64"</span><span class="p">)</span>
+<span class="n">clay_pct</span> <span class="o">=</span> <span class="n">clay</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_array</span><span class="p">()</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="s2">"float64"</span><span class="p">)</span>
 <span class="n">clay_pct</span><span class="p">[</span><span class="n">clay_pct</span> <span class="o">==</span> <span class="n">NO_DATA</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span>
 <span class="n">clay_pct</span> <span class="o">=</span> <span class="n">clay_pct</span> <span class="o">/</span> <span class="mf">10.0</span>  <span class="c1"># clay scale_factor is 10 -&gt; %</span>
 
@@ -24944,7 +24944,7 @@ percentage.</p>
 <span class="n">glyph</span><span class="o">.</span><span class="n">cbar</span><span class="o">.</span><span class="n">set_label</span><span class="p">(</span><span class="s2">"clay (%)"</span><span class="p">)</span>
 </pre></div>
 <div class="clipboard-copy-txt" id="cell-5">clay = Dataset.read_file(OUT_DIR / "clay_0-5cm_mean.tif")
-clay_pct = clay.read_array().astype("float64")
+clay_pct = clay.io.read_array().astype("float64")
 clay_pct[clay_pct == NO_DATA] = np.nan
 clay_pct = clay_pct / 10.0  # clay scale_factor is 10 -&gt; %
 

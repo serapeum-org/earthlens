@@ -25088,7 +25088,7 @@ for p in paths:
 <span class="c1"># 2000, so the full range washes the image out. Two standard deviations either</span>
 <span class="c1"># side of the mean is the usual single-band stretch, and stats() already carries</span>
 <span class="c1"># both numbers.</span>
-<span class="n">stats</span> <span class="o">=</span> <span class="n">preview</span><span class="o">.</span><span class="n">stats</span><span class="p">(</span><span class="n">approx_ok</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="n">stats</span> <span class="o">=</span> <span class="n">preview</span><span class="o">.</span><span class="n">analysis</span><span class="o">.</span><span class="n">stats</span><span class="p">(</span><span class="n">approx_ok</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 <span class="n">mean</span><span class="p">,</span> <span class="n">std</span> <span class="o">=</span> <span class="n">stats</span><span class="p">[</span><span class="s1">'mean'</span><span class="p">]</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">stats</span><span class="p">[</span><span class="s1">'std'</span><span class="p">]</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
 <span class="n">vmin</span><span class="p">,</span> <span class="n">vmax</span> <span class="o">=</span> <span class="n">mean</span> <span class="o">-</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">std</span><span class="p">,</span> <span class="n">mean</span> <span class="o">+</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">std</span>
 
@@ -25110,7 +25110,7 @@ for p in paths:
 # 2000, so the full range washes the image out. Two standard deviations either
 # side of the mean is the usual single-band stretch, and stats() already carries
 # both numbers.
-stats = preview.stats(approx_ok=False)
+stats = preview.analysis.stats(approx_ok=False)
 mean, std = stats['mean'].iloc[0], stats['std'].iloc[0]
 vmin, vmax = mean - 2 * std, mean + 2 * std
 

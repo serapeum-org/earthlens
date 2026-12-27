@@ -25312,7 +25312,7 @@ Note the construct → <code>authenticate</code> → <code>load</code> steps are
     <span class="n">rasters</span> <span class="o">=</span> <span class="n">scene</span><span class="o">.</span><span class="n">load</span><span class="p">()</span>
     <span class="n">raster</span> <span class="o">=</span> <span class="n">rasters</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
 
-    <span class="n">bands</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">raster</span><span class="o">.</span><span class="n">read_array</span><span class="p">(),</span> <span class="n">dtype</span><span class="o">=</span><span class="s2">"float32"</span><span class="p">)</span>
+    <span class="n">bands</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">raster</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_array</span><span class="p">(),</span> <span class="n">dtype</span><span class="o">=</span><span class="s2">"float32"</span><span class="p">)</span>
     <span class="n">nbr_arr</span> <span class="o">=</span> <span class="p">(</span><span class="n">bands</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">-</span> <span class="n">bands</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span> <span class="o">/</span> <span class="p">(</span><span class="n">bands</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="n">bands</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="mf">1e-6</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">nbr_arr</span><span class="p">,</span> <span class="n">raster</span>
 </pre></div>
@@ -25336,7 +25336,7 @@ def nbr(start, end):
     rasters = scene.load()
     raster = rasters[0]
 
-    bands = np.asarray(raster.read_array(), dtype="float32")
+    bands = np.asarray(raster.io.read_array(), dtype="float32")
     nbr_arr = (bands[0] - bands[1]) / (bands[0] + bands[1] + 1e-6)
     return nbr_arr, raster</div>
 </div>

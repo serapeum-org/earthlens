@@ -24904,7 +24904,7 @@ except Exception as exc:  # noqa: BLE001
 </div>
 <div class="highlight-ipynb hl-python"><pre><span></span><span class="k">if</span> <span class="n">path</span><span class="p">:</span>
     <span class="n">ds</span> <span class="o">=</span> <span class="n">Dataset</span><span class="o">.</span><span class="n">read_file</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
-    <span class="n">arr</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">ds</span><span class="o">.</span><span class="n">read_array</span><span class="p">(),</span> <span class="n">dtype</span><span class="o">=</span><span class="s2">"float32"</span><span class="p">)</span>
+    <span class="n">arr</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">ds</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_array</span><span class="p">(),</span> <span class="n">dtype</span><span class="o">=</span><span class="s2">"float32"</span><span class="p">)</span>
     <span class="n">bt</span> <span class="o">=</span> <span class="n">arr</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="n">arr</span><span class="o">.</span><span class="n">ndim</span> <span class="o">==</span> <span class="mi">3</span> <span class="k">else</span> <span class="n">arr</span>
     <span class="n">bt</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">bt</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span> <span class="n">bt</span><span class="p">)</span> <span class="o">*</span> <span class="mf">0.1</span>  <span class="c1"># scaled -&gt; kelvin</span>
 <span class="k">else</span><span class="p">:</span>
@@ -24912,7 +24912,7 @@ except Exception as exc:  # noqa: BLE001
 </pre></div>
 <div class="clipboard-copy-txt" id="cell-4">if path:
     ds = Dataset.read_file(path)
-    arr = np.asarray(ds.read_array(), dtype="float32")
+    arr = np.asarray(ds.io.read_array(), dtype="float32")
     bt = arr[0] if arr.ndim == 3 else arr
     bt = np.where(bt &lt; 1, np.nan, bt) * 0.1  # scaled -&gt; kelvin
 else:

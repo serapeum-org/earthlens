@@ -24944,7 +24944,7 @@ AOI, 2025 → 2100.</p>
 </clipboard-copy>
 </div>
 <div class="highlight-ipynb hl-python"><pre><span></span><span class="c1"># NBVAL_SKIP</span>
-<span class="n">tot</span> <span class="o">=</span> <span class="p">{</span><span class="n">year</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">ds</span><span class="o">.</span><span class="n">read_array</span><span class="p">(</span><span class="n">masked</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">())</span> <span class="k">for</span> <span class="n">year</span><span class="p">,</span> <span class="n">ds</span> <span class="ow">in</span> <span class="n">rasters</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
+<span class="n">tot</span> <span class="o">=</span> <span class="p">{</span><span class="n">year</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">ds</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_array</span><span class="p">(</span><span class="n">masked</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">())</span> <span class="k">for</span> <span class="n">year</span><span class="p">,</span> <span class="n">ds</span> <span class="ow">in</span> <span class="n">rasters</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"2025: </span><span class="si">{</span><span class="n">tot</span><span class="p">[</span><span class="s1">'2025'</span><span class="p">]</span><span class="si">:</span><span class="s2">,.0f</span><span class="si">}</span><span class="s2">  -&gt;  2100: </span><span class="si">{</span><span class="n">tot</span><span class="p">[</span><span class="s1">'2100'</span><span class="p">]</span><span class="si">:</span><span class="s2">,.0f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"change: </span><span class="si">{</span><span class="n">tot</span><span class="p">[</span><span class="s1">'2100'</span><span class="p">]</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">tot</span><span class="p">[</span><span class="s1">'2025'</span><span class="p">]</span><span class="si">:</span><span class="s2">+,.0f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 
@@ -24952,7 +24952,7 @@ AOI, 2025 → 2100.</p>
     <span class="n">ds</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
 </pre></div>
 <div class="clipboard-copy-txt" id="cell-6"># NBVAL_SKIP
-tot = {year: float(ds.read_array(masked=True).sum()) for year, ds in rasters.items()}
+tot = {year: float(ds.io.read_array(masked=True).sum()) for year, ds in rasters.items()}
 print(f"2025: {tot['2025']:,.0f}  -&gt;  2100: {tot['2100']:,.0f}")
 print(f"change: {tot['2100'] - tot['2025']:+,.0f}")
 

@@ -24789,7 +24789,7 @@ paths</div>
 
 <span class="c1"># `stats()` excludes the nodata; `approx_ok=False` forces a full read rather</span>
 <span class="c1"># than an overview estimate, which matters when the value sets a colour range.</span>
-<span class="n">vmax</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">depth</span><span class="o">.</span><span class="n">stats</span><span class="p">(</span><span class="n">approx_ok</span><span class="o">=</span><span class="kc">False</span><span class="p">)[</span><span class="s2">"max"</span><span class="p">]</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+<span class="n">vmax</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">depth</span><span class="o">.</span><span class="n">analysis</span><span class="o">.</span><span class="n">stats</span><span class="p">(</span><span class="n">approx_ok</span><span class="o">=</span><span class="kc">False</span><span class="p">)[</span><span class="s2">"max"</span><span class="p">]</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
 
 <span class="c1"># The figure is built here so it can carry `constrained_layout`, which sizes</span>
 <span class="c1"># margins from the real text extents rather than matplotlib's fixed fractions</span>
@@ -24829,13 +24829,13 @@ paths</div>
 <span class="n">bar</span><span class="o">.</span><span class="n">set_ticks</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">math</span><span class="o">.</span><span class="n">floor</span><span class="p">(</span><span class="n">vmax</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span><span class="p">))</span>
 <span class="n">bar</span><span class="o">.</span><span class="n">ax</span><span class="o">.</span><span class="n">tick_params</span><span class="p">(</span><span class="n">labelsize</span><span class="o">=</span><span class="mi">11</span><span class="p">)</span>
 
-<span class="n">depth</span><span class="o">.</span><span class="n">stats</span><span class="p">(</span><span class="n">approx_ok</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="n">depth</span><span class="o">.</span><span class="n">analysis</span><span class="o">.</span><span class="n">stats</span><span class="p">(</span><span class="n">approx_ok</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 </pre></div>
 <div class="clipboard-copy-txt" id="cell-2">depth = Dataset.read_file(paths[0])
 
 # `stats()` excludes the nodata; `approx_ok=False` forces a full read rather
 # than an overview estimate, which matters when the value sets a colour range.
-vmax = float(depth.stats(approx_ok=False)["max"].iloc[0])
+vmax = float(depth.analysis.stats(approx_ok=False)["max"].iloc[0])
 
 # The figure is built here so it can carry `constrained_layout`, which sizes
 # margins from the real text extents rather than matplotlib's fixed fractions
@@ -24875,7 +24875,7 @@ bar.set_label("depth (m)", size=12)
 bar.set_ticks(range(0, math.floor(vmax) + 1))
 bar.ax.tick_params(labelsize=11)
 
-depth.stats(approx_ok=False)</div>
+depth.analysis.stats(approx_ok=False)</div>
 </div>
 </div>
 </div>

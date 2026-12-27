@@ -24836,7 +24836,7 @@ for p in written:
 
 <span class="n">cog</span> <span class="o">=</span> <span class="n">Dataset</span><span class="o">.</span><span class="n">read_file</span><span class="p">(</span><span class="n">written</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
 <span class="n">geo</span> <span class="o">=</span> <span class="n">cog</span><span class="o">.</span><span class="n">geotransform</span>
-<span class="n">arr</span> <span class="o">=</span> <span class="n">cog</span><span class="o">.</span><span class="n">read_array</span><span class="p">()</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="s1">'float32'</span><span class="p">)</span>
+<span class="n">arr</span> <span class="o">=</span> <span class="n">cog</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_array</span><span class="p">()</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="s1">'float32'</span><span class="p">)</span>
 
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'EPSG:        </span><span class="si">{</span><span class="n">cog</span><span class="o">.</span><span class="n">epsg</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'array shape: </span><span class="si">{</span><span class="n">arr</span><span class="o">.</span><span class="n">shape</span><span class="si">}</span><span class="s1">  (</span><span class="si">{</span><span class="n">arr</span><span class="o">.</span><span class="n">size</span><span class="si">:</span><span class="s1">,</span><span class="si">}</span><span class="s1"> pixels)'</span><span class="p">)</span>
@@ -24850,7 +24850,7 @@ for p in written:
 
 cog = Dataset.read_file(written[0])
 geo = cog.geotransform
-arr = cog.read_array().astype('float32')
+arr = cog.io.read_array().astype('float32')
 
 print(f'EPSG:        {cog.epsg}')
 print(f'array shape: {arr.shape}  ({arr.size:,} pixels)')

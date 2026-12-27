@@ -24840,7 +24840,7 @@ all-water AOI is below sea level, so the depths are negative (metres).</p>
 </div>
 <div class="highlight-ipynb hl-python"><pre><span></span><span class="n">ds</span> <span class="o">=</span> <span class="n">Dataset</span><span class="o">.</span><span class="n">read_file</span><span class="p">(</span><span class="n">paths</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
 
-<span class="n">stats</span> <span class="o">=</span> <span class="n">ds</span><span class="o">.</span><span class="n">stats</span><span class="p">(</span><span class="n">approx_ok</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="n">stats</span> <span class="o">=</span> <span class="n">ds</span><span class="o">.</span><span class="n">analysis</span><span class="o">.</span><span class="n">stats</span><span class="p">(</span><span class="n">approx_ok</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span>
     <span class="s1">'epsg'</span><span class="p">,</span>
     <span class="n">ds</span><span class="o">.</span><span class="n">epsg</span><span class="p">,</span>
@@ -24855,7 +24855,7 @@ all-water AOI is below sea level, so the depths are negative (metres).</p>
 </pre></div>
 <div class="clipboard-copy-txt" id="cell-4">ds = Dataset.read_file(paths[0])
 
-stats = ds.stats(approx_ok=False)
+stats = ds.analysis.stats(approx_ok=False)
 print(
     'epsg',
     ds.epsg,

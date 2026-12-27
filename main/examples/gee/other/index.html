@@ -25200,11 +25200,11 @@ same way the DEM notebook handles elevation.</p>
 <span class="p">)</span>
 <span class="n">glyph</span><span class="o">.</span><span class="n">ax</span><span class="o">.</span><span class="n">title</span><span class="o">.</span><span class="n">set_fontsize</span><span class="p">(</span><span class="mi">11</span><span class="p">)</span>
 
-<span class="n">stats</span> <span class="o">=</span> <span class="n">preview</span><span class="o">.</span><span class="n">stats</span><span class="p">(</span><span class="n">approx_ok</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="n">stats</span> <span class="o">=</span> <span class="n">preview</span><span class="o">.</span><span class="n">analysis</span><span class="o">.</span><span class="n">stats</span><span class="p">(</span><span class="n">approx_ok</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 <span class="n">low</span><span class="p">,</span> <span class="n">high</span> <span class="o">=</span> <span class="n">stats</span><span class="p">[</span><span class="s1">'min'</span><span class="p">]</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">stats</span><span class="p">[</span><span class="s1">'max'</span><span class="p">]</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'value range: [</span><span class="si">{</span><span class="n">low</span><span class="si">:</span><span class="s1">.4g</span><span class="si">}</span><span class="s1">, </span><span class="si">{</span><span class="n">high</span><span class="si">:</span><span class="s1">.4g</span><span class="si">}</span><span class="s1">] persons/km²'</span><span class="p">)</span>
 
-<span class="n">populated</span> <span class="o">=</span> <span class="n">preview</span><span class="o">.</span><span class="n">count_domain_cells</span><span class="p">()</span>
+<span class="n">populated</span> <span class="o">=</span> <span class="n">preview</span><span class="o">.</span><span class="n">analysis</span><span class="o">.</span><span class="n">count_domain_cells</span><span class="p">()</span>
 <span class="n">total_cells</span> <span class="o">=</span> <span class="n">preview</span><span class="o">.</span><span class="n">rows</span> <span class="o">*</span> <span class="n">preview</span><span class="o">.</span><span class="n">columns</span>
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'valid cells: </span><span class="si">{</span><span class="n">populated</span><span class="si">:</span><span class="s1">,</span><span class="si">}</span><span class="s1"> of </span><span class="si">{</span><span class="n">total_cells</span><span class="si">:</span><span class="s1">,</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
 
@@ -25239,11 +25239,11 @@ glyph = preview.plot(
 )
 glyph.ax.title.set_fontsize(11)
 
-stats = preview.stats(approx_ok=False)
+stats = preview.analysis.stats(approx_ok=False)
 low, high = stats['min'].iloc[0], stats['max'].iloc[0]
 print(f'value range: [{low:.4g}, {high:.4g}] persons/km²')
 
-populated = preview.count_domain_cells()
+populated = preview.analysis.count_domain_cells()
 total_cells = preview.rows * preview.columns
 print(f'valid cells: {populated:,} of {total_cells:,}')
 

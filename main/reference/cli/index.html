@@ -24854,8 +24854,19 @@ and prints the written paths.</p>
 <p>A file-writing backend (CHC, S3, ECMWF, GEE, …) returns the written paths. A vector or tabular backend
 (FDSN, OpenAQ, USGS Water, …) returns data in memory, which the command writes to <code>--out</code> as a <code>.geojson</code>
 (a <code>FeatureCollection</code> / <code>GeoDataFrame</code>) or a <code>.csv</code> (a <code>DataFrame</code>), so every run ends with files.</p>
-<p>An unknown source or a malformed <code>--option</code> exits <code>2</code> with a one-line message and no traceback; a missing
-backend SDK exits non-zero and names the pip extra to install.</p>
+<p>The exit code tells a script what happened, and the reason is printed on stderr:</p>
+<ul>
+<li><strong><code>0</code></strong> — files were written, or a <code>--dry-run</code> reported its plan.</li>
+<li><strong><code>1</code></strong> — the request could not be served: no files were written, a login is missing or rejected, the
+  provider cannot be reached, <code>--out</code> cannot be written, or a backend SDK is not installed (the message names
+  the pip extra).</li>
+<li><strong><code>2</code></strong> — the request is wrong: an unknown source, dataset or <code>--option</code>, something the backend does not
+  support, or an <code>--aoi</code> that is neither a readable vector file nor valid WKT.</li>
+</ul>
+<p>These failures print a message without a traceback. An error the command does not recognise, such as a provider
+SDK's own exception type, keeps its traceback and exits <code>1</code>.</p>
+<p>With <code>--json</code>, a run that wrote nothing still prints its <code>{"source": ..., "outputs": []}</code> object before it
+exits <code>1</code>.</p>
 <h3 id="-dry-run-plan-the-request-without-fetching"><a class="toclink" href="#-dry-run-plan-the-request-without-fetching"><code>--dry-run</code> — plan the request without fetching</a><a class="headerlink" href="#-dry-run-plan-the-request-without-fetching" title="Permanent link">#</a></h3>
 <p><code>--dry-run</code> builds the request, reports what it would fetch, and exits without downloading anything. It is
 how you catch a surprise before the transfer: one day of one ERA5 variable over a small box plans a single

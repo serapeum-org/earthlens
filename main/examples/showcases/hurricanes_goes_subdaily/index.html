@@ -24802,7 +24802,7 @@ was fixed upstream) — so we read the full reprojected band and crop it with pl
     <span class="n">scene</span> <span class="o">=</span> <span class="n">Dataset</span><span class="o">.</span><span class="n">from_array</span><span class="p">(</span>
         <span class="n">arr</span><span class="o">=</span><span class="n">rgb</span><span class="p">,</span> <span class="n">no_data_value</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">geo_ref</span><span class="o">=</span><span class="n">GeoReference</span><span class="p">(</span><span class="n">geo</span><span class="o">=</span><span class="n">geo</span><span class="p">,</span> <span class="n">epsg</span><span class="o">=</span><span class="mi">4326</span><span class="p">)</span>
     <span class="p">)</span>
-    <span class="n">scene</span><span class="o">.</span><span class="n">to_file</span><span class="p">(</span><span class="n">dst</span><span class="p">)</span>
+    <span class="n">scene</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">to_file</span><span class="p">(</span><span class="n">dst</span><span class="p">)</span>
 </pre></div>
 <div class="clipboard-copy-txt" id="cell-2">def goes_band_to_latlon(nc_path, band, bbox):
     """Read one ABI CMI band from a granule and reproject it to lat/lon over bbox."""
@@ -24835,7 +24835,7 @@ def render_true_colour(nc_path, dst, bbox):
     scene = Dataset.from_array(
         arr=rgb, no_data_value=0, geo_ref=GeoReference(geo=geo, epsg=4326)
     )
-    scene.to_file(dst)</div>
+    scene.io.to_file(dst)</div>
 </div>
 </div>
 </div>

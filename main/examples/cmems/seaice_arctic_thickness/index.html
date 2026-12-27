@@ -25095,7 +25095,7 @@ pole is the 88°N edge of the bounding box requested above, not missing data.</p
 <span class="p">)</span>
 <span class="c1"># 25 km is the conventional sea-ice grid spacing, and it keeps the reprojected</span>
 <span class="c1"># raster small enough to plot -- a native-resolution warp is ~60 million cells.</span>
-<span class="n">polar</span> <span class="o">=</span> <span class="n">field</span><span class="o">.</span><span class="n">to_crs</span><span class="p">(</span><span class="mi">3413</span><span class="p">,</span> <span class="n">cell_size</span><span class="o">=</span><span class="mi">25000</span><span class="p">)</span>
+<span class="n">polar</span> <span class="o">=</span> <span class="n">field</span><span class="o">.</span><span class="n">spatial</span><span class="o">.</span><span class="n">to_crs</span><span class="p">(</span><span class="mi">3413</span><span class="p">,</span> <span class="n">cell_size</span><span class="o">=</span><span class="mi">25000</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'reprojected: </span><span class="si">{</span><span class="n">polar</span><span class="o">.</span><span class="n">rows</span><span class="si">}</span><span class="s1"> x </span><span class="si">{</span><span class="n">polar</span><span class="o">.</span><span class="n">columns</span><span class="si">}</span><span class="s1">, epsg </span><span class="si">{</span><span class="n">polar</span><span class="o">.</span><span class="n">epsg</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
 
 <span class="n">glyph</span> <span class="o">=</span> <span class="n">polar</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span>
@@ -25119,7 +25119,7 @@ pole is the 88°N edge of the bounding box requested above, not missing data.</p
 )
 # 25 km is the conventional sea-ice grid spacing, and it keeps the reprojected
 # raster small enough to plot -- a native-resolution warp is ~60 million cells.
-polar = field.to_crs(3413, cell_size=25000)
+polar = field.spatial.to_crs(3413, cell_size=25000)
 print(f'reprojected: {polar.rows} x {polar.columns}, epsg {polar.epsg}')
 
 glyph = polar.plot(

@@ -25154,8 +25154,8 @@ plt.show()</div>
 <span class="k">def</span><span class="w"> </span><span class="nf">_clean_tif</span><span class="p">(</span><span class="n">nc_path</span><span class="p">,</span> <span class="n">tif_path</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Mask CRW_SSTANOMALY's -327.68 fill value and write a GeoTIFF."""</span>
     <span class="n">field</span> <span class="o">=</span> <span class="n">Dataset</span><span class="o">.</span><span class="n">read_file</span><span class="p">(</span><span class="sa">f</span><span class="s1">'NETCDF:"</span><span class="si">{</span><span class="n">nc_path</span><span class="si">}</span><span class="s1">":CRW_SSTANOMALY'</span><span class="p">)</span>
-    <span class="n">field</span> <span class="o">=</span> <span class="n">field</span><span class="o">.</span><span class="n">apply</span><span class="p">(</span><span class="k">lambda</span> <span class="n">v</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">v</span> <span class="o">&lt;</span> <span class="o">-</span><span class="mi">300</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span> <span class="n">v</span><span class="p">))</span>
-    <span class="n">field</span><span class="o">.</span><span class="n">to_file</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">tif_path</span><span class="p">))</span>
+    <span class="n">field</span> <span class="o">=</span> <span class="n">field</span><span class="o">.</span><span class="n">analysis</span><span class="o">.</span><span class="n">apply</span><span class="p">(</span><span class="k">lambda</span> <span class="n">v</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">v</span> <span class="o">&lt;</span> <span class="o">-</span><span class="mi">300</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span> <span class="n">v</span><span class="p">))</span>
+    <span class="n">field</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">to_file</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">tif_path</span><span class="p">))</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">sst_anomaly_tifs</span><span class="p">(</span><span class="n">dates</span><span class="p">,</span> <span class="n">nc_paths</span><span class="p">,</span> <span class="n">out_dir</span><span class="p">):</span>
@@ -25191,16 +25191,18 @@ plt.show()</div>
             <span class="n">west_tif</span> <span class="o">=</span> <span class="n">out_dir</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">day</span><span class="si">}</span><span class="s2">_west.tif"</span>
             <span class="n">_clean_tif</span><span class="p">(</span><span class="n">west_nc</span><span class="p">,</span> <span class="n">west_tif</span><span class="p">)</span>
             <span class="n">east_field</span> <span class="o">=</span> <span class="n">Dataset</span><span class="o">.</span><span class="n">read_file</span><span class="p">(</span><span class="sa">f</span><span class="s1">'NETCDF:"</span><span class="si">{</span><span class="n">east_nc</span><span class="si">}</span><span class="s1">":CRW_SSTANOMALY'</span><span class="p">)</span>
-            <span class="n">east_field</span> <span class="o">=</span> <span class="n">east_field</span><span class="o">.</span><span class="n">apply</span><span class="p">(</span><span class="k">lambda</span> <span class="n">v</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">v</span> <span class="o">&lt;</span> <span class="o">-</span><span class="mi">300</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span> <span class="n">v</span><span class="p">))</span>
+            <span class="n">east_field</span> <span class="o">=</span> <span class="n">east_field</span><span class="o">.</span><span class="n">analysis</span><span class="o">.</span><span class="n">apply</span><span class="p">(</span>
+                <span class="k">lambda</span> <span class="n">v</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">v</span> <span class="o">&lt;</span> <span class="o">-</span><span class="mi">300</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span> <span class="n">v</span><span class="p">)</span>
+            <span class="p">)</span>
             <span class="n">x_min</span><span class="p">,</span> <span class="n">px_w</span><span class="p">,</span> <span class="n">rot1</span><span class="p">,</span> <span class="n">y_max</span><span class="p">,</span> <span class="n">rot2</span><span class="p">,</span> <span class="n">px_h</span> <span class="o">=</span> <span class="n">east_field</span><span class="o">.</span><span class="n">geotransform</span>
             <span class="n">shifted_geo</span> <span class="o">=</span> <span class="p">(</span><span class="n">x_min</span> <span class="o">+</span> <span class="mf">360.0</span><span class="p">,</span> <span class="n">px_w</span><span class="p">,</span> <span class="n">rot1</span><span class="p">,</span> <span class="n">y_max</span><span class="p">,</span> <span class="n">rot2</span><span class="p">,</span> <span class="n">px_h</span><span class="p">)</span>
             <span class="n">shifted</span> <span class="o">=</span> <span class="n">Dataset</span><span class="o">.</span><span class="n">from_array</span><span class="p">(</span>
-                <span class="n">east_field</span><span class="o">.</span><span class="n">read_array</span><span class="p">(),</span>
+                <span class="n">east_field</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_array</span><span class="p">(),</span>
                 <span class="n">geo_ref</span><span class="o">=</span><span class="n">GeoReference</span><span class="p">(</span><span class="n">geo</span><span class="o">=</span><span class="n">shifted_geo</span><span class="p">,</span> <span class="n">epsg</span><span class="o">=</span><span class="mi">4326</span><span class="p">),</span>
                 <span class="n">no_data_value</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span>
             <span class="p">)</span>
             <span class="n">east_tif</span> <span class="o">=</span> <span class="n">out_dir</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">day</span><span class="si">}</span><span class="s2">_east.tif"</span>
-            <span class="n">shifted</span><span class="o">.</span><span class="n">to_file</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">east_tif</span><span class="p">))</span>
+            <span class="n">shifted</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">to_file</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">east_tif</span><span class="p">))</span>
             <span class="n">merge_rasters</span><span class="p">(</span>
                 <span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">west_tif</span><span class="p">),</span> <span class="nb">str</span><span class="p">(</span><span class="n">east_tif</span><span class="p">)],</span> <span class="nb">str</span><span class="p">(</span><span class="n">merged_path</span><span class="p">),</span> <span class="n">method</span><span class="o">=</span><span class="s2">"last"</span>
             <span class="p">)</span>
@@ -25339,8 +25341,8 @@ def fetch_sst_anomaly(dates, bbox, out_dir, stride=1):
 def _clean_tif(nc_path, tif_path):
     """Mask CRW_SSTANOMALY's -327.68 fill value and write a GeoTIFF."""
     field = Dataset.read_file(f'NETCDF:"{nc_path}":CRW_SSTANOMALY')
-    field = field.apply(lambda v: np.where(v &lt; -300, np.nan, v))
-    field.to_file(str(tif_path))
+    field = field.analysis.apply(lambda v: np.where(v &lt; -300, np.nan, v))
+    field.io.to_file(str(tif_path))
 
 
 def sst_anomaly_tifs(dates, nc_paths, out_dir):
@@ -25376,16 +25378,18 @@ def pacific_mosaic_tifs(dates, west_bbox, east_bbox, out_dir, stride):
             west_tif = out_dir / f"{day}_west.tif"
             _clean_tif(west_nc, west_tif)
             east_field = Dataset.read_file(f'NETCDF:"{east_nc}":CRW_SSTANOMALY')
-            east_field = east_field.apply(lambda v: np.where(v &lt; -300, np.nan, v))
+            east_field = east_field.analysis.apply(
+                lambda v: np.where(v &lt; -300, np.nan, v)
+            )
             x_min, px_w, rot1, y_max, rot2, px_h = east_field.geotransform
             shifted_geo = (x_min + 360.0, px_w, rot1, y_max, rot2, px_h)
             shifted = Dataset.from_array(
-                east_field.read_array(),
+                east_field.io.read_array(),
                 geo_ref=GeoReference(geo=shifted_geo, epsg=4326),
                 no_data_value=np.nan,
             )
             east_tif = out_dir / f"{day}_east.tif"
-            shifted.to_file(str(east_tif))
+            shifted.io.to_file(str(east_tif))
             merge_rasters(
                 [str(west_tif), str(east_tif)], str(merged_path), method="last"
             )
@@ -25737,7 +25741,7 @@ directly comparable.</p>
 <span class="n">peak_i</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span>
     <span class="n">np</span><span class="o">.</span><span class="n">argmax</span><span class="p">(</span>
         <span class="p">[</span>
-            <span class="n">np</span><span class="o">.</span><span class="n">nanmean</span><span class="p">(</span><span class="n">Dataset</span><span class="o">.</span><span class="n">read_file</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">t</span><span class="p">))</span><span class="o">.</span><span class="n">read_array</span><span class="p">(</span><span class="n">masked</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
+            <span class="n">np</span><span class="o">.</span><span class="n">nanmean</span><span class="p">(</span><span class="n">Dataset</span><span class="o">.</span><span class="n">read_file</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">t</span><span class="p">))</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_array</span><span class="p">(</span><span class="n">masked</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
             <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">global_tif</span>
         <span class="p">]</span>
     <span class="p">)</span>
@@ -25781,7 +25785,7 @@ directly comparable.</p>
 peak_i = int(
     np.argmax(
         [
-            np.nanmean(Dataset.read_file(str(t)).read_array(masked=True))
+            np.nanmean(Dataset.read_file(str(t)).io.read_array(masked=True))
             for t in global_tif
         ]
     )

@@ -24717,7 +24717,7 @@ three share the same EPSG:4326 grid and AOI; only the quantity differs.</p>
 <div class="highlight-ipynb hl-python"><pre><span></span><span class="n">rows</span> <span class="o">=</span> <span class="p">[]</span>
 <span class="k">for</span> <span class="n">layer</span><span class="p">,</span> <span class="n">path</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">layers</span><span class="p">,</span> <span class="n">paths</span><span class="p">):</span>
     <span class="n">ds</span> <span class="o">=</span> <span class="n">Dataset</span><span class="o">.</span><span class="n">read_file</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
-    <span class="n">a</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">ds</span><span class="o">.</span><span class="n">read_array</span><span class="p">(),</span> <span class="n">dtype</span><span class="o">=</span><span class="s1">'float64'</span><span class="p">)</span>
+    <span class="n">a</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">ds</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_array</span><span class="p">(),</span> <span class="n">dtype</span><span class="o">=</span><span class="s1">'float64'</span><span class="p">)</span>
     <span class="n">finite</span> <span class="o">=</span> <span class="n">a</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">a</span><span class="p">)]</span>
     <span class="n">rows</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
         <span class="p">(</span>
@@ -24737,7 +24737,7 @@ three share the same EPSG:4326 grid and AOI; only the quantity differs.</p>
 <div class="clipboard-copy-txt" id="cell-3">rows = []
 for layer, path in zip(layers, paths):
     ds = Dataset.read_file(path)
-    a = np.asarray(ds.read_array(), dtype='float64')
+    a = np.asarray(ds.io.read_array(), dtype='float64')
     finite = a[np.isfinite(a)]
     rows.append(
         (

@@ -23959,7 +23959,8 @@ layout is the full ERA5 archive organised by product stream
 <h2 id="install"><a class="toclink" href="#install">Install</a><a class="headerlink" href="#install" title="Permanent link">#</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>earthlens<span class="o">[</span>s3<span class="o">]</span>
 </code></pre></div>
-<p>The <code>[s3]</code> extra pulls <code>boto3</code> / <code>botocore</code>. The package imports without the
+<p>The <code>[s3]</code> extra pulls <code>boto3</code> / <code>botocore</code>, and <code>utm</code>, which finds the tiles of a
+<code>sentinel-2-l2a</code> request. The package imports without the
 extra; the friendly <code>ImportError</code> (naming <code>earthlens[s3]</code>) is raised only when
 you actually build an S3 client.</p>
 <h2 id="authentication"><a class="toclink" href="#authentication">Authentication</a><a class="headerlink" href="#authentication" title="Permanent link">#</a></h2>

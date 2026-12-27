@@ -25113,7 +25113,9 @@ level to each target depth — nearest-level selection handles the snapping.</p>
 <span class="n">cube</span> <span class="o">=</span> <span class="n">thetao</span><span class="o">.</span><span class="n">read_array</span><span class="p">(</span><span class="n">masked</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="s1">'float64'</span><span class="p">)</span>
 <span class="n">cube</span> <span class="o">=</span> <span class="n">cube</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">n_time</span><span class="p">,</span> <span class="n">n_depth</span><span class="p">,</span> <span class="n">thetao</span><span class="o">.</span><span class="n">rows</span><span class="p">,</span> <span class="n">thetao</span><span class="o">.</span><span class="n">columns</span><span class="p">)</span>
 
-<span class="n">row</span><span class="p">,</span> <span class="n">col</span> <span class="o">=</span> <span class="n">thetao</span><span class="o">.</span><span class="n">rowcol</span><span class="p">(</span><span class="n">POINT_LON</span><span class="p">,</span> <span class="n">POINT_LAT</span><span class="p">)</span>  <span class="c1"># nearest cell from the geotransform</span>
+<span class="n">row</span><span class="p">,</span> <span class="n">col</span> <span class="o">=</span> <span class="n">thetao</span><span class="o">.</span><span class="n">cell</span><span class="o">.</span><span class="n">rowcol</span><span class="p">(</span>
+    <span class="n">POINT_LON</span><span class="p">,</span> <span class="n">POINT_LAT</span>
+<span class="p">)</span>  <span class="c1"># nearest cell from the geotransform</span>
 <span class="n">dates</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">to_datetime</span><span class="p">(</span><span class="n">nc</span><span class="o">.</span><span class="n">get_time_variable</span><span class="p">())</span>
 <span class="n">nc</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
 
@@ -25135,7 +25137,9 @@ n_depth = nc.dimension_sizes['depth']
 cube = thetao.read_array(masked=True).astype('float64')
 cube = cube.reshape(n_time, n_depth, thetao.rows, thetao.columns)
 
-row, col = thetao.rowcol(POINT_LON, POINT_LAT)  # nearest cell from the geotransform
+row, col = thetao.cell.rowcol(
+    POINT_LON, POINT_LAT
+)  # nearest cell from the geotransform
 dates = pd.to_datetime(nc.get_time_variable())
 nc.close()
 

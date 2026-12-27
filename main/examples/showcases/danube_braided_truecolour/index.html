@@ -24920,7 +24920,7 @@ rgb_dir.mkdir(parents=True, exist_ok=True)</div>
             <span class="k">continue</span>
         <span class="n">shutil</span><span class="o">.</span><span class="n">copy</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">out</span><span class="p">[</span><span class="mi">0</span><span class="p">]),</span> <span class="n">p</span><span class="p">)</span>
     <span class="n">labels</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">start</span><span class="p">)</span>
-    <span class="n">brightness</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">Dataset</span><span class="o">.</span><span class="n">read_file</span><span class="p">(</span><span class="n">p</span><span class="p">)</span><span class="o">.</span><span class="n">read_array</span><span class="p">())</span><span class="o">.</span><span class="n">mean</span><span class="p">()))</span>
+    <span class="n">brightness</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">Dataset</span><span class="o">.</span><span class="n">read_file</span><span class="p">(</span><span class="n">p</span><span class="p">)</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_array</span><span class="p">())</span><span class="o">.</span><span class="n">mean</span><span class="p">()))</span>
 <span class="n">labels</span>
 </pre></div>
 <div class="clipboard-copy-txt" id="cell-3">labels, brightness = [], []
@@ -24946,7 +24946,7 @@ for start, end in WINDOWS:
             continue
         shutil.copy(str(out[0]), p)
     labels.append(start)
-    brightness.append(float(np.asarray(Dataset.read_file(p).read_array()).mean()))
+    brightness.append(float(np.asarray(Dataset.read_file(p).io.read_array()).mean()))
 labels</div>
 </div>
 </div>
@@ -24988,7 +24988,7 @@ labels</div>
 <span class="n">brightness</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">brightness</span><span class="p">)</span>
 <span class="n">clear</span> <span class="o">=</span> <span class="n">brightness</span> <span class="o">&lt;=</span> <span class="mf">1.5</span> <span class="o">*</span> <span class="n">brightness</span><span class="o">.</span><span class="n">min</span><span class="p">()</span>
 <span class="n">clear_idx</span> <span class="o">=</span> <span class="p">[</span><span class="n">i</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">ok</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">clear</span><span class="p">)</span> <span class="k">if</span> <span class="n">ok</span><span class="p">]</span>
-<span class="n">dc</span> <span class="o">=</span> <span class="n">DatasetCollection</span><span class="o">.</span><span class="n">read_multiple_files</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">rgb_dir</span><span class="p">),</span> <span class="n">date</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="n">dc</span> <span class="o">=</span> <span class="n">DatasetCollection</span><span class="o">.</span><span class="n">from_files</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">rgb_dir</span><span class="p">))</span>
 <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span><span class="s2">"window"</span><span class="p">:</span> <span class="n">labels</span><span class="p">,</span> <span class="s2">"brightness"</span><span class="p">:</span> <span class="n">brightness</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">0</span><span class="p">),</span> <span class="s2">"clear"</span><span class="p">:</span> <span class="n">clear</span><span class="p">})</span>
 </pre></div>
 <div class="clipboard-copy-txt" id="cell-4">import pandas as pd
@@ -24996,7 +24996,7 @@ labels</div>
 brightness = np.array(brightness)
 clear = brightness &lt;= 1.5 * brightness.min()
 clear_idx = [i for i, ok in enumerate(clear) if ok]
-dc = DatasetCollection.read_multiple_files(str(rgb_dir), date=False)
+dc = DatasetCollection.from_files(str(rgb_dir))
 pd.DataFrame({"window": labels, "brightness": brightness.round(0), "clear": clear})</div>
 </div>
 </div>

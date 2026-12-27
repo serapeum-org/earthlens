@@ -25257,7 +25257,7 @@ source geotransform/EPSG so the result stays georeferenced.</p>
 <span class="k">def</span><span class="w"> </span><span class="nf">ndvi_from_nir</span><span class="p">(</span><span class="n">nir_path</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Compute NDVI = (NIR - Red)/(NIR + Red) from a B8,B4 raster; return (ndvi_array, source)."""</span>
     <span class="n">src</span> <span class="o">=</span> <span class="n">Dataset</span><span class="o">.</span><span class="n">read_file</span><span class="p">(</span><span class="n">nir_path</span><span class="p">)</span>
-    <span class="n">a</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">src</span><span class="o">.</span><span class="n">read_array</span><span class="p">(),</span> <span class="n">dtype</span><span class="o">=</span><span class="s2">"float32"</span><span class="p">)</span>
+    <span class="n">a</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">src</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_array</span><span class="p">(),</span> <span class="n">dtype</span><span class="o">=</span><span class="s2">"float32"</span><span class="p">)</span>
     <span class="n">ndvi</span> <span class="o">=</span> <span class="p">(</span><span class="n">a</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">-</span> <span class="n">a</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span> <span class="o">/</span> <span class="p">(</span><span class="n">a</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="n">a</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="mf">1e-6</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">ndvi</span><span class="p">,</span> <span class="n">src</span>
 </pre></div>
@@ -25298,7 +25298,7 @@ def composite_tif(start, end, bands, scale=10):
 def ndvi_from_nir(nir_path):
     """Compute NDVI = (NIR - Red)/(NIR + Red) from a B8,B4 raster; return (ndvi_array, source)."""
     src = Dataset.read_file(nir_path)
-    a = np.asarray(src.read_array(), dtype="float32")
+    a = np.asarray(src.io.read_array(), dtype="float32")
     ndvi = (a[0] - a[1]) / (a[0] + a[1] + 1e-6)
     return ndvi, src</div>
 </div>
@@ -25347,7 +25347,7 @@ the true-colour composite into <code>rgb_dir</code>, derive the NDVI raster, and
     <span class="n">out</span> <span class="o">=</span> <span class="n">Dataset</span><span class="o">.</span><span class="n">from_array</span><span class="p">(</span>
         <span class="n">arr</span><span class="o">=</span><span class="n">ndvi</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="p">:,</span> <span class="p">:],</span> <span class="n">geo_ref</span><span class="o">=</span><span class="n">GeoReference</span><span class="p">(</span><span class="n">geo</span><span class="o">=</span><span class="n">src</span><span class="o">.</span><span class="n">geotransform</span><span class="p">,</span> <span class="n">epsg</span><span class="o">=</span><span class="n">src</span><span class="o">.</span><span class="n">epsg</span><span class="p">)</span>
     <span class="p">)</span>
-    <span class="n">out</span><span class="o">.</span><span class="n">to_file</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">ndvi_dir</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"ndvi_</span><span class="si">{</span><span class="n">tag</span><span class="si">}</span><span class="s2">.tif"</span><span class="p">))</span>  <span class="c1"># persist derived NDVI</span>
+    <span class="n">out</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">to_file</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">ndvi_dir</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"ndvi_</span><span class="si">{</span><span class="n">tag</span><span class="si">}</span><span class="s2">.tif"</span><span class="p">))</span>  <span class="c1"># persist derived NDVI</span>
     <span class="n">dates</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">label</span><span class="p">)</span>
 
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">dates</span><span class="p">)</span><span class="si">}</span><span class="s2"> composites:"</span><span class="p">,</span> <span class="n">dates</span><span class="p">)</span>
@@ -25362,7 +25362,7 @@ for label, start, end in WINDOWS:
     out = Dataset.from_array(
         arr=ndvi[None, :, :], geo_ref=GeoReference(geo=src.geotransform, epsg=src.epsg)
     )
-    out.to_file(os.path.join(ndvi_dir, f"ndvi_{tag}.tif"))  # persist derived NDVI
+    out.io.to_file(os.path.join(ndvi_dir, f"ndvi_{tag}.tif"))  # persist derived NDVI
     dates.append(label)
 
 print(f"{len(dates)} composites:", dates)</div>
@@ -25707,13 +25707,13 @@ The dates ride along as <code>titles=</code>, and one render writes both the MP4
 </div>
 <div class="highlight-ipynb hl-python"><pre><span></span><span class="k">if</span> <span class="n">dc_ndvi</span><span class="p">:</span>
     <span class="n">i_b</span><span class="p">,</span> <span class="n">i_a</span> <span class="o">=</span> <span class="n">dates</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="s2">"2023-05"</span><span class="p">),</span> <span class="n">dates</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="s2">"2024-05"</span><span class="p">)</span>
-    <span class="n">nd_b</span> <span class="o">=</span> <span class="n">dc_ndvi</span><span class="o">.</span><span class="n">iloc</span><span class="p">(</span><span class="n">i_b</span><span class="p">)</span><span class="o">.</span><span class="n">read_array</span><span class="p">(</span><span class="n">band</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
-    <span class="n">nd_a</span> <span class="o">=</span> <span class="n">dc_ndvi</span><span class="o">.</span><span class="n">iloc</span><span class="p">(</span><span class="n">i_a</span><span class="p">)</span><span class="o">.</span><span class="n">read_array</span><span class="p">(</span><span class="n">band</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+    <span class="n">nd_b</span> <span class="o">=</span> <span class="n">dc_ndvi</span><span class="o">.</span><span class="n">iloc</span><span class="p">(</span><span class="n">i_b</span><span class="p">)</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_array</span><span class="p">(</span><span class="n">band</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+    <span class="n">nd_a</span> <span class="o">=</span> <span class="n">dc_ndvi</span><span class="o">.</span><span class="n">iloc</span><span class="p">(</span><span class="n">i_a</span><span class="p">)</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_array</span><span class="p">(</span><span class="n">band</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
 </pre></div>
 <div class="clipboard-copy-txt" id="cell-11">if dc_ndvi:
     i_b, i_a = dates.index("2023-05"), dates.index("2024-05")
-    nd_b = dc_ndvi.iloc(i_b).read_array(band=0)
-    nd_a = dc_ndvi.iloc(i_a).read_array(band=0)</div>
+    nd_b = dc_ndvi.iloc(i_b).io.read_array(band=0)
+    nd_a = dc_ndvi.iloc(i_a).io.read_array(band=0)</div>
 </div>
 </div>
 </div>
@@ -25941,7 +25941,7 @@ The dates ride along as <code>titles=</code>, and one render writes both the MP4
 </div>
 <div class="highlight-ipynb hl-python"><pre><span></span><span class="k">if</span> <span class="n">dc_ndvi</span><span class="p">:</span>
     <span class="n">series_v</span> <span class="o">=</span> <span class="p">[</span>
-        <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">nanmean</span><span class="p">(</span><span class="n">dc_ndvi</span><span class="o">.</span><span class="n">iloc</span><span class="p">(</span><span class="n">i</span><span class="p">)</span><span class="o">.</span><span class="n">read_array</span><span class="p">(</span><span class="n">band</span><span class="o">=</span><span class="mi">0</span><span class="p">)))</span>
+        <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">nanmean</span><span class="p">(</span><span class="n">dc_ndvi</span><span class="o">.</span><span class="n">iloc</span><span class="p">(</span><span class="n">i</span><span class="p">)</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_array</span><span class="p">(</span><span class="n">band</span><span class="o">=</span><span class="mi">0</span><span class="p">)))</span>
         <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">dc_ndvi</span><span class="o">.</span><span class="n">time_length</span><span class="p">)</span>
     <span class="p">]</span>
     <span class="n">fig</span><span class="p">,</span> <span class="n">ax</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">9</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span>
@@ -25953,7 +25953,7 @@ The dates ride along as <code>titles=</code>, and one render writes both the MP4
 </pre></div>
 <div class="clipboard-copy-txt" id="cell-15">if dc_ndvi:
     series_v = [
-        float(np.nanmean(dc_ndvi.iloc(i).read_array(band=0)))
+        float(np.nanmean(dc_ndvi.iloc(i).io.read_array(band=0)))
         for i in range(dc_ndvi.time_length)
     ]
     fig, ax = plt.subplots(figsize=(9, 4))

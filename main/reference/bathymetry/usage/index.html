@@ -23903,7 +23903,7 @@ NetCDF (<code>gebco_2020.nc</code>) is kept alongside the GeoTIFF under <code>pa
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="n">dem</span> <span class="o">=</span> <span class="n">Dataset</span><span class="o">.</span><span class="n">read_file</span><span class="p">(</span><span class="s2">&quot;bathy_out/gebco_2020.tif&quot;</span><span class="p">)</span>
 <a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="n">dem</span><span class="o">.</span><span class="n">epsg</span>                 <span class="c1"># 4326 (WGS84)</span>
-<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="n">array</span> <span class="o">=</span> <span class="n">dem</span><span class="o">.</span><span class="n">read_array</span><span class="p">()</span> <span class="c1"># elevation in metres; negative below sea level</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="n">array</span> <span class="o">=</span> <span class="n">dem</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_array</span><span class="p">()</span> <span class="c1"># elevation in metres; negative below sea level</span>
 </code></pre></div>
 <h2 id="etopo1-ice-surface-vs-bedrock"><a class="toclink" href="#etopo1-ice-surface-vs-bedrock">ETOPO1 ice surface vs bedrock</a><a class="headerlink" href="#etopo1-ice-surface-vs-bedrock" title="Permanent link">#</a></h2>
 <p>ETOPO1 ships two variants — pick the one you need with <code>dataset=</code>, or use

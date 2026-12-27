@@ -25252,12 +25252,12 @@ top of the temperature field — the canonical synoptic chart shape.</p>
 <span class="p">)</span>
 
 <span class="n">t_raster</span> <span class="o">=</span> <span class="n">Dataset</span><span class="o">.</span><span class="n">read_file</span><span class="p">(</span><span class="n">t_path</span><span class="p">)</span>
-<span class="n">u_wind</span> <span class="o">=</span> <span class="n">Dataset</span><span class="o">.</span><span class="n">read_file</span><span class="p">(</span><span class="n">u_path</span><span class="p">)</span><span class="o">.</span><span class="n">read_array</span><span class="p">()</span>
-<span class="n">v_wind</span> <span class="o">=</span> <span class="n">Dataset</span><span class="o">.</span><span class="n">read_file</span><span class="p">(</span><span class="n">v_path</span><span class="p">)</span><span class="o">.</span><span class="n">read_array</span><span class="p">()</span>
+<span class="n">u_wind</span> <span class="o">=</span> <span class="n">Dataset</span><span class="o">.</span><span class="n">read_file</span><span class="p">(</span><span class="n">u_path</span><span class="p">)</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_array</span><span class="p">()</span>
+<span class="n">v_wind</span> <span class="o">=</span> <span class="n">Dataset</span><span class="o">.</span><span class="n">read_file</span><span class="p">(</span><span class="n">v_path</span><span class="p">)</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_array</span><span class="p">()</span>
 
 <span class="n">geo</span> <span class="o">=</span> <span class="n">GeoReference</span><span class="p">(</span><span class="n">geo</span><span class="o">=</span><span class="n">t_raster</span><span class="o">.</span><span class="n">geotransform</span><span class="p">,</span> <span class="n">epsg</span><span class="o">=</span><span class="n">t_raster</span><span class="o">.</span><span class="n">epsg</span><span class="p">)</span>
 <span class="n">celsius</span> <span class="o">=</span> <span class="n">Dataset</span><span class="o">.</span><span class="n">from_array</span><span class="p">(</span>
-    <span class="n">t_raster</span><span class="o">.</span><span class="n">read_array</span><span class="p">()</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="s2">"float32"</span><span class="p">)</span> <span class="o">-</span> <span class="mf">273.15</span><span class="p">,</span> <span class="n">geo_ref</span><span class="o">=</span><span class="n">geo</span>
+    <span class="n">t_raster</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_array</span><span class="p">()</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="s2">"float32"</span><span class="p">)</span> <span class="o">-</span> <span class="mf">273.15</span><span class="p">,</span> <span class="n">geo_ref</span><span class="o">=</span><span class="n">geo</span>
 <span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"grid </span><span class="si">{</span><span class="n">celsius</span><span class="o">.</span><span class="n">rows</span><span class="si">}</span><span class="s2"> x </span><span class="si">{</span><span class="n">celsius</span><span class="o">.</span><span class="n">columns</span><span class="si">}</span><span class="s2">, epsg </span><span class="si">{</span><span class="n">celsius</span><span class="o">.</span><span class="n">epsg</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 </pre></div>
@@ -25270,12 +25270,12 @@ v_path = str(
 )
 
 t_raster = Dataset.read_file(t_path)
-u_wind = Dataset.read_file(u_path).read_array()
-v_wind = Dataset.read_file(v_path).read_array()
+u_wind = Dataset.read_file(u_path).io.read_array()
+v_wind = Dataset.read_file(v_path).io.read_array()
 
 geo = GeoReference(geo=t_raster.geotransform, epsg=t_raster.epsg)
 celsius = Dataset.from_array(
-    t_raster.read_array().astype("float32") - 273.15, geo_ref=geo
+    t_raster.io.read_array().astype("float32") - 273.15, geo_ref=geo
 )
 print(f"grid {celsius.rows} x {celsius.columns}, epsg {celsius.epsg}")</div>
 </div>
@@ -25330,7 +25330,7 @@ print(f"grid {celsius.rows} x {celsius.columns}, epsg {celsius.epsg}")</div>
 <span class="c1"># the northward (+y) component, and the facade orients the descending, north-up</span>
 <span class="c1"># y axis for us.</span>
 <span class="n">wind</span> <span class="o">=</span> <span class="n">Dataset</span><span class="o">.</span><span class="n">from_array</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">stack</span><span class="p">([</span><span class="n">u_wind</span><span class="p">,</span> <span class="n">v_wind</span><span class="p">]),</span> <span class="n">geo_ref</span><span class="o">=</span><span class="n">geo</span><span class="p">)</span>
-<span class="n">wind</span><span class="o">.</span><span class="n">plot_vector_field</span><span class="p">(</span>
+<span class="n">wind</span><span class="o">.</span><span class="n">analysis</span><span class="o">.</span><span class="n">plot_vector_field</span><span class="p">(</span>
     <span class="n">u_band</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
     <span class="n">v_band</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
     <span class="n">kind</span><span class="o">=</span><span class="s2">"quiver"</span><span class="p">,</span>
@@ -25360,7 +25360,7 @@ print(f"grid {celsius.rows} x {celsius.columns}, epsg {celsius.epsg}")</div>
 # the northward (+y) component, and the facade orients the descending, north-up
 # y axis for us.
 wind = Dataset.from_array(np.stack([u_wind, v_wind]), geo_ref=geo)
-wind.plot_vector_field(
+wind.analysis.plot_vector_field(
     u_band=0,
     v_band=1,
     kind="quiver",

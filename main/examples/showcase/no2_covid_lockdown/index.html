@@ -25279,15 +25279,15 @@ directly comparable.</p>
 </clipboard-copy>
 </div>
 <div class="highlight-ipynb hl-python"><pre><span></span><span class="n">u</span> <span class="o">=</span> <span class="mf">1e6</span>
-<span class="n">n19</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">a2019</span><span class="o">.</span><span class="n">read_array</span><span class="p">(),</span> <span class="n">dtype</span><span class="o">=</span><span class="s2">"float32"</span><span class="p">)</span>
-<span class="n">n20</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">a2020</span><span class="o">.</span><span class="n">read_array</span><span class="p">(),</span> <span class="n">dtype</span><span class="o">=</span><span class="s2">"float32"</span><span class="p">)</span>
+<span class="n">n19</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">a2019</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_array</span><span class="p">(),</span> <span class="n">dtype</span><span class="o">=</span><span class="s2">"float32"</span><span class="p">)</span>
+<span class="n">n20</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">a2020</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_array</span><span class="p">(),</span> <span class="n">dtype</span><span class="o">=</span><span class="s2">"float32"</span><span class="p">)</span>
 <span class="n">n19</span> <span class="o">=</span> <span class="p">(</span><span class="n">n19</span> <span class="k">if</span> <span class="n">n19</span><span class="o">.</span><span class="n">ndim</span> <span class="o">==</span> <span class="mi">2</span> <span class="k">else</span> <span class="n">n19</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span> <span class="o">*</span> <span class="n">u</span>
 <span class="n">n20</span> <span class="o">=</span> <span class="p">(</span><span class="n">n20</span> <span class="k">if</span> <span class="n">n20</span><span class="o">.</span><span class="n">ndim</span> <span class="o">==</span> <span class="mi">2</span> <span class="k">else</span> <span class="n">n20</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span> <span class="o">*</span> <span class="n">u</span>
 <span class="n">vmax</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">nanpercentile</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">([</span><span class="n">n19</span><span class="o">.</span><span class="n">ravel</span><span class="p">(),</span> <span class="n">n20</span><span class="o">.</span><span class="n">ravel</span><span class="p">()]),</span> <span class="mi">98</span><span class="p">))</span>
 </pre></div>
 <div class="clipboard-copy-txt" id="cell-7">u = 1e6
-n19 = np.asarray(a2019.read_array(), dtype="float32")
-n20 = np.asarray(a2020.read_array(), dtype="float32")
+n19 = np.asarray(a2019.io.read_array(), dtype="float32")
+n20 = np.asarray(a2020.io.read_array(), dtype="float32")
 n19 = (n19 if n19.ndim == 2 else n19[0]) * u
 n20 = (n20 if n20.ndim == 2 else n20[0]) * u
 vmax = float(np.nanpercentile(np.concatenate([n19.ravel(), n20.ravel()]), 98))</div>
@@ -25452,7 +25452,7 @@ then records the regional-mean NO₂ (in µmol/m²).</p>
         <span class="n">rasters</span> <span class="o">=</span> <span class="n">scene</span><span class="o">.</span><span class="n">load</span><span class="p">()</span>
         <span class="n">p</span> <span class="o">=</span> <span class="n">rasters</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
         <span class="k">if</span> <span class="n">p</span><span class="p">:</span>
-            <span class="n">arr</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">read_array</span><span class="p">(),</span> <span class="n">dtype</span><span class="o">=</span><span class="s2">"float32"</span><span class="p">)</span>
+            <span class="n">arr</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_array</span><span class="p">(),</span> <span class="n">dtype</span><span class="o">=</span><span class="s2">"float32"</span><span class="p">)</span>
             <span class="n">arr</span> <span class="o">=</span> <span class="n">arr</span> <span class="k">if</span> <span class="n">arr</span><span class="o">.</span><span class="n">ndim</span> <span class="o">==</span> <span class="mi">2</span> <span class="k">else</span> <span class="n">arr</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
             <span class="n">months</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">pd</span><span class="o">.</span><span class="n">Timestamp</span><span class="p">(</span><span class="n">s</span><span class="p">))</span>
             <span class="n">vals</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">nanmean</span><span class="p">(</span><span class="n">arr</span><span class="p">)</span> <span class="o">*</span> <span class="mf">1e6</span><span class="p">)</span>
@@ -25478,7 +25478,7 @@ for y in (2019, 2020, 2021):
         rasters = scene.load()
         p = rasters[0]
         if p:
-            arr = np.asarray(p.read_array(), dtype="float32")
+            arr = np.asarray(p.io.read_array(), dtype="float32")
             arr = arr if arr.ndim == 2 else arr[0]
             months.append(pd.Timestamp(s))
             vals.append(np.nanmean(arr) * 1e6)

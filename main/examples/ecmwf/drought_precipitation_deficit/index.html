@@ -25094,7 +25094,7 @@ metres to millimetres — one precipitation total per month.</p>
 <span class="n">paths</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">agg</span><span class="o">.</span><span class="n">glob</span><span class="p">(</span><span class="s2">"total_precipitation_*_1MS_*.tif"</span><span class="p">))</span>
 <span class="n">monthly_mm</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span>
     <span class="p">[</span>
-        <span class="n">np</span><span class="o">.</span><span class="n">nanmean</span><span class="p">(</span><span class="n">Dataset</span><span class="o">.</span><span class="n">read_file</span><span class="p">(</span><span class="n">p</span><span class="p">)</span><span class="o">.</span><span class="n">read_array</span><span class="p">())</span> <span class="o">*</span> <span class="mi">1000</span>  <span class="c1"># m -&gt; mm</span>
+        <span class="n">np</span><span class="o">.</span><span class="n">nanmean</span><span class="p">(</span><span class="n">Dataset</span><span class="o">.</span><span class="n">read_file</span><span class="p">(</span><span class="n">p</span><span class="p">)</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_array</span><span class="p">())</span> <span class="o">*</span> <span class="mi">1000</span>  <span class="c1"># m -&gt; mm</span>
         <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">paths</span>
     <span class="p">]</span>
 <span class="p">)</span>
@@ -25104,7 +25104,7 @@ metres to millimetres — one precipitation total per month.</p>
 paths = sorted(agg.glob("total_precipitation_*_1MS_*.tif"))
 monthly_mm = np.array(
     [
-        np.nanmean(Dataset.read_file(p).read_array()) * 1000  # m -&gt; mm
+        np.nanmean(Dataset.read_file(p).io.read_array()) * 1000  # m -&gt; mm
         for p in paths
     ]
 )

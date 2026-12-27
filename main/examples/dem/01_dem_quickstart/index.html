@@ -24993,7 +24993,7 @@ glyph.ax.set_ylabel(LAT_LABEL)</div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
 <h2 id="crop-the-tile-to-the-exact-bbox">Crop the tile to the exact bbox<a class="anchor-link" href="#crop-the-tile-to-the-exact-bbox">¶</a></h2><p><code>earthlens</code> returns the whole 1° tile. To keep only the bbox pixels, hand
-the raster to <code>pyramids.Dataset.crop</code> with the bbox in <code>[west, south, east, north]</code> order.</p>
+the raster to <code>pyramids.Dataset.spatial.crop</code> with the bbox in <code>[west, south, east, north]</code> order.</p>
 </div>
 </div>
 </div>
@@ -25016,7 +25016,7 @@ the raster to <code>pyramids.Dataset.crop</code> with the bbox in <code>[west, s
 </div>
 </clipboard-copy>
 </div>
-<div class="highlight-ipynb hl-python"><pre><span></span><span class="n">cropped</span> <span class="o">=</span> <span class="n">dem</span><span class="o">.</span><span class="n">crop</span><span class="p">(</span><span class="n">bbox</span><span class="o">=</span><span class="p">(</span><span class="mf">31.2</span><span class="p">,</span> <span class="mf">30.2</span><span class="p">,</span> <span class="mf">31.8</span><span class="p">,</span> <span class="mf">30.8</span><span class="p">),</span> <span class="n">epsg</span><span class="o">=</span><span class="mi">4326</span><span class="p">)</span>
+<div class="highlight-ipynb hl-python"><pre><span></span><span class="n">cropped</span> <span class="o">=</span> <span class="n">dem</span><span class="o">.</span><span class="n">spatial</span><span class="o">.</span><span class="n">crop</span><span class="p">(</span><span class="n">bbox</span><span class="o">=</span><span class="p">(</span><span class="mf">31.2</span><span class="p">,</span> <span class="mf">30.2</span><span class="p">,</span> <span class="mf">31.8</span><span class="p">,</span> <span class="mf">30.8</span><span class="p">),</span> <span class="n">epsg</span><span class="o">=</span><span class="mi">4326</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'cropped shape (y, x): </span><span class="si">{</span><span class="n">cropped</span><span class="o">.</span><span class="n">rows</span><span class="si">}</span><span class="s1"> x </span><span class="si">{</span><span class="n">cropped</span><span class="o">.</span><span class="n">columns</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
 
 <span class="n">glyph</span> <span class="o">=</span> <span class="n">cropped</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span>
@@ -25028,7 +25028,7 @@ the raster to <code>pyramids.Dataset.crop</code> with the bbox in <code>[west, s
 <span class="n">glyph</span><span class="o">.</span><span class="n">ax</span><span class="o">.</span><span class="n">set_xlabel</span><span class="p">(</span><span class="n">LON_LABEL</span><span class="p">)</span>
 <span class="n">glyph</span><span class="o">.</span><span class="n">ax</span><span class="o">.</span><span class="n">set_ylabel</span><span class="p">(</span><span class="n">LAT_LABEL</span><span class="p">)</span>
 </pre></div>
-<div class="clipboard-copy-txt" id="cell-5">cropped = dem.crop(bbox=(31.2, 30.2, 31.8, 30.8), epsg=4326)
+<div class="clipboard-copy-txt" id="cell-5">cropped = dem.spatial.crop(bbox=(31.2, 30.2, 31.8, 30.8), epsg=4326)
 print(f'cropped shape (y, x): {cropped.rows} x {cropped.columns}')
 
 glyph = cropped.plot(
@@ -25155,7 +25155,7 @@ print(f'{len(delta_paths)} tiles fetched')</div>
 <span class="n">mosaic</span> <span class="o">=</span> <span class="n">Dataset</span><span class="o">.</span><span class="n">read_file</span><span class="p">(</span><span class="n">mosaic_path</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'mosaic shape (y, x) : </span><span class="si">{</span><span class="n">mosaic</span><span class="o">.</span><span class="n">rows</span><span class="si">}</span><span class="s1"> x </span><span class="si">{</span><span class="n">mosaic</span><span class="o">.</span><span class="n">columns</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
 
-<span class="n">delta</span> <span class="o">=</span> <span class="n">mosaic</span><span class="o">.</span><span class="n">crop</span><span class="p">(</span><span class="n">bbox</span><span class="o">=</span><span class="p">(</span><span class="mf">29.8</span><span class="p">,</span> <span class="mf">30.0</span><span class="p">,</span> <span class="mf">32.4</span><span class="p">,</span> <span class="mf">31.7</span><span class="p">),</span> <span class="n">epsg</span><span class="o">=</span><span class="mi">4326</span><span class="p">)</span>
+<span class="n">delta</span> <span class="o">=</span> <span class="n">mosaic</span><span class="o">.</span><span class="n">spatial</span><span class="o">.</span><span class="n">crop</span><span class="p">(</span><span class="n">bbox</span><span class="o">=</span><span class="p">(</span><span class="mf">29.8</span><span class="p">,</span> <span class="mf">30.0</span><span class="p">,</span> <span class="mf">32.4</span><span class="p">,</span> <span class="mf">31.7</span><span class="p">),</span> <span class="n">epsg</span><span class="o">=</span><span class="mi">4326</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'cropped shape (y, x): </span><span class="si">{</span><span class="n">delta</span><span class="o">.</span><span class="n">rows</span><span class="si">}</span><span class="s1"> x </span><span class="si">{</span><span class="n">delta</span><span class="o">.</span><span class="n">columns</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
 
 <span class="n">glyph</span> <span class="o">=</span> <span class="n">delta</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span>
@@ -25175,7 +25175,7 @@ merge_rasters(delta_paths, mosaic_path)
 mosaic = Dataset.read_file(mosaic_path)
 print(f'mosaic shape (y, x) : {mosaic.rows} x {mosaic.columns}')
 
-delta = mosaic.crop(bbox=(29.8, 30.0, 32.4, 31.7), epsg=4326)
+delta = mosaic.spatial.crop(bbox=(29.8, 30.0, 32.4, 31.7), epsg=4326)
 print(f'cropped shape (y, x): {delta.rows} x {delta.columns}')
 
 glyph = delta.plot(

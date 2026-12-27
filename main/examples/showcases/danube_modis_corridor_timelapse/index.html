@@ -24913,7 +24913,7 @@ brightness stretch, which <code>pyramids</code> applies via <code>surface_reflec
 </div>
 </clipboard-copy>
 </div>
-<div class="highlight-ipynb hl-python"><pre><span></span><span class="n">dc</span> <span class="o">=</span> <span class="n">DatasetCollection</span><span class="o">.</span><span class="n">read_multiple_files</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">raw</span><span class="p">),</span> <span class="n">date</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<div class="highlight-ipynb hl-python"><pre><span></span><span class="n">dc</span> <span class="o">=</span> <span class="n">DatasetCollection</span><span class="o">.</span><span class="n">from_files</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">raw</span><span class="p">))</span>
 <span class="n">gif</span> <span class="o">=</span> <span class="n">OUT</span> <span class="o">/</span> <span class="s2">"modis_corridor.gif"</span>
 <span class="n">dc</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span>
     <span class="n">rgb_options</span><span class="o">=</span><span class="p">{</span><span class="s2">"rgb"</span><span class="p">:</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">],</span> <span class="s2">"surface_reflectance"</span><span class="p">:</span> <span class="mi">3200</span><span class="p">},</span>
@@ -24923,7 +24923,7 @@ brightness stretch, which <code>pyramids</code> applies via <code>surface_reflec
 <span class="n">plt</span><span class="o">.</span><span class="n">close</span><span class="p">(</span><span class="s2">"all"</span><span class="p">)</span>
 <span class="n">display</span><span class="p">(</span><span class="n">Image</span><span class="p">(</span><span class="n">filename</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">gif</span><span class="p">)))</span>
 </pre></div>
-<div class="clipboard-copy-txt" id="cell-4">dc = DatasetCollection.read_multiple_files(str(raw), date=False)
+<div class="clipboard-copy-txt" id="cell-4">dc = DatasetCollection.from_files(str(raw))
 gif = OUT / "modis_corridor.gif"
 dc.plot(
     rgb_options={"rgb": [0, 1, 2], "surface_reflectance": 3200},

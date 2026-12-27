@@ -24823,7 +24823,9 @@ contains the AOI, then crop one down to it.</p>
 <span class="n">covering</span> <span class="o">=</span> <span class="p">[]</span>
 <span class="k">for</span> <span class="n">candidate</span> <span class="ow">in</span> <span class="n">vv_paths</span><span class="p">:</span>
     <span class="n">granule</span> <span class="o">=</span> <span class="n">Dataset</span><span class="o">.</span><span class="n">read_file</span><span class="p">(</span><span class="n">candidate</span><span class="p">)</span>
-    <span class="n">west</span><span class="p">,</span> <span class="n">south</span><span class="p">,</span> <span class="n">east</span><span class="p">,</span> <span class="n">north</span> <span class="o">=</span> <span class="n">transform_bbox</span><span class="p">(</span><span class="n">granule</span><span class="o">.</span><span class="n">bbox</span><span class="p">,</span> <span class="n">granule</span><span class="o">.</span><span class="n">epsg</span><span class="p">,</span> <span class="mi">4326</span><span class="p">)</span>
+    <span class="n">west</span><span class="p">,</span> <span class="n">south</span><span class="p">,</span> <span class="n">east</span><span class="p">,</span> <span class="n">north</span> <span class="o">=</span> <span class="n">transform_bbox</span><span class="p">(</span>
+        <span class="n">granule</span><span class="o">.</span><span class="n">total_bounds</span><span class="o">.</span><span class="n">tolist</span><span class="p">(),</span> <span class="n">granule</span><span class="o">.</span><span class="n">epsg</span><span class="p">,</span> <span class="mi">4326</span>
+    <span class="p">)</span>
     <span class="n">granule</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
     <span class="k">if</span> <span class="n">west</span> <span class="o">&lt;=</span> <span class="n">AOI</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="ow">and</span> <span class="n">south</span> <span class="o">&lt;=</span> <span class="n">AOI</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="ow">and</span> <span class="n">east</span> <span class="o">&gt;=</span> <span class="n">AOI</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span> <span class="ow">and</span> <span class="n">north</span> <span class="o">&gt;=</span> <span class="n">AOI</span><span class="p">[</span><span class="mi">3</span><span class="p">]:</span>
         <span class="n">covering</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">candidate</span><span class="p">)</span>
@@ -24843,8 +24845,10 @@ contains the AOI, then crop one down to it.</p>
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'acquired </span><span class="si">{</span><span class="n">acquired</span><span class="si">:</span><span class="s1">%d %B %Y %H:%M</span><span class="si">}</span><span class="s1"> UTC'</span><span class="p">)</span>
 
 <span class="n">source</span> <span class="o">=</span> <span class="n">Dataset</span><span class="o">.</span><span class="n">read_file</span><span class="p">(</span><span class="n">selected</span><span class="p">)</span>
-<span class="n">aoi_scene</span> <span class="o">=</span> <span class="n">source</span><span class="o">.</span><span class="n">crop</span><span class="p">(</span><span class="n">bbox</span><span class="o">=</span><span class="n">AOI</span><span class="p">,</span> <span class="n">epsg</span><span class="o">=</span><span class="mi">4326</span><span class="p">)</span>
-<span class="n">backscatter</span> <span class="o">=</span> <span class="n">aoi_scene</span><span class="o">.</span><span class="n">apply</span><span class="p">(</span><span class="k">lambda</span> <span class="n">a</span><span class="p">:</span> <span class="mf">10.0</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">log10</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">a</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span> <span class="n">a</span><span class="p">)))</span>
+<span class="n">aoi_scene</span> <span class="o">=</span> <span class="n">source</span><span class="o">.</span><span class="n">spatial</span><span class="o">.</span><span class="n">crop</span><span class="p">(</span><span class="n">bbox</span><span class="o">=</span><span class="n">AOI</span><span class="p">,</span> <span class="n">epsg</span><span class="o">=</span><span class="mi">4326</span><span class="p">)</span>
+<span class="n">backscatter</span> <span class="o">=</span> <span class="n">aoi_scene</span><span class="o">.</span><span class="n">analysis</span><span class="o">.</span><span class="n">apply</span><span class="p">(</span>
+    <span class="k">lambda</span> <span class="n">a</span><span class="p">:</span> <span class="mf">10.0</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">log10</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">a</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span> <span class="n">a</span><span class="p">))</span>
+<span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="s1">'cropped to'</span><span class="p">,</span> <span class="n">backscatter</span><span class="o">.</span><span class="n">rows</span><span class="p">,</span> <span class="s1">'x'</span><span class="p">,</span> <span class="n">backscatter</span><span class="o">.</span><span class="n">columns</span><span class="p">,</span> <span class="s1">'cells'</span><span class="p">)</span>
 </pre></div>
 <div class="clipboard-copy-txt" id="cell-4">vv_paths = [p for p in paths if str(p).upper().endswith('_VV.TIF')]
@@ -24852,7 +24856,9 @@ contains the AOI, then crop one down to it.</p>
 covering = []
 for candidate in vv_paths:
     granule = Dataset.read_file(candidate)
-    west, south, east, north = transform_bbox(granule.bbox, granule.epsg, 4326)
+    west, south, east, north = transform_bbox(
+        granule.total_bounds.tolist(), granule.epsg, 4326
+    )
     granule.close()
     if west &lt;= AOI[0] and south &lt;= AOI[1] and east &gt;= AOI[2] and north &gt;= AOI[3]:
         covering.append(candidate)
@@ -24872,8 +24878,10 @@ print(f'using {selected.name}')
 print(f'acquired {acquired:%d %B %Y %H:%M} UTC')
 
 source = Dataset.read_file(selected)
-aoi_scene = source.crop(bbox=AOI, epsg=4326)
-backscatter = aoi_scene.apply(lambda a: 10.0 * np.log10(np.where(a &lt;= 0, np.nan, a)))
+aoi_scene = source.spatial.crop(bbox=AOI, epsg=4326)
+backscatter = aoi_scene.analysis.apply(
+    lambda a: 10.0 * np.log10(np.where(a &lt;= 0, np.nan, a))
+)
 print('cropped to', backscatter.rows, 'x', backscatter.columns, 'cells')</div>
 </div>
 </div>

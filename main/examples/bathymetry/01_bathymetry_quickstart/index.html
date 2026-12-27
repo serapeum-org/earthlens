@@ -24842,7 +24842,7 @@ declared value so you can see it rather than take it on trust.</p>
 <div class="highlight-ipynb hl-python"><pre><span></span><span class="n">ds</span> <span class="o">=</span> <span class="n">Dataset</span><span class="o">.</span><span class="n">read_file</span><span class="p">(</span><span class="n">paths</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
 <span class="nb">print</span><span class="p">(</span><span class="s1">'declared no-data:'</span><span class="p">,</span> <span class="n">ds</span><span class="o">.</span><span class="n">no_data_value</span><span class="p">)</span>
 
-<span class="n">stats</span> <span class="o">=</span> <span class="n">ds</span><span class="o">.</span><span class="n">stats</span><span class="p">(</span><span class="n">approx_ok</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="n">stats</span> <span class="o">=</span> <span class="n">ds</span><span class="o">.</span><span class="n">analysis</span><span class="o">.</span><span class="n">stats</span><span class="p">(</span><span class="n">approx_ok</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span>
     <span class="s1">'epsg'</span><span class="p">,</span>
     <span class="n">ds</span><span class="o">.</span><span class="n">epsg</span><span class="p">,</span>
@@ -24858,7 +24858,7 @@ declared value so you can see it rather than take it on trust.</p>
 <div class="clipboard-copy-txt" id="cell-4">ds = Dataset.read_file(paths[0])
 print('declared no-data:', ds.no_data_value)
 
-stats = ds.stats(approx_ok=False)
+stats = ds.analysis.stats(approx_ok=False)
 print(
     'epsg',
     ds.epsg,
@@ -24945,7 +24945,7 @@ ice thickness. We download both and subtract.</p>
         <span class="n">path</span><span class="o">=</span><span class="n">out_dir</span><span class="p">,</span>
     <span class="p">)</span><span class="o">.</span><span class="n">download</span><span class="p">(</span><span class="n">progress_bar</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
     <span class="n">source</span> <span class="o">=</span> <span class="n">Dataset</span><span class="o">.</span><span class="n">read_file</span><span class="p">(</span><span class="n">written</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
-    <span class="n">grid</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">source</span><span class="o">.</span><span class="n">read_array</span><span class="p">(),</span> <span class="n">dtype</span><span class="o">=</span><span class="s1">'float32'</span><span class="p">)</span>
+    <span class="n">grid</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">source</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_array</span><span class="p">(),</span> <span class="n">dtype</span><span class="o">=</span><span class="s1">'float32'</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">source</span><span class="p">,</span> <span class="p">(</span><span class="n">grid</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="n">grid</span><span class="o">.</span><span class="n">ndim</span> <span class="o">==</span> <span class="mi">3</span> <span class="k">else</span> <span class="n">grid</span><span class="p">)</span>
 
 
@@ -24969,7 +24969,7 @@ ice thickness. We download both and subtract.</p>
         path=out_dir,
     ).download(progress_bar=False)
     source = Dataset.read_file(written[0])
-    grid = np.asarray(source.read_array(), dtype='float32')
+    grid = np.asarray(source.io.read_array(), dtype='float32')
     return source, (grid[0] if grid.ndim == 3 else grid)
 
 

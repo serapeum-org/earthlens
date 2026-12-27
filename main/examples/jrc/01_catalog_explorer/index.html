@@ -25327,7 +25327,7 @@ print("licence:", catalog.license_id)</div>
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
 <h2 id="how-a-small-aoi-stays-cheap">How a small AOI stays cheap<a class="anchor-link" href="#how-a-small-aoi-stays-cheap">¶</a></h2><p>Each return period is one whole-Europe GeoTIFF (~23 GB uncompressed). The backend
 never reads it whole: it opens the file lazily and reads only the AOI's pixel
-window over <code>/vsicurl</code> (HTTP range requests) via pyramids' <code>Dataset.crop(bbox=)</code>.
+window over <code>/vsicurl</code> (HTTP range requests) via pyramids' <code>Dataset.spatial.crop(bbox=)</code>.
 Building the request — the per-return-period URL below — is offline; only
 <code>.download()</code> touches the network.</p>
 </div>

@@ -25258,7 +25258,7 @@ OUT_DIR = Path(tempfile.mkdtemp(prefix="horn-of-africa-"))</div>
         <span class="n">path</span><span class="o">=</span><span class="n">OUT_DIR</span> <span class="o">/</span> <span class="s2">"chirps"</span> <span class="o">/</span> <span class="nb">str</span><span class="p">(</span><span class="n">year</span><span class="p">),</span>
     <span class="p">)</span>
     <span class="n">rasters</span> <span class="o">=</span> <span class="n">chirps</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">progress_bar</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
-    <span class="n">grids</span> <span class="o">=</span> <span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">read_array</span><span class="p">(),</span> <span class="n">dtype</span><span class="o">=</span><span class="s2">"float32"</span><span class="p">)</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">rasters</span><span class="p">]</span>
+    <span class="n">grids</span> <span class="o">=</span> <span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_array</span><span class="p">(),</span> <span class="n">dtype</span><span class="o">=</span><span class="s2">"float32"</span><span class="p">)</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">rasters</span><span class="p">]</span>
     <span class="n">grids</span> <span class="o">=</span> <span class="p">[</span><span class="n">g</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="n">g</span><span class="o">.</span><span class="n">ndim</span> <span class="o">==</span> <span class="mi">3</span> <span class="k">else</span> <span class="n">g</span> <span class="k">for</span> <span class="n">g</span> <span class="ow">in</span> <span class="n">grids</span><span class="p">]</span>
     <span class="n">arr</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">grids</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span> <span class="n">grids</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">nansum</span><span class="p">(</span><span class="n">arr</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>  <span class="c1"># mm summed over Mar+Apr+May</span>
@@ -25275,7 +25275,7 @@ OUT_DIR = Path(tempfile.mkdtemp(prefix="horn-of-africa-"))</div>
         path=OUT_DIR / "chirps" / str(year),
     )
     rasters = chirps.load(progress_bar=False)
-    grids = [np.asarray(r.read_array(), dtype="float32") for r in rasters]
+    grids = [np.asarray(r.io.read_array(), dtype="float32") for r in rasters]
     grids = [g[0] if g.ndim == 3 else g for g in grids]
     arr = np.where(np.array(grids) &lt; 0, np.nan, grids)
     return np.nansum(arr, axis=0)  # mm summed over Mar+Apr+May</div>
@@ -25771,7 +25771,7 @@ SERVICE_KEY = os.environ.get("GEE_SERVICE_KEY", "")</div>
     <span class="n">rasters</span> <span class="o">=</span> <span class="n">scene</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">progress_bar</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="n">rasters</span><span class="p">:</span>
         <span class="k">return</span> <span class="kc">None</span>
-    <span class="n">arr</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">rasters</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">read_array</span><span class="p">(),</span> <span class="n">dtype</span><span class="o">=</span><span class="s2">"float32"</span><span class="p">)</span>
+    <span class="n">arr</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">rasters</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_array</span><span class="p">(),</span> <span class="n">dtype</span><span class="o">=</span><span class="s2">"float32"</span><span class="p">)</span>
     <span class="k">return</span> <span class="p">(</span><span class="n">arr</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="n">arr</span><span class="o">.</span><span class="n">ndim</span> <span class="o">==</span> <span class="mi">3</span> <span class="k">else</span> <span class="n">arr</span><span class="p">)</span> <span class="o">*</span> <span class="mf">0.0001</span>  <span class="c1"># MODIS NDVI scale factor</span>
 </pre></div>
 <div class="clipboard-copy-txt" id="cell-13">def mam_ndvi(year):
@@ -25792,7 +25792,7 @@ SERVICE_KEY = os.environ.get("GEE_SERVICE_KEY", "")</div>
     rasters = scene.load(progress_bar=False)
     if not rasters:
         return None
-    arr = np.asarray(rasters[0].read_array(), dtype="float32")
+    arr = np.asarray(rasters[0].io.read_array(), dtype="float32")
     return (arr[0] if arr.ndim == 3 else arr) * 0.0001  # MODIS NDVI scale factor</div>
 </div>
 </div>

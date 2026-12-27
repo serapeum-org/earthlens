@@ -24934,10 +24934,10 @@ gives one cloud-reduced true-colour composite per year.</p>
     <span class="c1"># onto the first; without it a shape-crop would silently pair up cells that</span>
     <span class="c1"># sit in different places on the ground.</span>
     <span class="n">first</span> <span class="o">=</span> <span class="n">Dataset</span><span class="o">.</span><span class="n">read_file</span><span class="p">(</span><span class="n">paths</span><span class="p">[(</span><span class="n">tag</span><span class="p">,</span> <span class="n">available</span><span class="p">[</span><span class="mi">0</span><span class="p">])])</span>
-    <span class="n">arrays</span> <span class="o">=</span> <span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">first</span><span class="o">.</span><span class="n">read_array</span><span class="p">(),</span> <span class="n">dtype</span><span class="o">=</span><span class="s2">"float32"</span><span class="p">)]</span>
+    <span class="n">arrays</span> <span class="o">=</span> <span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">first</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_array</span><span class="p">(),</span> <span class="n">dtype</span><span class="o">=</span><span class="s2">"float32"</span><span class="p">)]</span>
     <span class="k">for</span> <span class="n">scene</span> <span class="ow">in</span> <span class="n">available</span><span class="p">[</span><span class="mi">1</span><span class="p">:]:</span>
-        <span class="n">other</span> <span class="o">=</span> <span class="n">Dataset</span><span class="o">.</span><span class="n">read_file</span><span class="p">(</span><span class="n">paths</span><span class="p">[(</span><span class="n">tag</span><span class="p">,</span> <span class="n">scene</span><span class="p">)])</span><span class="o">.</span><span class="n">align</span><span class="p">(</span><span class="n">first</span><span class="p">)</span>
-        <span class="n">arrays</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">other</span><span class="o">.</span><span class="n">read_array</span><span class="p">(),</span> <span class="n">dtype</span><span class="o">=</span><span class="s2">"float32"</span><span class="p">))</span>
+        <span class="n">other</span> <span class="o">=</span> <span class="n">Dataset</span><span class="o">.</span><span class="n">read_file</span><span class="p">(</span><span class="n">paths</span><span class="p">[(</span><span class="n">tag</span><span class="p">,</span> <span class="n">scene</span><span class="p">)])</span><span class="o">.</span><span class="n">spatial</span><span class="o">.</span><span class="n">align</span><span class="p">(</span><span class="n">first</span><span class="p">)</span>
+        <span class="n">arrays</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">other</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_array</span><span class="p">(),</span> <span class="n">dtype</span><span class="o">=</span><span class="s2">"float32"</span><span class="p">))</span>
 
     <span class="n">merged</span><span class="p">[</span><span class="n">tag</span><span class="p">]</span> <span class="o">=</span> <span class="n">arrays</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">arrays</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span> <span class="k">else</span> <span class="n">merge_clearer</span><span class="p">(</span><span class="o">*</span><span class="n">arrays</span><span class="p">)</span>
     <span class="n">sources</span><span class="p">[</span><span class="n">tag</span><span class="p">]</span> <span class="o">=</span> <span class="n">first</span>
@@ -24960,10 +24960,10 @@ for tag in YEARS:
     # onto the first; without it a shape-crop would silently pair up cells that
     # sit in different places on the ground.
     first = Dataset.read_file(paths[(tag, available[0])])
-    arrays = [np.asarray(first.read_array(), dtype="float32")]
+    arrays = [np.asarray(first.io.read_array(), dtype="float32")]
     for scene in available[1:]:
-        other = Dataset.read_file(paths[(tag, scene)]).align(first)
-        arrays.append(np.asarray(other.read_array(), dtype="float32"))
+        other = Dataset.read_file(paths[(tag, scene)]).spatial.align(first)
+        arrays.append(np.asarray(other.io.read_array(), dtype="float32"))
 
     merged[tag] = arrays[0] if len(arrays) == 1 else merge_clearer(*arrays)
     sources[tag] = first
