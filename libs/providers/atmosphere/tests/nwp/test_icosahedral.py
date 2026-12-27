@@ -310,11 +310,8 @@ class TestIcosahedralDownload:
     def test_polygon_aoi_masks_the_raster(self, tmp_path, dwd):
         """Cells outside a polygon AOI are nodata in the written file."""
         from pyramids.dataset import Dataset
-        from shapely.geometry import Polygon
 
-        nwp = _icon(tmp_path)
-        triangle = Polygon([(2.2, 47.2), (4.8, 47.2), (3.5, 48.8)])
-        nwp.space = nwp.space.model_copy(update={"geometry": _frame(triangle)})
+        nwp = _over_triangle(_icon(tmp_path))
         (path,) = nwp.download(progress_bar=False, errors="raise")
         raster = Dataset.read_file(path)
         covered = np.isfinite(raster.io.read_array()[0]).mean()
@@ -335,12 +332,37 @@ class TestIcosahedralDownload:
         mean = np.squeeze(Dataset.read_file(path).io.read_array())[0, 0]
         assert mean == pytest.approx(dwd.lat[source] + 1, abs=1e-3)
 
+    @pytest.mark.parametrize("op", ["mean", "sum", "min", "max", "std"])
+    def test_aggregate_keeps_the_gaps(self, tmp_path, dwd, op):
+        """A pixel with no data in any step stays nodata, not a real 0."""
+        from pyramids.dataset import Dataset
 
-def _frame(polygon):
-    """Wrap one polygon as the WGS84 frame an AOI carries."""
+        nwp = _over_triangle(
+            _icon(tmp_path, steps=[0, 2], variables={"icon-eu": ["temperature_2m"]})
+        )
+        (path,) = nwp.download(
+            progress_bar=False,
+            errors="raise",
+            aggregate=AggregationConfig(freq="1D", op=op, out_dir=tmp_path / "d"),
+        )
+        reduced = Dataset.read_file(path)
+        step = Dataset.read_file(next(tmp_path.glob("icon-eu_*_f000.tif")))
+        gaps = np.isnan(np.squeeze(step.io.read_array()))
+        assert gaps.any() and np.isnan(reduced.no_data_value[0])
+        np.testing.assert_array_equal(
+            np.isnan(np.squeeze(reduced.io.read_array())), gaps
+        )
+
+
+def _over_triangle(nwp: NWP) -> NWP:
+    """Give a request a triangular AOI covering about half its bbox."""
     import geopandas as gpd
+    from shapely.geometry import Polygon
 
-    return gpd.GeoDataFrame(geometry=[polygon], crs=4326)
+    triangle = Polygon([(2.2, 47.2), (4.8, 47.2), (3.5, 48.8)])
+    frame = gpd.GeoDataFrame(geometry=[triangle], crs=4326)
+    nwp.space = nwp.space.model_copy(update={"geometry": frame})
+    return nwp
 
 
 class TestBundledICONRows:

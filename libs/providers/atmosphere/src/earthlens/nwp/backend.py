@@ -30,6 +30,7 @@ import warnings
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 
+import numpy as np
 from loguru import logger
 
 from earthlens.base import (
@@ -726,16 +727,31 @@ class NWP(AbstractDataSource):
         times = [t for t, _ in dated]
         files = [f for _, f in dated]
         labels = window_labels(times, config.freq)
-        collection = DatasetCollection.from_files(files)
-        reduced = getattr(collection.groupby(labels), op)(skipna=config.skipna)
+        grouped = DatasetCollection.from_files(files).groupby(labels)
+        reduced = getattr(grouped, op)(skipna=config.skipna)
         reference = Dataset.read_file(files[0])
         geo, epsg = reference.geotransform, reference.epsg
+        nodata = reference.no_data_value[0]
+        if nodata is None:
+            nodata = -9999
+        elif op == "sum" and np.isnan(nodata):
+            # Summing nothing gives 0, so a pixel missing in every step would
+            # read as a real value. The other reducers leave it missing.
+            covered = grouped.max(skipna=config.skipna)
+            reduced = {
+                label: np.where(np.isnan(covered[label]), np.nan, array)
+                for label, array in reduced.items()
+            }
         model_key = model_keys.pop()
         written: list[Path] = []
         for label, array in reduced.items():
             target = out_dir / f"{model_key}_{op}_{config.freq}_{label}.tif"
             write_cog(
-                Dataset.from_array(arr=array, geo_ref=GeoReference(geo=geo, epsg=epsg)),
+                Dataset.from_array(
+                    arr=array,
+                    geo_ref=GeoReference(geo=geo, epsg=epsg),
+                    no_data_value=nodata,
+                ),
                 str(target),
             )
             written.append(target)

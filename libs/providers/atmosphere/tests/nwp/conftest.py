@@ -202,6 +202,7 @@ class _FakeRef:
 
     geotransform = (0.0, 1.0, 0.0, 0.0, 0.0, -1.0)
     epsg = 4326
+    no_data_value = (None,)
 
 
 class _FakeAggDataset:
