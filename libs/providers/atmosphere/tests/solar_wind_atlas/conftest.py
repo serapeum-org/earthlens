@@ -44,7 +44,7 @@ class FakeDataset:
     """Stand-in for `pyramids.dataset.Dataset` capturing the windowed crop.
 
     The real windowed read + geo/no-data carry-through now lives in
-    `Dataset.crop(bbox=)` (pyramids), so the fake only records the crop request
+    `Dataset.spatial.crop(bbox=)` (pyramids), so the fake only records the crop request
     and the write — the window math and no-data preservation are pyramids' own
     tested concern, not the helper's.
     """

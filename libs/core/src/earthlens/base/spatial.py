@@ -271,7 +271,7 @@ def _to_clip_gdf(geom: Any) -> Any:
 
     Accepts a shapely geometry, a `GeoSeries`, or an already-built
     `GeoDataFrame` and returns a single-CRS `GeoDataFrame` suitable as the
-    `mask=` argument of `pyramids.Dataset.crop`. A frame with no declared
+    `mask=` argument of `pyramids.Dataset.spatial.crop`. A frame with no declared
     CRS is taken as WGS84. Returns `None` when `geom` is `None` or when
     `geopandas` is not installed (the request then clips to the bbox).
 
@@ -407,7 +407,7 @@ def resolve_aoi(
     area of interest had a real (non-rectangular) shape: a (multi)polygon
     keeps its geometry, while a bbox, a point, or a points / lines frame
     yields `None` and a plain bbox clip is exact. Raster backends pass the
-    mask to `pyramids.Dataset.crop` as its `mask=` argument — but only
+    mask to `pyramids.Dataset.spatial.crop` as its `mask=` argument — but only
     those advertising `SUPPORTS_POLYGON_AOI` do so. The rest fall back to
     the bounding box and emit a `PolygonAoiWarning`.
 

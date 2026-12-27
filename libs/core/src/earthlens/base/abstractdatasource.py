@@ -270,7 +270,7 @@ class SpatialExtent(BaseModel):
             "Optional WGS84 polygon mask (a geopandas `GeoDataFrame`) "
             "captured when the request's area of interest was a polygon "
             "rather than a plain bbox. Raster backends that clip via "
-            "`pyramids.Dataset.crop` use it to mask the fetched bbox to "
+            "`pyramids.Dataset.spatial.crop` use it to mask the fetched bbox to "
             "the exact polygon; `None` means clip to the rectangular "
             "bbox only. Excluded from serialisation."
         ),
@@ -1346,7 +1346,7 @@ class AbstractDataSource(ABC):
         Called by the ergonomic `__init__` wrapper when the request's
         `aoi=` was a polygon rather than a plain bbox. The geometry is
         stored on the (frozen) `SpatialExtent` via a copy so that
-        raster backends clipping through `pyramids.Dataset.crop` can mask
+        raster backends clipping through `pyramids.Dataset.spatial.crop` can mask
         the fetched bbox down to the exact shape. A no-op when `self.space`
         is not a `SpatialExtent`.
 
@@ -1368,7 +1368,7 @@ class AbstractDataSource(ABC):
         if geometry is not None and not self.SUPPORTS_POLYGON_AOI:
             # The remedy differs by output shape: a raster is post-clipped with
             # pyramids, whereas vector / tabular rows are filtered with a
-            # spatial predicate. Advising `Dataset.crop` to a FeatureCollection
+            # spatial predicate. Advising `Dataset.spatial.crop` to a FeatureCollection
             # backend would be useless advice.
             if getattr(self, "OUTPUT_KIND", "raster") in {"raster", "mixed"}:
                 remedy = "Post-clip the result with `pyramids.Dataset.spatial.crop(mask=...)`"
