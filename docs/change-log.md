@@ -1,5 +1,16 @@
 # Change Log
 
+## 0.36.0 (2026-12-27)
+
+### Feat
+
+- add a shell-first download workflow and ECMWF cadence/resolution (#1451)
+- **ecmwf**: read observation-table units from their data columns (#1436)
+
+### Fix
+
+- repair CLI error reporting, s3 extra and pyramids 0.90 breakage (#1456)
+
 ## 0.35.1 (2026-12-08)
 
 ## 0.35.0 (2026-12-06)

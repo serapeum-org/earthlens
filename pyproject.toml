@@ -1,6 +1,6 @@
 [project]
 name = "earthlens"
-version = "0.35.1"
+version = "0.36.0"
 description = "remote sensing package"
 readme = {file = "README.md", content-type = "text/markdown"}
 authors = [
@@ -30,12 +30,12 @@ requires-python = ">=3.11.5,<4"
 # five is conflict-free — the irreconcilable pins only meet if a user asks for
 # two conflicting extras at once, exactly as before the split.
 dependencies = [
-    "earthlens-core ==0.35.1",
-    "earthlens-atmosphere ==0.35.1",
-    "earthlens-ocean ==0.35.1",
-    "earthlens-imagery ==0.35.1",
-    "earthlens-land ==0.35.1",
-    "earthlens-hazards ==0.35.1",
+    "earthlens-core ==0.36.0",
+    "earthlens-atmosphere ==0.36.0",
+    "earthlens-ocean ==0.36.0",
+    "earthlens-imagery ==0.36.0",
+    "earthlens-land ==0.36.0",
+    "earthlens-hazards ==0.36.0",
 ]
 
 
@@ -470,6 +470,7 @@ changelog_file = "docs/change-log.md"
 # this file's own `[project] version`; `version_files` carries the same bump to
 # every member's version and to every `==` pin, so a release can never ship a
 # provider built against a different core.
+# The Claude Code plugin carries the same version, so its users are offered an update with each release.
 version_files = [
     "libs/core/pyproject.toml:^version = ",
     "libs/providers/atmosphere/pyproject.toml:^version = ",
@@ -488,6 +489,7 @@ version_files = [
     "libs/providers/imagery/pyproject.toml:earthlens-core ==",
     "libs/providers/land/pyproject.toml:earthlens-core ==",
     "libs/providers/hazards/pyproject.toml:earthlens-core ==",
+    "plugin/.claude-plugin/plugin.json:\"version\"",
 ]
 update_changelog_on_bump = true
 major_version_zero = true       # while < 1.0
