@@ -37,7 +37,7 @@ it is bundled in `earthlens[all]`.
 | `hdx` | hazards | `hdx` | `hdx-python-api` | ✅ |
 | `jaxa` | imagery | `jaxa` | `jaxa.earth`, `gportal` | ✅ |
 | `nwm` | ocean | `nwm` | `earthlens-core[s3]` (boto3), `pyramids-core[parquet]` | ✅ |
-| `nwp` | atmosphere | `nwp` | `herbie-data`, `ecmwf-opendata`, `ecmwflibs` (win) | ✅ |
+| `nwp` | atmosphere | `nwp` | `herbie-data`, `ecmwf-opendata`, `eccodes`, `ecmwflibs` (win), `scipy` | ✅ |
 | `obis` | ocean | `obis` | `pyobis` | ✅ |
 | `openeo` | imagery | `openeo` | `openeo` | ✅ |
 | `osm` | hazards | `osm` | `overpy`, `ohsome`, `osmium` (pyosmium; the `pyrosm` engine is opt-in) | ✅ |

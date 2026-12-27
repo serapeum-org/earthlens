@@ -5,7 +5,7 @@
 The NWP backend's SDKs are an optional extra:
 
 ```bash
-pip install earthlens[nwp]      # herbie-data + ecmwf-opendata
+pip install earthlens[nwp]      # herbie-data + ecmwf-opendata + eccodes + scipy
 ```
 
 That is the whole install — there is nothing to fetch from conda-forge.
@@ -14,14 +14,15 @@ The GRIB **read** path is pyramids': `pyramids.grib.open_grib` uses the driver
 bundled in the `pyramids-core` wheel, so nothing has to be installed alongside
 it.
 
-The **decode** libraries Herbie needs (`cfgrib`, `eccodes`) come in as ordinary
-PyPI dependencies of `herbie-data`. On Windows the ecCodes binary they bind to
+The **decode** libraries (`cfgrib`, `eccodes`) come in as ordinary PyPI
+dependencies: Herbie needs both, and earthlens uses `eccodes` to read the DWD
+ICON files, whose triangular grid the GRIB driver cannot open. On Windows the ecCodes binary they bind to
 arrives with `ecmwflibs`, which the `nwp` extra installs for that platform —
 verified on a clean pip environment, where `import herbie` and
 `codes_get_api_version()` both succeed with nothing from conda-forge. On Linux
 and macOS the `eccodes` wheel is expected to carry its own binary; that path was
 not tested here, so if `import herbie` reports a missing ecCodes library, see the
-note below. earthlens imports neither `cfgrib` nor `eccodes` directly.
+note below.
 
 !!! note "If `import herbie` cannot find ecCodes"
     Older `eccodes` wheels did not bundle the binary, and a mixed conda/pip
