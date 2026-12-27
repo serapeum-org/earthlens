@@ -158,7 +158,8 @@ class TestIcosahedralRegridder:
         array = raster.io.read_array()
         assert np.isnan(raster.no_data_value[0])
         assert np.isnan(array[:15, 25:]).all(), "inside the missing corner"
-        assert (array[20:] == 1).all() and (array[:, :20] == 1).all()
+        assert (array[20:] == 1).all(), "south of the missing corner"
+        assert (array[:, :20] == 1).all(), "west of the missing corner"
 
     @pytest.mark.parametrize("cell_size", [0.1, 0.3])
     def test_a_global_bbox_is_cut_to_the_domain(self, tmp_path, cell_size):
@@ -210,15 +211,17 @@ class TestIcosahedralRegridder:
         """Values are only matched to the cell centres they belong to."""
         lat, lon = _mesh()
         fields = self._field(tmp_path, np.ones(size or lat.size), grid_id=grid_id)
+        regridder = self._regridder(lat, lon, (2, 47, 3, 48))
         with pytest.raises(ValueError, match="different grid"):
-            self._regridder(lat, lon, (2, 47, 3, 48)).to_dataset(fields, ["p"])
+            regridder.to_dataset(fields, ["p"])
 
     def test_a_missing_field_raises(self, tmp_path):
         """A GRIB2 holding fewer fields than requested bands is refused."""
         lat, lon = _mesh()
         fields = self._field(tmp_path, np.ones(lat.size))
+        regridder = self._regridder(lat, lon, (2, 47, 3, 48))
         with pytest.raises(ValueError, match=r"1 field\(s\) for the 2"):
-            self._regridder(lat, lon, (2, 47, 3, 48)).to_dataset(fields, ["a", "b"])
+            regridder.to_dataset(fields, ["a", "b"])
 
 
 V1 = "https://x/{var}/r/{cycle:%Y-%m-%dT%H}%3A00/s/PT{step:03d}H00M.grib2"
@@ -368,7 +371,8 @@ class TestIcosahedralDownload:
         reduced = Dataset.read_file(path)
         step = Dataset.read_file(next(tmp_path.glob("icon-eu_*_f000.tif")))
         gaps = np.isnan(np.squeeze(step.io.read_array()))
-        assert gaps.any() and np.isnan(reduced.no_data_value[0])
+        assert gaps.any()
+        assert np.isnan(reduced.no_data_value[0])
         np.testing.assert_array_equal(
             np.isnan(np.squeeze(reduced.io.read_array())), gaps
         )
@@ -440,7 +444,8 @@ class TestBundledICONRows:
             f"https://opendata.dwd.de/weather/nwp/v1/m/{folder}/p/T_2M/"
             f"r/2026-12-27T06%3A00/{member}s/PT003H00M.grib2"
         )
-        assert model.grid_kind == "icosahedral" and model.cell_size
+        assert model.grid_kind == "icosahedral"
+        assert model.cell_size
 
     @pytest.mark.parametrize("key", KEYS[:3])
     def test_pressure_levels_are_in_pascal(self, key):
