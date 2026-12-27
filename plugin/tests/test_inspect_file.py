@@ -11,7 +11,7 @@ import numpy as np
 import pytest
 from pyramids.dataset import Dataset, GeoReference
 
-_PLUGIN = Path(__file__).resolve().parents[3] / "plugin"
+_PLUGIN = Path(__file__).resolve().parents[1]
 _SCRIPT = _PLUGIN / "skills" / "download-data" / "scripts" / "inspect_file.py"
 _SAMPLES = _PLUGIN / "evals" / "files"
 
