@@ -513,7 +513,7 @@ class Bathymetry(AbstractDataSource):
         nc = NetCDF.read_file(str(nc_path))
         band = nc.get_variable(variable)
         band = mask_to_geometry(band, self.space)
-        band.to_file(str(tif_path))
+        band.io.to_file(str(tif_path))
 
     def _log_estimated_size(
         self, row: Dataset, bbox: tuple[float, float, float, float]
