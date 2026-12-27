@@ -51,7 +51,7 @@ dependencies = [
     # deprecated top-level `Dataset.read_array` (it now lives only on `ds.io`);
     # earthlens already reads through the `.io` accessor, so it is unaffected —
     # the floor tracks the current release and the lock.
-    "pyramids-core >=0.90.0",
+    "pyramids-core >=0.91.0",
     "geopandas >=1.0.0",
     "joblib >=1.5.0",
     "loguru >=0.7.3",

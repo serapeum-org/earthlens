@@ -3265,3 +3265,52 @@ class TestReleaseWorkflows:
         plugin = json.loads((_ROOT / manifest).read_text(encoding="utf-8"))
         assert plugin["version"] == config["project"]["version"]
         assert f'{manifest}:"version"' in config["tool"]["commitizen"]["version_files"]
+
+
+#: A `pyramids-core` lower-bound pin, optionally extra-qualified, capturing the
+#: floor version — e.g. `pyramids-core[viz] >=0.91.0` captures `0.91.0`.
+_PYRAMIDS_CORE_PIN = re.compile(r"pyramids-core(?:\[[a-z,]+\])?\s*>=\s*([0-9]+(?:\.[0-9]+)+)")
+
+
+def _pyramids_core_pins() -> dict[str, set[str]]:
+    """Return the pyramids-core floor each workspace pyproject pins, keyed by file.
+
+    Reads every `pyproject.toml` (root plus each member) through `tomllib` and
+    scans the real requirement strings in `dependencies`, every
+    `optional-dependencies` group and every `dependency-groups` group -- never
+    the raw text, so a floor named in a prose comment is not mistaken for a pin.
+    """
+    pyprojects = [
+        _ROOT / "pyproject.toml",
+        *sorted(_ROOT.glob("libs/*/pyproject.toml")),
+        *sorted(_ROOT.glob("libs/providers/*/pyproject.toml")),
+    ]
+    pins: dict[str, set[str]] = {}
+    for path in pyprojects:
+        data = tomllib.loads(path.read_text(encoding="utf-8"))
+        project = data.get("project", {})
+        reqs: list[str] = list(project.get("dependencies", []))
+        for group in project.get("optional-dependencies", {}).values():
+            reqs.extend(req for req in group if isinstance(req, str))
+        for group in data.get("dependency-groups", {}).values():
+            reqs.extend(req for req in group if isinstance(req, str))
+        floors = {match.group(1) for req in reqs if (match := _PYRAMIDS_CORE_PIN.search(req))}
+        if floors:
+            pins[str(path.relative_to(_ROOT))] = floors
+    return pins
+
+
+class TestPyramidsCorePinsShareOneFloor:
+    """pyramids-core is pinned to a single floor across the whole workspace.
+
+    It is bumped as a family; an extra left behind (the `[stac]` / `[parquet]`
+    lag #1466 fixed) still resolves but drops the declared minimum below the
+    version the code was exercised against, so a lean install can pull an
+    untested pyramids-core.
+    """
+
+    def test_every_pyramids_core_pin_shares_one_floor(self):
+        """All pyramids-core pins across the workspace name the same lower bound."""
+        pins = _pyramids_core_pins()
+        distinct = {floor for floors in pins.values() for floor in floors}
+        assert len(distinct) == 1, f"pyramids-core floors disagree: {pins}"
