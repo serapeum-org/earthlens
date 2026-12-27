@@ -6,6 +6,8 @@ data. The plugin tells Claude how to find the dataset and download it with
 
 > **Status: in development.** The plugin is not in a marketplace yet. It needs earthlens 0.36.0 or newer.
 
+The [documentation page](https://serapeum-org.github.io/earthlens/latest/claude-code-plugin/) has more on using it.
+
 ## Requirements
 
 - Claude Code

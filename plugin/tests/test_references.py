@@ -18,6 +18,7 @@ from earthlens.cli.app import app
 _PLUGIN = Path(__file__).resolve().parents[1]
 _GUIDES = _PLUGIN / "skills" / "download-data" / "references"
 _PAGES = [
+    _PLUGIN.parent / "docs" / "claude-code-plugin.md",
     _PLUGIN / "README.md",
     _PLUGIN / "evals" / "README.md",
     _PLUGIN / "skills" / "download-data" / "SKILL.md",
