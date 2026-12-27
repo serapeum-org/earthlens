@@ -9,7 +9,7 @@ starting points for common requests, not the full catalog. earthlens covers 61 p
 
    ```bash
    earthlens datasets search precipitation --json
-   earthlens datasets where chirps
+   earthlens datasets where chirps --json
    ```
 
 2. Read the full record before you recommend anything. It has the variable names, and for `chc` and `gee` also the
@@ -89,18 +89,26 @@ ERA5 is an hourly dataset, but earthlens only downloads 00:00, 06:00, 12:00 and 
 | `stac` `earth-search/sentinel-2-l2a` | `red` | 10 m | no |
 | `gee` `COPERNICUS/S2_SR_HARMONIZED` | `B4` (red) | 10 m | Earth Engine |
 
+- For a small area, prefer `stac`. It reads only the part of the image inside the area. `s3` fetches whole tiles of
+  110 km, about 200 MB per band.
 - The same band has a different name in each source. Take it from `datasets show`.
 - Ask what the image is for, and how much cloud is acceptable. A few clear scenes are usually better than every scene.
 - Images are large. Always check the size first.
 
-## Missing cells in Earth Engine files
+## Earth Engine options
 
-By default, a `gee` file stores missing cells, such as clouds or the sea, as 0 and does not mark them. Zero rainfall and
-no rainfall data then look the same. When that matters, ask for a value that marks them:
+Add two options to every `gee` download:
 
 ```bash
 earthlens download gee ... --option engine=pixels --option nodata=-9999
 ```
+
+- **`engine=pixels`:** without it, the download can stop with `require the pyramids-lazy backend`.
+- **`nodata=-9999`:** without it, missing cells, such as clouds or the sea, are stored as 0 and not marked. Zero
+  rainfall and no rainfall data then look the same. For images with whole numbers above zero, such as Sentinel-2, use
+  `nodata=0`.
+
+For images, ask for the dates that have one. `gee` makes one file per day, and a day without an image fails.
 
 ## Elevation
 
@@ -117,6 +125,17 @@ earthlens download gee ... --option engine=pixels --option nodata=-9999
 - `fabdem` takes only an area. Do not pass `--dataset` or `--variable`, because it rejects both.
 - FABDEM comes in 10° by 10° files of 0.8 to 2.4 GB. Even a small area needs a whole file, so warn the user first.
 
+## Earthquakes
+
+`fdsn` gives earthquakes as points, with no login. The catalog goes in `--variable`, not in `--dataset`:
+
+```bash
+earthlens download fdsn -v USGS --start 2024-01-01 --end 2024-02-01 --aoi=135,30,146,42 --option min_magnitude=5
+```
+
+- `fdsn` stops at 00:00 on the end date. To include the last day, give the day after it, as in this example for January.
+- `USGS` covers the whole world. `earthlens datasets list --provider fdsn --json` has the others.
+
 ## Size
 
 Large downloads usually come from the source's file layout, not from the user's area. For example, `s3` `era5` stores
@@ -129,7 +148,10 @@ Check before you download:
 earthlens download s3 -d era5 -v t2m --start 2022-06-01 --end 2022-06-01 --aoi=-74.9,4.1,-74.7,4.3 --dry-run --json
 ```
 
-`null` for `size_bytes` means unknown, not zero. `chc` and `ecmwf` never report a size, and `gee` rarely does. Then:
+**Do not use the size that `gee` reports.** It is the size of the whole scenes with all their bands, often thousands of
+times too large. Count the cells in the area instead, at up to 4 bytes per cell, band and date.
+
+`null` for `size_bytes` means unknown, not zero. `chc` and `ecmwf` never report a size. Then:
 
 - **`chc`:** the finished files are small, but earthlens first fetches the global file for every time step. For daily
   CHIRPS 2.0 that is about 3 MB to transfer per day, whatever the area. Ten years is about 11 GB. On Windows, each

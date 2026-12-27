@@ -11,6 +11,8 @@ dataset or provider without asking.
 | `No such command 'download'` | earthlens is too old | Upgrade: `pip install --upgrade earthlens` |
 | `backend '...' is unavailable`, or `needs an SDK that is not installed` | The provider's extra is missing | Install the extra named in the message, e.g. `pip install "earthlens[ecmwf]"` |
 | `warning: skipped provider '...'` | The search left this source out, because its extra is missing | Install the extra and search again. Do not say that the dataset does not exist |
+| `require the pyramids-lazy backend` from `gee` | Its default engine needs a package that the extra does not install | Add `--option engine=pixels` |
+| `UnicodeEncodeError` from `earthlens datasets`, on Windows | The table has characters that the terminal cannot show | Add `--json` |
 | `cannot import name 'EarthLens' from 'earthlens'` | Wrong import | Use `from earthlens.core import EarthLens` |
 
 `earthlens providers list --json` gives the extra for each provider. An empty value means none is needed.
