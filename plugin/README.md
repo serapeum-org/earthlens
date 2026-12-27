@@ -4,8 +4,7 @@ Ask for Earth data in plain words and get checked files back. You give an area, 
 data. The plugin tells Claude how to find the dataset and download it with
 [earthlens](https://github.com/serapeum-org/earthlens).
 
-> **Status: in development.** The plugin needs `earthlens download`, which is not in a released version yet. Until the
-> next release, use it with earthlens installed from this repository.
+> **Status: in development.** The plugin is not in a marketplace yet. It needs earthlens 0.36.0 or newer.
 
 ## Requirements
 
@@ -34,13 +33,18 @@ plugin/
     SKILL.md                      the workflow
     references/                   guides that Claude opens when it needs them
     scripts/inspect_file.py       reports what is in a location file or a downloaded file
+  evals/                          requests to Claude with checks, run by hand
+  tests/                          tests for the script and the version
 ```
 
 ## Check a change
 
 ```bash
 claude plugin validate plugin --strict
+uv run --locked pytest -c pyproject.toml plugin/tests
 ```
+
+The tests in `tests/` run in their own workflow, `.github/workflows/plugin.yml`.
 
 ## License
 

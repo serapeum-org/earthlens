@@ -1,0 +1,55 @@
+name: Plugin - Tests
+
+# The tests of the Claude Code plugin in `plugin/`. They live in `plugin/tests/`, outside the
+# `libs/*/tests` roots that tests.yml and wheel-test.yml collect, so a plugin problem turns
+# only this workflow red.
+
+permissions:
+  contents: read
+
+on:
+  # `pyproject.toml` holds the version the plugin has to match, and `uv.lock` the pyramids
+  # version that the inspection script runs on.
+  pull_request:
+    paths:
+      - "plugin/**"
+      - "pyproject.toml"
+      - "uv.lock"
+      - ".github/workflows/plugin.yml"
+  push:
+    branches: [main]
+    paths:
+      - "plugin/**"
+      - "pyproject.toml"
+      - "uv.lock"
+      - ".github/workflows/plugin.yml"
+  workflow_dispatch:
+
+# A pull request supersedes its own run; every run on `main` is kept. Mirrors tests.yml.
+concurrency:
+  group: >-
+    ${{ github.workflow }}-${{ github.event_name == 'pull_request'
+    && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  plugin:
+    name: plugin (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python
+        uses: serapeum-org/github-actions/actions/python-setup/uv@38c111084f99d5ff5f4a1e63bedce48fe33a10c0 # uv/v1.2.1
+        with:
+          python-version: "3.12"
+          install-groups: "groups: dev"
+          version: "0.11.29"
+
+      - name: Run the plugin tests
+        run: uv run --locked pytest -c pyproject.toml plugin/tests
