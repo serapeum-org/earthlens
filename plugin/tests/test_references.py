@@ -72,9 +72,9 @@ def _command_names(command: str) -> tuple[set[str], set[tuple[str, str, str | No
         if variables and not _values(words, "--dataset", "-d"):
             # `fdsn` takes its dataset, a seismic network, as the variable.
             datasets.update((source, variable, None) for variable in variables)
-    elif words[:2] == ["datasets", "show"] and len(names) == 3:
+    elif words[:2] == ["datasets", "show"] and len(names) > 1 and names[1] == words[2]:
         sources.add(names[1])
-        datasets.add((names[1], names[2], None))
+        datasets.update((names[1], dataset, None) for dataset in names[2:])
     return sources, datasets
 
 
@@ -142,6 +142,8 @@ def test_commands_are_read_from_a_page(tmp_path):
         ("download chc -d A", {"chc"}, {("chc", "A", None)}),
         ("download fdsn -v USGS", {"fdsn"}, {("fdsn", "USGS", None)}),
         ("datasets show chc A --json", {"chc"}, {("chc", "A", None)}),
+        ("datasets show fdsn <catalog>", {"fdsn"}, set()),
+        ("datasets show <source> A", set(), set()),
         ("datasets list --provider=chc", {"chc"}, set()),
         ("download <source> -d <dataset>", set(), set()),
     ],
