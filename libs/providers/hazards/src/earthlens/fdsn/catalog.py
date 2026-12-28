@@ -31,7 +31,7 @@ monkey-patchable in tests.
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import ConfigDict, Field, ValidationError
 
@@ -118,6 +118,15 @@ class Provider(SummarisedLeaf):
             magnitude bound (regional networks like INGV report much
             smaller events than the global catalogs). Advisory — the
             backend's own `min_magnitude` kwarg takes precedence.
+        longitude_0_360: Whether the service compares longitudes on a
+            0-360 axis, as GeoNet does. Such a service matches nothing
+            for a box that crosses 0 degrees, so the backend sends that
+            box as two requests.
+        unsupported_filters: Request parameters the service does not
+            have, by their FDSN name. The backend leaves them out of the
+            request and applies them to the result.
+        untyped_event_type: The event type this network means by an event
+            without one. Only used to filter on `event_type`.
         docs_url: Link to the network's FDSN event-service
             documentation.
 
@@ -143,6 +152,9 @@ class Provider(SummarisedLeaf):
     title: str = ""
     needs_token: bool = False
     default_min_magnitude: float = 4.5
+    longitude_0_360: bool = False
+    unsupported_filters: tuple[Literal["eventtype", "limit", "magnitudetype"], ...] = ()
+    untyped_event_type: str = ""
     docs_url: str = ""
 
 

@@ -196,6 +196,107 @@ def concat_fcs(collections: list[FeatureCollection]) -> FeatureCollection:
     )
 
 
+def merge_parts(parts: list[FeatureCollection], orderby: str) -> FeatureCollection:
+    """Merge one network's events that were fetched as several requests.
+
+    The result matches what a single request would return: an event that two
+    requests both matched appears once, and the rows follow `orderby` across
+    all parts.
+
+    Args:
+        parts: The events of each request, built by `catalog_to_fc`.
+        orderby: `"time"` or `"magnitude"` for descending order, and
+            `"time-asc"` or `"magnitude-asc"` for ascending.
+
+    Returns:
+        FeatureCollection: The merged events, CRS `EPSG:4326`. Events without
+            the sorted value come last.
+
+    Examples:
+        - An event found by both requests is kept once, strongest event first:
+            ```python
+            >>> import geopandas as gpd
+            >>> from shapely.geometry import Point
+            >>> from pyramids.feature import FeatureCollection
+            >>> from earthlens.fdsn.events import merge_parts
+            >>> west = FeatureCollection(gpd.GeoDataFrame(
+            ...     {"event_id": ["a"], "magnitude": [5.2]},
+            ...     geometry=[Point(180, -18)],
+            ...     crs="EPSG:4326",
+            ... ))
+            >>> east = FeatureCollection(gpd.GeoDataFrame(
+            ...     {"event_id": ["a", "b"], "magnitude": [5.2, 7.5]},
+            ...     geometry=[Point(180, -18), Point(137, 37)],
+            ...     crs="EPSG:4326",
+            ... ))
+            >>> list(merge_parts([west, east], "magnitude")["event_id"])
+            ['b', 'a']
+
+            ```
+    """
+    merged = (
+        concat_fcs(parts)
+        .drop_duplicates(subset="event_id")
+        .sort_values(
+            orderby.removesuffix("-asc"),
+            ascending=orderby.endswith("-asc"),
+            kind="stable",
+            ignore_index=True,
+        )
+    )
+    return FeatureCollection(
+        gpd.GeoDataFrame(merged, geometry="geometry", crs=EVENT_CRS)
+    )
+
+
+def filter_by_type(
+    collection: FeatureCollection, column: str, wanted: str, *, untyped: str = ""
+) -> FeatureCollection:
+    """Keep the events whose type is one of the wanted ones, ignoring case.
+
+    Stands in for the `magnitudetype` or `eventtype` filter of a service that
+    does not have it.
+
+    Args:
+        collection: Events built by `catalog_to_fc`.
+        column: The column to test, `"magnitude_type"` or `"event_type"`.
+        wanted: The type to keep, or several separated by commas.
+        untyped: The type that an event without one counts as. By default
+            such an event is dropped.
+
+    Returns:
+        FeatureCollection: The matching events, in the same order.
+
+    Examples:
+        - Keep the earthquakes, counting the event without a type as one:
+            ```python
+            >>> import geopandas as gpd
+            >>> from shapely.geometry import Point
+            >>> from pyramids.feature import FeatureCollection
+            >>> from earthlens.fdsn.events import filter_by_type
+            >>> found = FeatureCollection(gpd.GeoDataFrame(
+            ...     {"event_id": ["a", "b", "c"],
+            ...      "event_type": ["earthquake", "explosion", None]},
+            ...     geometry=[Point(0, 0), Point(1, 1), Point(2, 2)],
+            ...     crs="EPSG:4326",
+            ... ))
+            >>> kept = filter_by_type(found, "event_type", "Earthquake")
+            >>> list(kept["event_id"])
+            ['a']
+            >>> kept = filter_by_type(
+            ...     found, "event_type", "Earthquake", untyped="earthquake"
+            ... )
+            >>> list(kept["event_id"])
+            ['a', 'c']
+
+            ```
+    """
+    accepted = {name.strip().lower() for name in wanted.split(",") if name.strip()}
+    types = collection[column].fillna(untyped).str.lower()
+    kept = collection[types.isin(accepted)].reset_index(drop=True)
+    return FeatureCollection(gpd.GeoDataFrame(kept, geometry="geometry", crs=EVENT_CRS))
+
+
 def _event_to_row(event: Event, provider: str) -> dict[str, object]:
     """Extract one attribute row from an obspy `Event`.
 

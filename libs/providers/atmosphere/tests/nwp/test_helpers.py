@@ -408,12 +408,17 @@ class TestGetIdx:
 
     def test_failing_downloader_preserves_existing_cache(self):
         """A downloader exception leaves the previous good cache untouched."""
+        import os
+
         from earthlens.nwp._helpers import _idx_cache_path, get_idx
 
         url = "https://example.test/atomic.idx"
         path = _idx_cache_path(url)
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(_NOAA_IDX, encoding="utf-8")
+        # A file written just now can be dated slightly ahead of the clock.
+        ancient = path.stat().st_mtime - 10.0
+        os.utime(path, (ancient, ancient))
         good_bytes = path.read_bytes()
 
         def failing(url, tmp_path):

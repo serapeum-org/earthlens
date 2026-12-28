@@ -1,11 +1,14 @@
-"""Private helpers for the FDSN ShakeMap side-output.
+"""Private helpers for the FDSN backend: longitude ranges and ShakeMap.
+
+`longitude_windows` decides which longitude ranges to ask a network for.
+Everything else here serves the ShakeMap side-output.
 
 The FDSN event standard obspy speaks carries no product links: a
 `get_events` response is QuakeML, which stops at an event's origins and
 magnitudes. USGS publishes its gridded ShakeMap through a *different*
 surface — the ComCat event-detail GeoJSON — so pulling a shaking field
 for an event means a second, USGS-only request keyed by that event's
-ComCat id. This module holds the steps of that path, kept out of
+ComCat id. The steps of that path are here, kept out of
 `backend.py` so each is testable on its own:
 
 1. `parse_comcat_id` — recover the ComCat id from the QuakeML resource
@@ -117,6 +120,51 @@ MAX_MEMBER_BYTES = 64 * 1024 * 1024
 # carrying anything outside the character class is refused outright rather than
 # silently truncated to its leading run of legal characters.
 _EVENT_ID_PATTERN = re.compile(r"[?&]eventid=([A-Za-z0-9_-]{1,64})(?:&|$)")
+
+
+#: East edge of the part of a split box that lies west of 0 degrees. A 0-360
+#: service reads 0 itself as the start of the axis, so this has to stay negative.
+_JUST_WEST_OF_ZERO = -1e-6
+
+
+def longitude_windows(
+    west: float, east: float, *, split_at_zero: bool
+) -> list[tuple[float, float]]:
+    """Return the longitude ranges to request for one box.
+
+    A service that compares longitudes on a 0-360 axis reads a west edge of
+    `-180` as `180`, so a box that crosses 0 degrees ends before it starts and
+    matches nothing. Asking for each side separately avoids that.
+
+    Args:
+        west: West edge of the box, in degrees.
+        east: East edge of the box, in degrees.
+        split_at_zero: Whether the service uses a 0-360 axis.
+
+    Returns:
+        list[tuple[float, float]]: One `(west, east)` range, or two when the
+            box crosses 0 degrees and `split_at_zero` is set.
+
+    Examples:
+        - The whole globe, for a service on a 0-360 axis:
+            ```python
+            >>> from earthlens.fdsn._helpers import longitude_windows
+            >>> longitude_windows(-180.0, 180.0, split_at_zero=True)
+            [(-180.0, -1e-06), (0.0, 180.0)]
+
+            ```
+        - A box on one side of 0 degrees stays whole:
+            ```python
+            >>> from earthlens.fdsn._helpers import longitude_windows
+            >>> longitude_windows(160.0, 180.0, split_at_zero=True)
+            [(160.0, 180.0)]
+
+            ```
+    """
+    windows = [(west, east)]
+    if split_at_zero and west < 0 <= east:
+        windows = [(west, _JUST_WEST_OF_ZERO), (0.0, east)]
+    return windows
 
 
 def parse_comcat_id(event_id: str | None) -> str | None:

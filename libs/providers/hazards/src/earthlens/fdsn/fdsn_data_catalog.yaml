@@ -18,12 +18,15 @@ providers:
     title: "EMSC seismicportal — European-Mediterranean, fast preliminary solutions"
     needs_token: false
     default_min_magnitude: 4.5
+    unsupported_filters: [eventtype]
+    untyped_event_type: earthquake
     docs_url: https://www.seismicportal.eu/fdsnws/event/1/
   INGV:
     fdsn_id: INGV
     title: "INGV — Italian seismic network and volcano monitoring"
     needs_token: false
     default_min_magnitude: 2.0
+    unsupported_filters: [eventtype]
     docs_url: https://webservices.ingv.it/fdsnws/event/1/
   EARTHSCOPE:
     fdsn_id: EARTHSCOPE
@@ -36,10 +39,13 @@ providers:
     title: "ISC — International Seismological Centre; global reviewed bulletin"
     needs_token: false
     default_min_magnitude: 4.5
+    unsupported_filters: [eventtype]
     docs_url: https://www.isc.ac.uk/fdsnws/event/1/
   GEONET:
     fdsn_id: GEONET
     title: "GeoNet — New Zealand seismic network"
     needs_token: false
     default_min_magnitude: 3.0
+    longitude_0_360: true
+    unsupported_filters: [limit, magnitudetype]
     docs_url: https://www.geonet.org.nz/data/tools/FDSN

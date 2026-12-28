@@ -82,11 +82,29 @@ INGV uses `2.0`, GeoNet uses `3.0` — so each regional network keeps a
 sensible default. Pass an explicit number to override every network
 with one bound.
 
+`limit` keeps the first events in `orderby` order, so the default keeps
+the newest.
+
+Some networks lack a filter. GeoNet has no `limit` and no
+`magnitude_type`; EMSC, INGV and ISC have no `event_type`. There the
+matching events are all downloaded and the filter is applied afterwards,
+so it does not make the request smaller. A type has to match as a whole,
+ignoring case: `"Mw"` does not select GeoNet's `Mw(mB)`.
+
+EMSC leaves the type off most earthquakes. With `event_type`, an EMSC
+event without a type counts as an earthquake; its `event_type` column
+stays empty.
+
 The spatial window comes from `lat_lim` / `lon_lim` and the temporal
 window from `start` / `end`. FDSN issues one query spanning the whole
 `[start, end]` window — it does not chunk by day or month — so
 `temporal_resolution` is irrelevant here (it carries the sentinel
 `"all"`).
+
+Both bounds are inclusive. An `end` given as a bare date covers that
+whole day, so `start="2024-01-01", end="2024-01-01"` asks for all of
+1 January. An `end` with a time, such as `"2024-01-01T06:30"`, is used
+exactly as given.
 
 ```python
 # shallow Italian earthquakes, smallest first

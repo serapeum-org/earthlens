@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import datetime as dt
 from pathlib import Path
 from typing import Callable
 
@@ -125,6 +126,37 @@ class TestFDSNFetch:
         assert str(kwargs["starttime"]).startswith("2024-01-01")
         assert str(kwargs["endtime"]).startswith("2024-01-31")
 
+    @pytest.mark.parametrize(
+        "end, expected",
+        [
+            ("2024-01-01", "2024-01-01T23:59:59.999999Z"),
+            (dt.date(2024, 1, 1), "2024-01-01T23:59:59.999999Z"),
+            ("2024-01-01T06:30", "2024-01-01T06:30:00.000000Z"),
+            ("2024-01-01 00:00", "2024-01-01T00:00:00.000000Z"),
+            (dt.datetime(2024, 1, 1), "2024-01-01T00:00:00.000000Z"),
+        ],
+    )
+    def test_end_covers_a_bare_date_and_keeps_an_explicit_time(
+        self,
+        tmp_path: Path,
+        fake_fdsn: _FakeFdsn,
+        end: str | dt.date,
+        expected: str,
+    ):
+        """A bare end date reaches the network as end of day, a timed one as given."""
+        backend = _make_backend(tmp_path, end=end)
+        backend._fetch(backend._search())
+        _, kwargs = fake_fdsn.calls[0]
+        assert str(kwargs["starttime"]) == "2024-01-01T00:00:00.000000Z"
+        assert str(kwargs["endtime"]) == expected, f"end={end!r}"
+
+    def test_end_is_read_with_the_given_format(self, tmp_path: Path):
+        """A day-first end date is parsed with fmt, not guessed month-first."""
+        backend = _make_backend(
+            tmp_path, start="01/02/2024", end="03/02/2024", fmt="%d/%m/%Y"
+        )
+        assert str(backend.time.end_date) == "2024-02-03 23:59:59.999999"
+
     def test_nodata_yields_empty_not_error(self, tmp_path: Path, fake_fdsn: _FakeFdsn):
         """FDSNNoDataException maps to an empty FeatureCollection."""
         fake_fdsn.set_result("USGS", FDSNNoDataException("204"))
@@ -206,6 +238,81 @@ class TestFDSNFetch:
         _, query_kwargs = fake_fdsn.calls[0]
         assert query_kwargs["minmagnitude"] == 6.0
 
+    @pytest.mark.parametrize(
+        "provider, lon_lim, expected",
+        [
+            ("GEONET", [-180.0, 180.0], [(-180.0, -1e-06), (0.0, 180.0)]),
+            ("GEONET", [-10.0, 0.0], [(-10.0, -1e-06), (0.0, 0.0)]),
+            ("GEONET", [0.0, 180.0], [(0.0, 180.0)]),
+            ("GEONET", [-180.0, -170.0], [(-180.0, -170.0)]),
+            ("USGS", [-180.0, 180.0], [(-180.0, 180.0)]),
+        ],
+    )
+    def test_box_crossing_zero_is_split_for_geonet_only(
+        self,
+        tmp_path: Path,
+        fake_fdsn: _FakeFdsn,
+        provider: str,
+        lon_lim: list[float],
+        expected: list[tuple[float, float]],
+    ):
+        """A box crossing 0 degrees goes to GeoNet as two requests and to others as one."""
+        backend = _make_backend(tmp_path, variables=[provider], lon_lim=lon_lim)
+        backend._fetch(backend._search())
+        sent = [(kw["minlongitude"], kw["maxlongitude"]) for _, kw in fake_fdsn.calls]
+        assert sent == expected, f"expected {expected}, sent {sent}"
+
+    @pytest.mark.parametrize(
+        "orderby, expected",
+        [
+            ("time", [178.0, -178.0, 170.0]),
+            ("time-asc", [170.0, -178.0, 178.0]),
+            ("magnitude", [-178.0, 170.0, 178.0]),
+            ("magnitude-asc", [178.0, 170.0, -178.0]),
+        ],
+    )
+    def test_split_box_events_follow_orderby(
+        self,
+        tmp_path: Path,
+        fake_fdsn: _FakeFdsn,
+        make_event,
+        make_catalog,
+        orderby: str,
+        expected: list[float],
+    ):
+        """Events from both halves of a split box come back in one `orderby` order."""
+        west = [make_event(lon=-178.0, mag=7.0, time="2024-01-10T00:00:00")]
+        east = [
+            make_event(lon=170.0, mag=6.0, time="2024-01-09T00:00:00"),
+            make_event(lon=178.0, mag=5.0, time="2024-01-11T00:00:00"),
+        ]
+        fake_fdsn.set_result("GEONET", [make_catalog(west), make_catalog(east)])
+        backend = _make_backend(
+            tmp_path, variables=["GEONET"], lon_lim=[-180.0, 180.0], orderby=orderby
+        )
+        got = list(backend.download()["longitude"])
+        assert got == expected, f"{orderby}: expected {expected}, got {got}"
+
+    def test_split_box_returns_an_event_at_180_once(
+        self, tmp_path: Path, fake_fdsn: _FakeFdsn, make_event, make_catalog
+    ):
+        """An event at 180 degrees is in both halves of the globe but is returned once."""
+        shared = make_event(lon=180.0)
+        fake_fdsn.set_result(
+            "GEONET", [make_catalog([shared]), make_catalog([shared, make_event()])]
+        )
+        backend = _make_backend(tmp_path, variables=["GEONET"], lon_lim=[-180.0, 180.0])
+        got = sorted(backend.download()["longitude"])
+        assert got == [139.0, 180.0], f"expected each event once, got {got}"
+
+    def test_split_box_keeps_events_when_one_half_is_empty(
+        self, tmp_path: Path, fake_fdsn: _FakeFdsn, make_catalog
+    ):
+        """A no-data reply for one half does not drop the other half's events."""
+        fake_fdsn.set_result("GEONET", [FDSNNoDataException("none"), make_catalog()])
+        backend = _make_backend(tmp_path, variables=["GEONET"], lon_lim=[-180.0, 180.0])
+        assert len(backend.download()) == 1, "the eastern event should be returned"
+
 
 @pytest.mark.fdsn
 class TestFDSNDownload:
@@ -267,6 +374,102 @@ class TestFDSNDownload:
         backend.download(limit=2)
         _base_url, kwargs = fake_fdsn.calls[-1]
         assert kwargs["limit"] == 2, f"expected the per-call cap, got {kwargs['limit']}"
+
+    @pytest.mark.parametrize("lon_lim", [[-180.0, 180.0], [0.0, 180.0]])
+    def test_geonet_limit_is_applied_after_the_query(
+        self,
+        tmp_path: Path,
+        fake_fdsn: _FakeFdsn,
+        make_event,
+        make_catalog,
+        lon_lim: list[float],
+    ):
+        """GeoNet never receives `limit`, and the newest events are kept, also across a split box."""
+        west = [make_event(lon=-178.0, time="2024-01-10T00:00:00")]
+        east = [
+            make_event(lon=178.0, time="2024-01-11T00:00:00"),
+            make_event(lon=175.0, time="2024-01-09T00:00:00"),
+            make_event(lon=170.0, time="2024-01-08T00:00:00"),
+        ]
+        crosses_zero = lon_lim[0] < 0
+        replies = [make_catalog(west)] if crosses_zero else []
+        fake_fdsn.set_result("GEONET", [*replies, make_catalog(east)])
+        backend = _make_backend(tmp_path, variables=["GEONET"], lon_lim=lon_lim)
+        got = list(backend.download(limit=2)["longitude"])
+        assert got == [178.0, -178.0 if crosses_zero else 175.0], f"got {got}"
+        sent = [kwargs["limit"] for _, kwargs in fake_fdsn.calls]
+        assert set(sent) == {None}, f"GeoNet should not receive a limit, sent {sent}"
+
+    @pytest.mark.parametrize(
+        "provider, option, wanted, expected",
+        [
+            ("GEONET", "magnitude_type", "mww", [1.0]),
+            ("INGV", "event_type", "Earthquake", [1.0]),
+            ("ISC", "event_type", "earthquake,explosion", [1.0, 2.0]),
+            ("EMSC", "event_type", "earthquake", [1.0, 3.0]),
+            ("EMSC", "event_type", "explosion", [2.0]),
+        ],
+    )
+    def test_type_filter_the_service_lacks_is_applied_to_the_result(
+        self,
+        tmp_path: Path,
+        fake_fdsn: _FakeFdsn,
+        make_event,
+        make_catalog,
+        provider: str,
+        option: str,
+        wanted: str,
+        expected: list[float],
+    ):
+        """A type filter the service lacks stays out of the request and selects from the result."""
+        fake_fdsn.set_result(
+            provider,
+            make_catalog(
+                [
+                    make_event(lon=1.0, mag_type="Mww", event_type="earthquake"),
+                    make_event(lon=2.0, mag_type="mb", event_type="explosion"),
+                    make_event(lon=3.0, mag_type="mb", event_type=None),
+                ]
+            ),
+        )
+        backend = _make_backend(
+            tmp_path, variables=[provider], lon_lim=[0.0, 10.0], **{option: wanted}
+        )
+        assert list(backend.download()["longitude"]) == expected
+        _, kwargs = fake_fdsn.calls[0]
+        assert kwargs[option.replace("_", "")] is None, "the service lacks this filter"
+
+    def test_limit_counts_only_events_that_pass_a_filter_applied_here(
+        self, tmp_path: Path, fake_fdsn: _FakeFdsn, make_event, make_catalog
+    ):
+        """The server gets no `limit` when a filter still has to run on its events."""
+        fake_fdsn.set_result(
+            "INGV",
+            make_catalog(
+                [
+                    make_event(lon=1.0, event_type="explosion"),
+                    make_event(lon=2.0, event_type="earthquake"),
+                    make_event(lon=3.0, event_type="earthquake"),
+                ]
+            ),
+        )
+        backend = _make_backend(
+            tmp_path, variables=["INGV"], event_type="earthquake", limit=1
+        )
+        assert list(backend.download()["longitude"]) == [2.0]
+        _, kwargs = fake_fdsn.calls[0]
+        assert kwargs["limit"] is None, "a server cut would count the explosion"
+
+    def test_supported_type_filters_and_limit_are_sent(
+        self, tmp_path: Path, fake_fdsn: _FakeFdsn
+    ):
+        """USGS has both type filters, so they and `limit` go into its request."""
+        _make_backend(
+            tmp_path, magnitude_type="mww", event_type="explosion", limit=3
+        ).download()
+        _, kwargs = fake_fdsn.calls[0]
+        sent = [kwargs[name] for name in ("magnitudetype", "eventtype", "limit")]
+        assert sent == ["mww", "explosion", 3], f"sent {sent}"
 
     def test_download_limit_none_keeps_constructor(
         self, tmp_path: Path, fake_fdsn: _FakeFdsn

@@ -7,7 +7,8 @@ EarthScope (ex-IRIS DMC), ISC (global reviewed bulletin), and GeoNet
 (New Zealand) — through one `obspy.clients.fdsn.Client` per network,
 because they all speak the identical FDSN-event web-service
 standard. Each provider key in `variables` becomes one server-side
-`get_events` call; the per-network `obspy.core.event.Catalog` is mapped
+`get_events` call, or two for GeoNet when the box crosses 0 degrees
+longitude; the per-network `obspy.core.event.Catalog` is mapped
 to a pyramids `pyramids.feature.collection.FeatureCollection`
 by `earthlens.fdsn.events`.
 
@@ -46,6 +47,7 @@ import os
 import shutil
 import time
 from contextlib import suppress
+from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 
@@ -57,6 +59,9 @@ from earthlens.base import (
     OutputKind,
     RemoteProduct,
     TemporalExtent,
+    end_is_date_only,
+    expand_bare_date_end,
+    to_datetime,
 )
 from earthlens.base.http import HttpClient
 from earthlens.fdsn import _helpers, events
@@ -124,7 +129,8 @@ class FDSN(AbstractDataSource):
     space/time/magnitude window of seismic events from one or more
     FDSN networks through the same `download()` shape every other
     earthlens backend uses. Each network key in `variables` becomes
-    one server-side query; the per-network catalog is mapped to a
+    one server-side query (two for GeoNet when the box crosses 0 degrees
+    longitude); the per-network catalog is mapped to a
     `pyramids.feature.collection.FeatureCollection` and the
     networks' results are unioned into the single FeatureCollection
     `download()` returns.
@@ -159,6 +165,8 @@ class FDSN(AbstractDataSource):
             ['USGS']
             >>> backend.time.resolution
             'all'
+            >>> str(backend.time.end_date)
+            '2024-01-31 23:59:59.999999'
             >>> backend.space.south, backend.space.east
             (30.0, 145.0)
 
@@ -241,7 +249,8 @@ class FDSN(AbstractDataSource):
         Args:
             start: Inclusive start of the event window, as a string
                 parsed with `fmt`.
-            end: Inclusive end of the event window.
+            end: Inclusive end of the event window. A bare date covers
+                that whole day; an end with a time is used as given.
             variables: List of FDSN network keys to query (`["USGS"]`,
                 `["USGS", "EMSC"]`). For this backend `variables`
                 names the seismic *networks*, not data variables (see
@@ -270,7 +279,9 @@ class FDSN(AbstractDataSource):
             magnitude_type: Restrict to a magnitude type (e.g.
                 `"Mw"`), or `None` for any.
             event_type: Restrict to an event type (e.g.
-                `"earthquake"`, `"volcanic eruption"`), or `None`.
+                `"earthquake"`, `"volcanic eruption"`), or `None`. EMSC
+                leaves the type off most earthquakes, so an EMSC event
+                without one counts as an earthquake here.
             orderby: Result ordering — `"time"`, `"time-asc"`,
                 `"magnitude"`, or `"magnitude-asc"`.
             limit: Maximum number of events **per network**, or `None` for no
@@ -278,7 +289,9 @@ class FDSN(AbstractDataSource):
                 this is pushed into the FDSN query itself, so a capped request
                 never transfers the events past the cap; with several networks
                 the totals add up rather than being one overall ceiling.
-                Rejected if zero or negative.
+                A network that has no `limit`, or lacks a type filter in
+                use, sends all its events and they are then cut to the first
+                `limit` in `orderby` order. Rejected if zero or negative.
             earthscope_token: Optional EarthScope access token; falls
                 back to `EARTHSCOPE_TOKEN` / `~/.earthscope_token`.
                 Used only for a provider that requires a token.
@@ -426,7 +439,8 @@ class FDSN(AbstractDataSource):
 
         Args:
             start: Inclusive start date string.
-            end: Inclusive end date string.
+            end: Inclusive end date string. A bare date is moved to the
+                last microsecond of its day; an end with a time is kept.
             temporal_resolution: Ignored beyond being recorded as the
                 resolution label; FDSN always queries the full window.
             fmt: `strptime` format tried first for a string `start` /
@@ -439,7 +453,10 @@ class FDSN(AbstractDataSource):
         Raises:
             ValueError: If `start` parses to a date later than `end`.
         """
-        return self._whole_window_extent(start, end, fmt=fmt, resolution="all")
+        end_time = expand_bare_date_end(
+            to_datetime(end, fmt), date_only=end_is_date_only(end)
+        )
+        return self._whole_window_extent(start, end_time, fmt=fmt, resolution="all")
 
     def _search(self) -> list[RemoteProduct]:
         """One `RemoteProduct` per requested network.
@@ -470,6 +487,9 @@ class FDSN(AbstractDataSource):
                         "fdsn_id": provider.fdsn_id,
                         "needs_token": provider.needs_token,
                         "default_min_magnitude": provider.default_min_magnitude,
+                        "longitude_0_360": provider.longitude_0_360,
+                        "unsupported_filters": provider.unsupported_filters,
+                        "untyped_event_type": provider.untyped_event_type,
                     },
                 )
             )
@@ -542,6 +562,10 @@ class FDSN(AbstractDataSource):
     def _query_one(self, product: RemoteProduct) -> FeatureCollection:
         """Run one network's `get_events` and map it to a FeatureCollection.
 
+        One request per network, or two for a box that crosses 0 degrees on a
+        network whose catalog row sets `longitude_0_360`. A filter the
+        service lacks is left out and applied to the result.
+
         Args:
             product: One `RemoteProduct` from `_search`;
                 `product.id` is the network key and
@@ -584,30 +608,61 @@ class FDSN(AbstractDataSource):
             f"{self.time.start_date}..{self.time.end_date} "
             f"min_magnitude={min_magnitude}"
         )
-        try:
-            catalog = client.get_events(
-                starttime=UTCDateTime(self.time.start_date),
-                endtime=UTCDateTime(self.time.end_date),
-                minlatitude=self.space.south,
-                maxlatitude=self.space.north,
-                minlongitude=self.space.west,
-                maxlongitude=self.space.east,
-                minmagnitude=min_magnitude,
-                maxmagnitude=self._max_magnitude,
-                mindepth=self._min_depth,
-                maxdepth=self._max_depth,
-                magnitudetype=self._magnitude_type,
-                eventtype=self._event_type,
-                orderby=self._orderby,
-                limit=self._request_limit,
-            )
-        except FDSNNoDataException:
+        search = partial(
+            client.get_events,
+            starttime=UTCDateTime(self.time.start_date),
+            endtime=UTCDateTime(self.time.end_date),
+            minlatitude=self.space.south,
+            maxlatitude=self.space.north,
+            minmagnitude=min_magnitude,
+            maxmagnitude=self._max_magnitude,
+            mindepth=self._min_depth,
+            maxdepth=self._max_depth,
+            magnitudetype=self._magnitude_type,
+            eventtype=self._event_type,
+            orderby=self._orderby,
+            limit=self._request_limit,
+        )
+        # obspy drops a parameter that is None, and raises for one the service
+        # lacks. Those are applied to the result instead, and `limit` with them:
+        # the server would count events that a filter still has to remove.
+        local = {
+            name: search.keywords[name]
+            for name in product.metadata.get("unsupported_filters", ())
+            if search.keywords[name] is not None
+        }
+        left_out = dict.fromkeys([*local, "limit"]) if local else {}
+        collections: list[FeatureCollection] = []
+        for west, east in _helpers.longitude_windows(
+            self.space.west,
+            self.space.east,
+            split_at_zero=product.metadata.get("longitude_0_360", False),
+        ):
+            with suppress(FDSNNoDataException):
+                catalog = search(minlongitude=west, maxlongitude=east, **left_out)
+                collections.append(events.catalog_to_fc(catalog, provider_key))
+        if not collections:
             logger.info(
                 f"FDSN provider {provider_key!r} returned no events for the "
                 "requested window — empty result."
             )
-            return events.empty_fc()
-        return events.catalog_to_fc(catalog, provider_key)
+        result = events.concat_fcs(collections)
+        if len(collections) > 1:
+            result = events.merge_parts(collections, self._orderby)
+        if "magnitudetype" in local:
+            result = events.filter_by_type(
+                result, "magnitude_type", local["magnitudetype"]
+            )
+        if "eventtype" in local:
+            result = events.filter_by_type(
+                result,
+                "event_type",
+                local["eventtype"],
+                untyped=product.metadata.get("untyped_event_type", ""),
+            )
+        if self._request_limit is not None:
+            result = result.head(self._request_limit)
+        return result
 
     def download(
         self,
@@ -618,7 +673,8 @@ class FDSN(AbstractDataSource):
     ) -> FeatureCollection:
         """Query every requested network and return the unioned events.
 
-        Each network in `self.vars` is queried once; its events are
+        Each network in `self.vars` is queried once, except that GeoNet
+        gets two queries for a box that crosses 0 degrees longitude; its events are
         written to one vector file under `path` (named after the
         network), and the per-network results are concatenated into the
         single `FeatureCollection` returned. A network that
@@ -661,8 +717,8 @@ class FDSN(AbstractDataSource):
                 file damaged after the fact, or for picking up a
                 revised ShakeMap for an event USGS has since updated.
             limit: Maximum events **per network**, overriding the constructor's
-                `limit=` for this call. Same meaning as that one — pushed into
-                the FDSN query itself, so a per-network server-side cap rather
+                `limit=` for this call. Same meaning as that one — a cap for
+                each network, applied by its server where it can be, rather
                 than a total across networks — and accepted here so it can be
                 passed through `EarthLens(...).download(limit=...)` like the
                 other bounded backends. `None` (the default) keeps whatever the

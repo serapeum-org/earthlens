@@ -35,8 +35,8 @@ worth knowing before you rely on it:
 | Behaviour | What it means | Backends |
 |---|---|---|
 | **Stops the work** | Items past the cap are never fetched. The cap bounds requests and memory, not just the return value. | admin, caravan (range-readable archives), climate_indices, drought (USDM), eea_aq, nrel, obis, openaq, osm, pvgis, sensor_community, tropycal (across basins / storms), wdpa |
-| **Pushed to the service** | The cap goes into the provider's own query, so the surplus is never transferred at all. | fdsn (per network) |
-| **Trims the result** | The provider answers the whole request in one call, so the cap bounds what you get back but not what was fetched. | argo, caravan (`base` at its default version), usgs_water, tropycal (within one basin) |
+| **Pushed to the service** | The cap goes into the provider's own query, so the surplus is never transferred at all. | fdsn (per network, except in the cases below) |
+| **Trims the result** | The provider answers the whole request in one call, so the cap bounds what you get back but not what was fetched. | argo, caravan (`base` at its default version), fdsn (GeoNet; EMSC, INGV and ISC with `event_type`), usgs_water, tropycal (within one basin) |
 
 For the third group, narrowing the request is what reduces transfer — a tighter
 date window, a smaller bbox, or (for usgs_water) the constructor's own
