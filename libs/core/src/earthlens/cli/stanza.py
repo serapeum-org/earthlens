@@ -77,8 +77,13 @@ class StanzaResult:
             "row": self.row,
         }
 
-    def to_yaml(self) -> str:
+    def to_yaml(self, encoding: str = "utf-8") -> str:
         """Render the row as a paste-ready `datasets:` YAML fragment.
+
+        Args:
+            encoding: The encoding the text will be written in. If it lacks one
+                of the row's characters, every non-ASCII character is written as
+                a YAML escape, so the block still loads back unchanged.
 
         Returns:
             The `datasets: {key: row}` block, or `""` when no row was seeded.
@@ -97,17 +102,27 @@ class StanzaResult:
                     code: '00060'
 
                 ```
+            - A character the encoding lacks is escaped:
+
+                ```python
+                >>> from earthlens.cli.stanza import StanzaResult
+                >>> result = StanzaResult(
+                ...     "gee", "treemap", "x", "ok", row={"units": "\u2265 1 inch"}
+                ... )
+                >>> print(result.to_yaml("cp1252").strip())
+                datasets:
+                  treemap:
+                    units: "\\u2265 1 inch"
+
+                ```
         """
         if not self.row:
             return ""
-        return cast(
-            "str",
-            yaml.safe_dump(
-                {"datasets": {self.key: self.row}},
-                sort_keys=False,
-                allow_unicode=True,
-            ),
-        )
+        block = {"datasets": {self.key: self.row}}
+        text = yaml.safe_dump(block, sort_keys=False, allow_unicode=True)
+        if text.encode(encoding, errors="replace").decode(encoding) != text:
+            text = yaml.safe_dump(block, sort_keys=False)
+        return cast("str", text)
 
 
 # --------------------------------------------------------------------------- #

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import difflib
 import json
+import sys
 
 import typer
 
@@ -830,7 +831,7 @@ def _report_stanza(
         out_console().print(
             f"[dim]# paste into the curated datasets: block ({result.provider})[/dim]"
         )
-        typer.echo(result.to_yaml())
+        typer.echo(result.to_yaml(sys.stdout.encoding or "utf-8"))
 
 
 def _curate_all(info, *, write: bool, limit: int | None) -> None:

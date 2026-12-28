@@ -6,6 +6,7 @@ import json
 from types import SimpleNamespace
 
 import pytest
+import yaml
 from typer.testing import CliRunner
 
 from earthlens.cli import curate as curate_mod
@@ -543,6 +544,15 @@ class TestCurate:
         )
         assert result.exit_code == 0, f"curate failed: {result.output}"
         assert "datasets:" in result.output and "code: '00060'" in result.output
+
+    @pytest.mark.parametrize("charset, shown", [("cp1252", "\\u2265"), ("utf-8", "\u2265")])
+    def test_yaml_keeps_every_character(self, charset, shown):
+        """The YAML loads back unchanged when stdout cannot represent a character."""
+        args = ["datasets", "curate", "usgs_water", "00060", "--key", "flow\u22651"]
+        result = CliRunner(charset=charset).invoke(app, args)
+        assert result.exit_code == 0, repr(result.exception)
+        assert shown in result.stdout, result.stdout
+        assert list(yaml.safe_load(result.stdout)["datasets"]) == ["flow\u22651"]
 
     def test_json_output(self):
         """--json emits the seeded row object."""
