@@ -7,7 +7,8 @@ EarthScope (ex-IRIS DMC), ISC (global reviewed bulletin), and GeoNet
 (New Zealand) — through one `obspy.clients.fdsn.Client` per network,
 because they all speak the identical FDSN-event web-service
 standard. Each provider key in `variables` becomes one server-side
-`get_events` call; the per-network `obspy.core.event.Catalog` is mapped
+`get_events` call, or two for GeoNet when the box crosses 0 degrees
+longitude; the per-network `obspy.core.event.Catalog` is mapped
 to a pyramids `pyramids.feature.collection.FeatureCollection`
 by `earthlens.fdsn.events`.
 
@@ -127,7 +128,8 @@ class FDSN(AbstractDataSource):
     space/time/magnitude window of seismic events from one or more
     FDSN networks through the same `download()` shape every other
     earthlens backend uses. Each network key in `variables` becomes
-    one server-side query; the per-network catalog is mapped to a
+    one server-side query (two for GeoNet when the box crosses 0 degrees
+    longitude); the per-network catalog is mapped to a
     `pyramids.feature.collection.FeatureCollection` and the
     networks' results are unioned into the single FeatureCollection
     `download()` returns.
@@ -641,7 +643,8 @@ class FDSN(AbstractDataSource):
     ) -> FeatureCollection:
         """Query every requested network and return the unioned events.
 
-        Each network in `self.vars` is queried once; its events are
+        Each network in `self.vars` is queried once, except that GeoNet
+        gets two queries for a box that crosses 0 degrees longitude; its events are
         written to one vector file under `path` (named after the
         network), and the per-network results are concatenated into the
         single `FeatureCollection` returned. A network that

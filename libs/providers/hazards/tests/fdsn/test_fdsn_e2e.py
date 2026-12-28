@@ -118,7 +118,7 @@ class TestGeonetLiveQuery:
         except RuntimeError as exc:
             skip_on_upstream(exc)
 
-        assert (fc["longitude"] < 0).any(), "expected events west of the dateline"
+        assert (fc["longitude"] < 0).any(), "expected events west of 0 degrees"
         assert (fc["longitude"] > 0).any(), "expected events east of 0 degrees"
 
 

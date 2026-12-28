@@ -1,11 +1,14 @@
-"""Private helpers for the FDSN ShakeMap side-output.
+"""Private helpers for the FDSN backend: longitude ranges and ShakeMap.
+
+`longitude_windows` decides which longitude ranges to ask a network for.
+Everything else here serves the ShakeMap side-output.
 
 The FDSN event standard obspy speaks carries no product links: a
 `get_events` response is QuakeML, which stops at an event's origins and
 magnitudes. USGS publishes its gridded ShakeMap through a *different*
 surface — the ComCat event-detail GeoJSON — so pulling a shaking field
 for an event means a second, USGS-only request keyed by that event's
-ComCat id. This module holds the steps of that path, kept out of
+ComCat id. The steps of that path are here, kept out of
 `backend.py` so each is testable on its own:
 
 1. `parse_comcat_id` — recover the ComCat id from the QuakeML resource
