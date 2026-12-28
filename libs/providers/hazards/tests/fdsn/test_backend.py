@@ -150,6 +150,13 @@ class TestFDSNFetch:
         assert str(kwargs["starttime"]) == "2024-01-01T00:00:00.000000Z"
         assert str(kwargs["endtime"]) == expected, f"end={end!r}"
 
+    def test_end_is_read_with_the_given_format(self, tmp_path: Path):
+        """A day-first end date is parsed with fmt, not guessed month-first."""
+        backend = _make_backend(
+            tmp_path, start="01/02/2024", end="03/02/2024", fmt="%d/%m/%Y"
+        )
+        assert str(backend.time.end_date) == "2024-02-03 23:59:59.999999"
+
     def test_nodata_yields_empty_not_error(self, tmp_path: Path, fake_fdsn: _FakeFdsn):
         """FDSNNoDataException maps to an empty FeatureCollection."""
         fake_fdsn.set_result("USGS", FDSNNoDataException("204"))
