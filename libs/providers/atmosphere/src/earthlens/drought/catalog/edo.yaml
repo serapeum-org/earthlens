@@ -70,26 +70,14 @@ datasets:
     native_crs: "EPSG:4326"
     timescale: "01"
     license_note: "Copernicus EMS — free reuse with attribution"
-  edo-smang:
-    source: "Copernicus European Drought Observatory (EDO)"
-    transport: edo-wcs
-    endpoint: "https://drought.emergency.copernicus.eu/api/wcs?map=DO_WCS"
-    coverage: smang
-    output_kind: raster
-    cadence: 10day
-    native_crs: "EPSG:4326"
-    timescale: "01"
-    license_note: "Copernicus EMS — free reuse with attribution"
-  edo-smand:
-    source: "Copernicus European Drought Observatory (EDO)"
-    transport: edo-wcs
-    endpoint: "https://drought.emergency.copernicus.eu/api/wcs?map=DO_WCS"
-    coverage: smand
-    output_kind: raster
-    cadence: 10day
-    native_crs: "EPSG:4326"
-    timescale: "01"
-    license_note: "Copernicus EMS — free reuse with attribution"
+  # edo-smand / edo-smang / edo-snwvi / edo-rdria removed (#1405): the live
+  # Copernicus WCS (map=DO_WCS) no longer serves these coverages — the EDO twins
+  # of the GDO rows dropped in gdo.yaml, and (per that file's note) byte-identical
+  # requests. `smand` (Ensemble Soil Moisture Anomaly) is retired everywhere, its
+  # series ended 2024-07-01; `smang`, `snwvi` (Snow Mask) and `rdria` (Risk of
+  # Drought Impact for Agriculture) survive only in the WMS and 404 on every WCS
+  # GetCoverage date. `smand` is distinct from the live `smian` kept above — not a
+  # rename.
   # edo-fpanv (fAPAR anomaly) removed: superseded upstream by `fpanm` (fAPAR
   # Anomaly MODIS) — the `fpanv` layer is retired (its series ended 2022-09-21),
   # so this is a permanent replacement, not a bad-day outage. The EDO WCS also
@@ -133,26 +121,6 @@ datasets:
     transport: edo-wcs
     endpoint: "https://drought.emergency.copernicus.eu/api/wcs?map=DO_WCS"
     coverage: twsan
-    output_kind: raster
-    cadence: monthly
-    native_crs: "EPSG:4326"
-    timescale: "01"
-    license_note: "Copernicus EMS — free reuse with attribution"
-  edo-snwvi:
-    source: "Copernicus European Drought Observatory (EDO)"
-    transport: edo-wcs
-    endpoint: "https://drought.emergency.copernicus.eu/api/wcs?map=DO_WCS"
-    coverage: snwvi
-    output_kind: raster
-    cadence: 10day
-    native_crs: "EPSG:4326"
-    timescale: "01"
-    license_note: "Copernicus EMS — free reuse with attribution"
-  edo-rdria:
-    source: "Copernicus European Drought Observatory (EDO)"
-    transport: edo-wcs
-    endpoint: "https://drought.emergency.copernicus.eu/api/wcs?map=DO_WCS"
-    coverage: rdria
     output_kind: raster
     cadence: monthly
     native_crs: "EPSG:4326"

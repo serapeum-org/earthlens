@@ -113,25 +113,24 @@ class TestEdoLive:
         finally:
             ds.close()
 
-    def test_gdo_smand_returns_geotiff(self, tmp_path: Path):
-        """A GDO ensemble soil-moisture anomaly coverage downloads as a TIFF.
+    def test_gdo_smian_returns_geotiff(self, tmp_path: Path):
+        """A GDO soil-moisture-index anomaly coverage downloads as a TIFF.
 
-        GDO rides the same `map=DO_WCS` map as EDO (there is no GDO_WCS map);
-        `smand` has data in 2024, so a mid-2024 date returns a real raster.
+        GDO rides the same `map=DO_WCS` map as EDO (there is no GDO_WCS map).
+        `smian` is a currently-served coverage (the retired `smand` was dropped
+        in #1405), so a recent date returns a real raster.
         """
-        probe = self._EDO_PROBE.replace(
-            "coverageID=spaST&CRS", "coverageID=smand&CRS"
-        ).replace("TIME=2025-12-21", "TIME=2024-06-21")
+        probe = self._EDO_PROBE.replace("coverageID=spaST&CRS", "coverageID=smian&CRS")
         if not _reachable(probe, want_binary=True):
             skip_live_unavailable(
                 "Copernicus EDO/GDO WCS endpoint unreachable / not serving data"
             )
         paths = EarthLens(
             data_source="drought",
-            dataset="gdo-smand",
+            dataset="gdo-smian",
             variables=[],
-            start="2024-06-21",
-            end="2024-06-21",
+            start="2025-12-21",
+            end="2025-12-21",
             lat_lim=[40.0, 50.0],
             lon_lim=[5.0, 15.0],
             path=str(tmp_path),

@@ -523,7 +523,7 @@ def test_gdo_fetch_uses_the_single_do_wcs_map(monkeypatch, tmp_path):
         end="2024-06-21",
         lat_lim=[40.0, 50.0],
         lon_lim=[5.0, 15.0],
-        dataset="gdo-smand",
+        dataset="gdo-smian",
         path=str(tmp_path),
     )
     backend.download(progress_bar=False)
