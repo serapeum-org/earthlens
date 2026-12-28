@@ -57,6 +57,9 @@ from earthlens.base import (
     OutputKind,
     RemoteProduct,
     TemporalExtent,
+    end_is_date_only,
+    expand_bare_date_end,
+    to_datetime,
 )
 from earthlens.base.http import HttpClient
 from earthlens.fdsn import _helpers, events
@@ -439,7 +442,10 @@ class FDSN(AbstractDataSource):
         Raises:
             ValueError: If `start` parses to a date later than `end`.
         """
-        return self._whole_window_extent(start, end, fmt=fmt, resolution="all")
+        end_time = expand_bare_date_end(
+            to_datetime(end, fmt), date_only=end_is_date_only(end)
+        )
+        return self._whole_window_extent(start, end_time, fmt=fmt, resolution="all")
 
     def _search(self) -> list[RemoteProduct]:
         """One `RemoteProduct` per requested network.

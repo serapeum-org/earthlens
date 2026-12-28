@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import datetime as dt
 from pathlib import Path
 from typing import Callable
 
@@ -124,6 +125,30 @@ class TestFDSNFetch:
         assert kwargs["minmagnitude"] == 5.0
         assert str(kwargs["starttime"]).startswith("2024-01-01")
         assert str(kwargs["endtime"]).startswith("2024-01-31")
+
+    @pytest.mark.parametrize(
+        "end, expected",
+        [
+            ("2024-01-01", "2024-01-01T23:59:59.999999Z"),
+            (dt.date(2024, 1, 1), "2024-01-01T23:59:59.999999Z"),
+            ("2024-01-01T06:30", "2024-01-01T06:30:00.000000Z"),
+            ("2024-01-01 00:00", "2024-01-01T00:00:00.000000Z"),
+            (dt.datetime(2024, 1, 1), "2024-01-01T00:00:00.000000Z"),
+        ],
+    )
+    def test_end_covers_a_bare_date_and_keeps_an_explicit_time(
+        self,
+        tmp_path: Path,
+        fake_fdsn: _FakeFdsn,
+        end: str | dt.date,
+        expected: str,
+    ):
+        """A bare end date reaches the network as end of day, a timed one as given."""
+        backend = _make_backend(tmp_path, end=end)
+        backend._fetch(backend._search())
+        _, kwargs = fake_fdsn.calls[0]
+        assert str(kwargs["starttime"]) == "2024-01-01T00:00:00.000000Z"
+        assert str(kwargs["endtime"]) == expected, f"end={end!r}"
 
     def test_nodata_yields_empty_not_error(self, tmp_path: Path, fake_fdsn: _FakeFdsn):
         """FDSNNoDataException maps to an empty FeatureCollection."""
