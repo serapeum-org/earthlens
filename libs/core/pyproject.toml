@@ -40,7 +40,7 @@ dependencies = [
     # reduction (`DatasetCollection` reductions, `read_array(chunks=)`,
     # `map_blocks`, lazy focal filters); 0.83.0 made the engine accessors the
     # sole public Dataset API and ships the compatible lazy backend
-    # (pyramids-lazy >=0.4.0). The providers whose reductions run under a plain
+    # (pyramids-lazy >=0.7.4). The providers whose reductions run under a plain
     # install (worldpop, nwp, earthdata) therefore declare `pyramids-lazy`
     # directly; see each provider's pyproject. 0.86.0 renamed the NetCDF base to
     # `NetCDFBase` (the concrete whole-file container is now `NetCDF`) and

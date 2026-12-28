@@ -2658,7 +2658,7 @@ requires-dist = [
     { name = "herbie-data", marker = "extra == 'nwp'", specifier = ">=2026.3" },
     { name = "isimip-client", marker = "extra == 'isimip'", specifier = ">=2" },
     { name = "nest-asyncio", marker = "extra == 'eea-aq'", specifier = ">=1.5" },
-    { name = "pyramids-lazy", marker = "extra == 'nwp'", specifier = ">=0.4.0" },
+    { name = "pyramids-lazy", marker = "extra == 'nwp'", specifier = ">=0.7.4" },
     { name = "scipy", marker = "extra == 'nwp'", specifier = ">=1.11" },
     { name = "tropycal", marker = "extra == 'tropycal'", specifier = ">=1.5.2" },
     { name = "utm", marker = "extra == 's3'", specifier = ">=0.8.1" },
@@ -2844,8 +2844,8 @@ requires-dist = [
     { name = "pyramids-core", extras = ["stac"], marker = "extra == 'stac'", specifier = ">=0.91.0" },
     { name = "pyramids-eo", specifier = ">=0.12.6" },
     { name = "pyramids-eo", marker = "extra == 'eedai'", specifier = ">=0.12.6" },
-    { name = "pyramids-lazy", marker = "extra == 'earthdata'", specifier = ">=0.4.0" },
-    { name = "pyramids-lazy", marker = "extra == 'eedai'", specifier = ">=0.4.0" },
+    { name = "pyramids-lazy", marker = "extra == 'earthdata'", specifier = ">=0.7.4" },
+    { name = "pyramids-lazy", marker = "extra == 'eedai'", specifier = ">=0.7.4" },
     { name = "rtree", marker = "extra == 'gee'", specifier = ">=1.0.0" },
     { name = "scikit-learn", marker = "extra == 'gee'", specifier = ">=1.5" },
     { name = "sentinelhub", marker = "extra == 'sentinel-hub'", specifier = ">=3.11.5" },
@@ -2881,7 +2881,7 @@ requires-dist = [
     { name = "earthlens-core", extras = ["s3"], marker = "extra == 'dem'", editable = "libs/core" },
     { name = "py7zr", marker = "extra == 'worldpop'", specifier = ">=0.20" },
     { name = "pygbif", marker = "extra == 'gbif'", specifier = ">=0.6.6" },
-    { name = "pyramids-lazy", marker = "extra == 'worldpop'", specifier = ">=0.4.0" },
+    { name = "pyramids-lazy", marker = "extra == 'worldpop'", specifier = ">=0.7.4" },
     { name = "worldpoppy", marker = "extra == 'worldpop'", specifier = ">=0.4" },
 ]
 provides-extras = ["dem", "ghsl", "gbif", "worldpop"]
@@ -8275,7 +8275,7 @@ wheels = [
 
 [[package]]
 name = "pyramids-lazy"
-version = "0.4.0"
+version = "0.7.4"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "dask" },
@@ -8288,13 +8288,13 @@ dependencies = [
     { name = "zarr", version = "3.1.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "zarr", version = "3.2.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/eb/be/0174cdb9e2c89775c85355f699298341e5147eb33285c166f331b89d0da4/pyramids_lazy-0.4.0.tar.gz", hash = "sha256:66065b92224bb2e9c0c4984caf5f0c10d39c393ec93759eb4c13c1713f51f28c", size = 140724, upload-time = "2026-12-04T21:20:46.558Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/f2/20/d8d8bc07d259b88c977f632ca60a32e38ed341e384698ce95b47095ae590/pyramids_lazy-0.7.4.tar.gz", hash = "sha256:879352340e0c4821f78bceee48a88ce3766b4f05446c1c1b60ec433f3b2745d3", size = 167056, upload-time = "2026-12-27T18:22:34.244Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/59/58/48630e0ab6b7869a491e81c499a818ac3bd1066a6f846fea64974c6ca0c7/pyramids_lazy-0.4.0-py3-none-macosx_11_0_arm64.whl", hash = "sha256:01c4ac52995684399e956e3aba906adf8a82add0c6938a56ab12ba18a8d5ca5c", size = 26596534, upload-time = "2026-12-04T21:20:34.634Z" },
-    { url = "https://files.pythonhosted.org/packages/0e/b7/c1e69b411e99282abe8d69339135de84095affa68ee31f1956a23842245e/pyramids_lazy-0.4.0-py3-none-macosx_11_0_x86_64.whl", hash = "sha256:4535d4414630ae88af4f72d545c6ca674993009fd8b68ea17539c9b4900a333f", size = 32026690, upload-time = "2026-12-04T21:20:37.972Z" },
-    { url = "https://files.pythonhosted.org/packages/f2/9f/8345c42d3ee0ffcf62ece0e1e12c393bc8bee7c5ac44c52515b60348c2f5/pyramids_lazy-0.4.0-py3-none-manylinux_2_28_aarch64.whl", hash = "sha256:968f0938f5930e3d24fdbd4e70d139643e4440973a6d7f77c6222c7dbeefd765", size = 11230805, upload-time = "2026-12-04T21:20:40.569Z" },
-    { url = "https://files.pythonhosted.org/packages/13/f2/96ba16b5bc184b5c68220cc0dc4791dd56f445d9249e059a99a1fdbf4ec2/pyramids_lazy-0.4.0-py3-none-manylinux_2_28_x86_64.whl", hash = "sha256:f91f3bd56e5950a9386f9d990adb362403d718d78c4b698f642b8069e2e5bc48", size = 12694851, upload-time = "2026-12-04T21:20:42.771Z" },
-    { url = "https://files.pythonhosted.org/packages/3a/f9/43ec43e29eddc9d82d8c1b7851c30c7228c953edf9facfb287cc66d6d620/pyramids_lazy-0.4.0-py3-none-win_amd64.whl", hash = "sha256:6b438005c8a35713cae4939a9e3bdd21db55f48a7b858c8e71832f5416eef8c4", size = 8355698, upload-time = "2026-12-04T21:20:44.904Z" },
+    { url = "https://files.pythonhosted.org/packages/28/0b/92877d75975741f1390574db3a05166a070457e87ea5a9feccd285cd13f1/pyramids_lazy-0.7.4-py3-none-macosx_11_0_arm64.whl", hash = "sha256:31ba90b0b504735952302e8470aff4bb8cf86d9cc13826da4562c8b87c271107", size = 9216091, upload-time = "2026-12-27T18:22:24.644Z" },
+    { url = "https://files.pythonhosted.org/packages/4e/a4/d1ddb4a5bf09539bf70bc117c67c8d22a0e140f2631edda1dd1b92947931/pyramids_lazy-0.7.4-py3-none-macosx_11_0_x86_64.whl", hash = "sha256:48b209386100c3c5e0bae48b639192e5d8eb114caeacc09098be504af317f803", size = 11054642, upload-time = "2026-12-27T18:22:26.809Z" },
+    { url = "https://files.pythonhosted.org/packages/37/f8/700aefd41d777d6b68bdfe59fec3929c591c2c689aa1b25aade8196c51df/pyramids_lazy-0.7.4-py3-none-manylinux_2_28_aarch64.whl", hash = "sha256:30cea82fc633c19bc0f6cc9b910912f37bc9b4f299d28d10829e0c874f67ea03", size = 11255861, upload-time = "2026-12-27T18:22:28.528Z" },
+    { url = "https://files.pythonhosted.org/packages/e0/42/a844a311eb31b805e156eaf9bedc57d1bbb286da4e0eae037e92b0240675/pyramids_lazy-0.7.4-py3-none-manylinux_2_28_x86_64.whl", hash = "sha256:eada995b7b852f7e7beff273b4a65f100f6e3d0ddeefce69c3089c23553cb931", size = 12718014, upload-time = "2026-12-27T18:22:30.541Z" },
+    { url = "https://files.pythonhosted.org/packages/58/88/06a37650aed1ec0ecaa8b5afa7164e7326e1eba6264f542b5c8fdadc3b93/pyramids_lazy-0.7.4-py3-none-win_amd64.whl", hash = "sha256:4e0c64ee107eefe70ae080376fc0131fec3d0d1c39ff4c68a4677119c12a3453", size = 8637147, upload-time = "2026-12-27T18:22:32.556Z" },
 ]
 
 [[package]]
