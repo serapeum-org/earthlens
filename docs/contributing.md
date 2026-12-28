@@ -160,7 +160,8 @@ as the working directory, paths inside a notebook must be relative to the notebo
 **Draw charts with cleopatra glyphs, not raw matplotlib.** Rasters go through `Dataset.plot()`; lines, scatters, bars
 and histograms through `LineGlyph`, `ScatterGlyph`, `BarGlyph` and `HistogramGlyph`. Use matplotlib only for layout
 (`plt.subplots`) and annotation. Two defaults to watch: `line_width` is 3, against 1.5 in matplotlib, and bars on a
-numeric or date axis need `LineGlyph.bar`, because `BarGlyph` spaces its bars as categories.
+numeric or date axis, or with missing values, need `LineGlyph.bar`: `BarGlyph` spaces its bars as categories and
+rejects NaN.
 
 **Read credentials with `os.environ.get("NAME")`** — no subscript and no placeholder default. An unset variable then
 reaches the backend as `None`, and the backend raises its own `AuthenticationError`, which names the variable and says
