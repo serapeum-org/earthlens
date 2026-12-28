@@ -209,10 +209,11 @@ class TestServiceOutage:
     ):
         """An HTML page answered with status 200 is reported as an outage."""
         bind_session(_outage_page())
+        backend = _backend(tmp_path, variables=[tool])
         with pytest.raises(
             UpstreamUnavailableError, match="temporary-unavailability"
         ) as excinfo:
-            _backend(tmp_path, variables=[tool]).download(progress_bar=False)
+            backend.download(progress_bar=False)
         assert excinfo.value.status_code == 200
         assert isinstance(
             excinfo.value.__cause__, requests.exceptions.JSONDecodeError
@@ -221,14 +222,15 @@ class TestServiceOutage:
     def test_bbox_stops_at_the_first_outage_page(self, tmp_path, bind_session):
         """A bbox sweep raises on an outage instead of skipping every point."""
         session = bind_session(_outage_page())
+        backend = _backend(
+            tmp_path,
+            point=None,
+            lat_lim=[45.0, 46.0],
+            lon_lim=[8.0, 9.0],
+            spacing_deg=1.0,
+        )
         with pytest.raises(UpstreamUnavailableError):
-            _backend(
-                tmp_path,
-                point=None,
-                lat_lim=[45.0, 46.0],
-                lon_lim=[8.0, 9.0],
-                spacing_deg=1.0,
-            ).download(progress_bar=False)
+            backend.download(progress_bar=False)
         assert len(session.calls) == 1, session.calls
 
 
