@@ -57,6 +57,7 @@ import gc
 import math
 import os
 from collections.abc import Callable, Iterable, Mapping, Sequence
+from importlib.util import find_spec
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal, cast
 
@@ -2254,10 +2255,12 @@ class GEE(LazyClientMixin, AbstractDataSource):
     def _reader_decline_reason(self, var_info: Dataset) -> str | None:
         """Why the EEDAI reader would not serve this read, or `None` if it would.
 
-        Mirrors the router's decision order — `_eedai_eligible` then the reducer
-        gate the collection verdict applies (`_eedai_verdict`) — so `preview()`
-        routes as `download()` does rather than on eligibility alone. Called
-        only when the engine could use the reader (`engine` in auto / eedai).
+        Mirrors the router's decision order — the reader must be installed
+        (`eedai_available`), then `_eedai_eligible`, then the `pyramids-lazy`
+        gate a collection's client-side reduce needs, then the reducer gate the
+        collection verdict applies (`_eedai_verdict`) — so `preview()` routes as
+        `download()` does rather than on eligibility alone. Called only when the
+        engine could use the reader (`engine` in auto / eedai).
 
         Args:
             var_info: The catalog entry for the single requested dataset.
@@ -2279,6 +2282,11 @@ class GEE(LazyClientMixin, AbstractDataSource):
                 "the request needs server-side compute the reader cannot run "
                 "(a reduced collection, cloud_mask / image_op, filters, a scaled= "
                 "flag, a derived index band, or a pinned crs_transform / CRS)"
+            )
+        elif var_info.is_image_collection and find_spec("pyramids_lazy") is None:
+            reason = (
+                "compositing a collection client-side needs the pyramids-lazy "
+                "backend (the [eedai] extra); Earth Engine serves it instead"
             )
         elif reducer_name is not None and reducer_name in _EEDAI_UNSUPPORTED_REDUCERS:
             reason = _EEDAI_UNSUPPORTED_REDUCER_REASONS[reducer_name]

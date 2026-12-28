@@ -52,6 +52,21 @@ def _gee(make_gee, **overrides):
     return make_gee(**params)
 
 
+COLLECTION = "UCSB-CHG/CHIRPS/DAILY"
+
+
+def _collection_gee(make_gee, **overrides):
+    """A GEE over a small CHIRPS read — an `image_collection`, reduced over a window."""
+    params = {
+        "variables": {COLLECTION: ["precipitation"]},
+        "start": "2020-06-01",
+        "end": "2020-06-30",
+        "scale": 5566.0,
+    }
+    params.update(overrides)
+    return make_gee(**params)
+
+
 class TestRegistry:
     """What `engine=` resolves to."""
 
@@ -389,3 +404,89 @@ class TestBackendDelegates:
             assert isinstance(resolve_engine("probe"), _Probe)
         finally:
             del ENGINES["probe"]
+
+
+class TestCollectionReduceFallback:
+    """#1471: `auto` uses Earth Engine for a collection when the local reduce can't run.
+
+    The EEDAI reader composites an `image_collection` client-side through
+    pyramids' lazy/dask `reduce_time`, which lives in the optional `pyramids-lazy`
+    backend (the `[eedai]` extra). A bare `[gee]` install carries `pyramids-eo`
+    but not `pyramids-lazy`, so without the guard a collection routes to the
+    reader and then dies in the reduce with `OptionalPackageDoesNotExist`.
+    """
+
+    def test_auto_falls_back_for_a_collection_without_pyramids_lazy(
+        self, make_gee, fake_reader, monkeypatch
+    ):
+        """Without pyramids-lazy, `auto` declines a collection so Earth Engine serves it."""
+        from earthlens.gee import engines as engines_module
+
+        monkeypatch.setattr(engines_module, "find_spec", lambda name: None)
+        gee = _collection_gee(make_gee, engine="auto")
+        var_info = gee.catalog.get_dataset(COLLECTION)
+        assert AutoEngine().plan(gee, var_info, 1, START, END) == (False, None)
+
+    def test_auto_serves_a_single_image_without_pyramids_lazy(
+        self, make_gee, fake_reader, monkeypatch
+    ):
+        """A single image needs no local reduce, so the guard leaves it on the reader."""
+        from earthlens.gee import engines as engines_module
+
+        monkeypatch.setattr(engines_module, "find_spec", lambda name: None)
+        gee = _gee(make_gee, engine="auto")
+        var_info = gee.catalog.get_dataset(ASSET)
+        use_reader, plan = AutoEngine().plan(gee, var_info, 1)
+        assert use_reader is True
+        assert plan is not None
+
+    def test_auto_serves_a_collection_when_pyramids_lazy_is_present(
+        self, make_gee, fake_reader, monkeypatch
+    ):
+        """With pyramids-lazy installed, `auto` still composites a collection through the reader."""
+        from earthlens.gee import engines as engines_module
+
+        monkeypatch.setattr(engines_module, "find_spec", lambda name: object())
+        gee = _collection_gee(make_gee, engine="auto")
+        var_info = gee.catalog.get_dataset(COLLECTION)
+        use_reader, plan = AutoEngine().plan(gee, var_info, 1, START, END)
+        assert use_reader is True
+        assert plan is not None
+
+    def test_forced_eedai_still_routes_a_collection_without_pyramids_lazy(
+        self, make_gee, fake_reader, monkeypatch
+    ):
+        """`engine="eedai"` is unaffected: it routes to the reader, which raises in the reduce."""
+        from earthlens.gee import engines as engines_module
+
+        monkeypatch.setattr(engines_module, "find_spec", lambda name: None)
+        gee = _collection_gee(make_gee, engine="eedai")
+        var_info = gee.catalog.get_dataset(COLLECTION)
+        use_reader, plan = EedaiEngine().plan(gee, var_info, 1, START, END)
+        assert use_reader is True
+        assert plan is not None
+
+    def test_reader_decline_reason_names_pyramids_lazy_for_a_collection(
+        self, make_gee, fake_reader, monkeypatch
+    ):
+        """`preview()`'s decline path reports the missing pyramids-lazy backend."""
+        from earthlens.gee import backend as backend_module
+
+        monkeypatch.setattr(backend_module, "find_spec", lambda name: None)
+        gee = _collection_gee(make_gee, engine="auto")
+        var_info = gee.catalog.get_dataset(COLLECTION)
+        reason = gee._reader_decline_reason(var_info)
+        assert reason is not None
+        assert "pyramids-lazy" in reason
+
+    def test_preview_reports_earth_engine_for_a_collection_without_pyramids_lazy(
+        self, make_gee, fake_reader, monkeypatch
+    ):
+        """DoD #4: under `auto`, a collection with no pyramids-lazy previews as `engine="ee"`."""
+        from earthlens.gee import backend as backend_module
+
+        monkeypatch.setattr(backend_module, "find_spec", lambda name: None)
+        gee = _collection_gee(make_gee, engine="auto")
+        preview = gee.preview()
+        assert preview.engine == "ee"
+        assert preview.fits is True

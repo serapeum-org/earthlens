@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import datetime as dt
 from abc import ABC, abstractmethod
+from importlib.util import find_spec
 from typing import TYPE_CHECKING, ClassVar
 
 from loguru import logger
@@ -296,10 +297,11 @@ class AutoEngine(Engine):
         Returns:
             `(True, plan)` when the reader serves it, else `(False, None)`.
             Every other outcome — the extra not installed, an ineligible
-            request, a sizing failure, a credential the reader cannot build, an
-            empty bucket — is logged and routed to Earth Engine rather than
-            raised, because the caller asked for a download and not for this
-            engine.
+            request, an image collection whose client-side reduce cannot run
+            (`pyramids-lazy` absent), a sizing failure, a credential the reader
+            cannot build, an empty bucket — is logged and routed to Earth Engine
+            rather than raised, because the caller asked for a download and not
+            for this engine.
         """
         # Read `eedai_available` through the backend module's binding rather
         # than importing it here: that attribute is the single seam through
@@ -307,7 +309,21 @@ class AutoEngine(Engine):
         # would bypass it.
         from earthlens.gee import backend as backend_module
 
-        if not (backend._eedai_eligible(var_info) and backend_module.eedai_available()):
+        # The reader composites an image collection client-side through pyramids'
+        # lazy/dask reduce, which lives in the optional `pyramids-lazy` backend
+        # (the `[eedai]` extra). A bare `[gee]` install carries `pyramids-eo` but
+        # not `pyramids-lazy`, so a collection would route here and then fail in
+        # the reduce with `OptionalPackageDoesNotExist`; when the reduce cannot
+        # run, let Earth Engine composite it server-side instead. A single image
+        # needs no reduce, so it is unaffected.
+        can_reduce = (
+            not var_info.is_image_collection or find_spec("pyramids_lazy") is not None
+        )
+        if not (
+            backend._eedai_eligible(var_info)
+            and backend_module.eedai_available()
+            and can_reduce
+        ):
             return False, None
         try:
             plan = backend._eedai_verdict(
