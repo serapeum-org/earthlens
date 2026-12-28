@@ -136,3 +136,67 @@ jobs:
           install-groups: 'groups: dev'
           verify-lock: 'false'
           package: ${{ matrix.package }}
+
+  # Move the plugin's marketplace entry to the new release, through a pull request there that is merged by hand.
+  # It runs last, because the plugin asks its users for the earthlens of its own version: `ref` must never name
+  # a version that PyPI does not have. No checkout: the job holds a token for another repository, and the API
+  # gives it the one file it needs.
+  marketplace:
+    needs: [resolve, publish]
+    if: >-
+      needs.resolve.outputs.skip != 'true' &&
+      (github.event_name == 'workflow_dispatch' ||
+       github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Read the released version
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REF: ${{ needs.resolve.outputs.ref }}
+        run: |
+          set -euo pipefail
+          VERSION="$(gh api "repos/$GITHUB_REPOSITORY/contents/plugin/.claude-plugin/plugin.json?ref=$REF" \
+            --jq '.content | @base64d | fromjson | .version')"
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::notice::$VERSION is a prerelease, so the marketplace keeps its version"
+            exit 0
+          fi
+          # `ref` in the marketplace is a tag, so stop here if the tag is missing.
+          gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$VERSION" --silent
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Open the pull request in the marketplace
+        if: steps.version.outputs.version != ''
+        env:
+          GH_TOKEN: ${{ secrets.MARKETPLACE_TOKEN }}
+          REPO: serapeum-org/marketplace
+          FILE: .claude-plugin/marketplace.json
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::warning::no MARKETPLACE_TOKEN secret: change the earthlens ref in $REPO to $VERSION by hand"
+            exit 0
+          fi
+          gh api "repos/$REPO/contents/$FILE" > file.json
+          jq -r .content file.json | base64 -d > marketplace.json
+          CURRENT="$(jq -er '.plugins[] | select(.name == "earthlens") | .source.ref' marketplace.json)"
+          # A manual run can publish an older version, and the marketplace must not go back.
+          if [ "$(printf '%s\n' "$CURRENT" "$VERSION" | sort -V | tail -1)" = "$CURRENT" ]; then
+            echo "nothing to do: the marketplace has $CURRENT"
+            exit 0
+          fi
+          BRANCH="earthlens-$VERSION"
+          if [ "$(gh pr list --repo "$REPO" --head "$BRANCH" --state open --json number --jq length)" != 0 ]; then
+            echo "nothing to do: the pull request for $VERSION is open"
+            exit 0
+          fi
+          jq --arg ref "$VERSION" '(.plugins[] | select(.name == "earthlens") | .source.ref) = $ref' \
+            marketplace.json | base64 -w0 > content.txt
+          gh api "repos/$REPO/git/refs" --silent -f ref="refs/heads/$BRANCH" \
+            -f sha="$(gh api "repos/$REPO/git/ref/heads/main" --jq .object.sha)"
+          gh api -X PUT "repos/$REPO/contents/$FILE" --silent -f message="feat: update earthlens to $VERSION" \
+            -f branch="$BRANCH" -f sha="$(jq -r .sha file.json)" -F content=@content.txt
+          gh pr create --repo "$REPO" --base main --head "$BRANCH" --title "feat: update earthlens to $VERSION" \
+            --body "earthlens $VERSION is on PyPI. Merge this to offer it to the users of the plugin."
