@@ -3336,3 +3336,120 @@ class TestPyramidsLazyPinsShareOneFloor:
         pins = _distribution_pins(_PYRAMIDS_LAZY_PIN)
         distinct = {floor for floors in pins.values() for floor in floors}
         assert len(distinct) == 1, f"pyramids-lazy floors disagree: {pins}"
+
+
+#: Axes methods that draw data. Each has a cleopatra glyph the examples use instead.
+_RAW_RENDER_METHODS = frozenset(
+    "bar barh hexbin hist imshow line loglog plot scatter semilogx semilogy".split()
+)
+
+#: `kind=` values only pandas takes; `Dataset.plot` has a `kind=` of its own.
+_PANDAS_KINDS = frozenset("area bar barh box density hexbin hist kde line pie".split())
+
+#: What an axes object is called in the notebooks: `plt`, `ax`, `ax2`, `axes[0]`,
+#: `ax_deaths`, `series_ax`, `glyph.ax`. A `.plot()` on anything else is a glyph, a dataset or a
+#: feature collection drawing itself, which is the sanctioned route.
+_AXES_NAME = re.compile(
+    r"(?:.*\.)?(?:plt|(?:\w+_)?ax(?:es|is|s|t)?\d*(?:_\w+)?)(?:\[.*\])?"
+)
+
+#: Notebooks that may draw on a raw axes, and why no glyph can stand in.
+_RAW_RENDER_ALLOWED = {
+    "docs/examples/showcase/earthlens-satellites.ipynb": "3-D axes",
+    "docs/examples/showcase/eclipse/eclipse_geometry_3d.ipynb": "3-D axes",
+    "docs/examples/showcase/eclipse/solar_eclipse_2026_eumetsat_fci.ipynb": "schematic",
+    "docs/examples/showcase/eclipse/solar_eclipse_2026_goes.ipynb": "schematic",
+}
+
+
+def _example_notebooks() -> list[Path]:
+    """Every tracked notebook under `docs/examples/`."""
+    return sorted(
+        path
+        for path in (_ROOT / "docs" / "examples").rglob("*.ipynb")
+        if not _EXCLUDED_DIRS.intersection(path.parts)
+    )
+
+
+def _bare_environ_reads(source: str) -> list[int]:
+    """Lines reading `os.environ[...]`, which raises `KeyError` when unset."""
+    return [
+        node.lineno
+        for node in ast.walk(ast.parse(source))
+        if isinstance(node, ast.Subscript)
+        and isinstance(node.ctx, ast.Load)
+        and ast.unparse(node.value) == "os.environ"
+    ]
+
+
+def _is_pandas_plot(call: ast.Call) -> bool:
+    """Whether a `.plot(...)` call carries arguments only a pandas object takes."""
+    keywords = {keyword.arg: keyword.value for keyword in call.keywords}
+    kind = keywords.get("kind")
+    return {"x", "y"} <= keywords.keys() or (
+        isinstance(kind, ast.Constant) and kind.value in _PANDAS_KINDS
+    )
+
+
+def _raw_renders(source: str) -> list[int]:
+    """Lines drawing data straight onto an axes, or through pandas.
+
+    A bare `series.plot(ax=ax)` is not caught: nothing in the call tells it apart
+    from the sanctioned `dataset.plot(ax=ax)`.
+    """
+    return [
+        node.lineno
+        for node in ast.walk(ast.parse(source))
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Attribute)
+        and node.func.attr in _RAW_RENDER_METHODS
+        and (
+            _AXES_NAME.fullmatch(ast.unparse(node.func.value))
+            or ast.unparse(node.func.value).endswith(".plot")
+            or (node.func.attr == "plot" and _is_pandas_plot(node))
+        )
+    ]
+
+
+class TestExampleNotebookConventions:
+    """The conventions `docs/contributing.md` sets for the example notebooks."""
+
+    def _offenders(self, find) -> dict[str, list[int]]:
+        """`{notebook: lines}` for every notebook `find` reports something in."""
+        return {
+            path.relative_to(_ROOT).as_posix(): lines
+            for path in _example_notebooks()
+            if (lines := find(_source_text(path)))
+        }
+
+    def test_credentials_are_read_with_get(self):
+        """An unset credential must reach the backend, not raise `KeyError` in setup."""
+        assert self._offenders(_bare_environ_reads) == {}, (
+            "read a credential with os.environ.get(NAME): the backend then raises its "
+            "own AuthenticationError naming the variable and where to get it"
+        )
+
+    def test_charts_are_drawn_by_glyphs(self):
+        """Exactly the listed exceptions draw on a raw axes; the rest use cleopatra."""
+        assert set(self._offenders(_raw_renders)) == set(_RAW_RENDER_ALLOWED)
+
+    @pytest.mark.parametrize(
+        ("source", "caught"),
+        [
+            ("ax.plot(x, y)", True),
+            ("axes[0].bar(x, y)", True),
+            ("plt.hist(x)", True),
+            ("glyph.ax.plot(x, y)", True),
+            ("series_ax.plot(x, y)", True),
+            ("ax.semilogy(x, y)", True),
+            ("counts.plot.bar(stacked=True)", True),
+            ("counts.plot(kind='bar')", True),
+            ("frame.plot(x='stage', y='discharge')", True),
+            ("LineGlyph(x, y).line(ax=ax)", False),
+            ("dataset.plot(ax=ax, kind='contourf')", False),
+            ("ax.axhline(0)", False),
+        ],
+    )
+    def test_the_render_rule_tells_an_axes_from_a_glyph(self, source, caught):
+        """Raw axes calls are caught and the sanctioned routes are not."""
+        assert bool(_raw_renders(source)) is caught

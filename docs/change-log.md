@@ -1,5 +1,21 @@
 # Change Log
 
+## 0.37.0 (2026-12-28)
+
+### Feat
+
+- **plugin**: add a docs page, more test requests and a name check (#1470)
+- **plugin**: add a Claude Code plugin for downloading data (#1453)
+
+### Fix
+
+- **fdsn**: include the whole end day and fix GeoNet and filter errors (#1480)
+- **plugin**: update the guides and describe the marketplace install (#1490)
+- **cli**: report unreadable catalogs and stop redirected output crashing (#1477)
+- **chc**: close the global raster before unlinking so Windows deletes it (#1478)
+- **gee**: fall back to Earth Engine for a collection without pyramids-lazy (#1479)
+- **nwp**: read DWD ICON forecasts from the v1 open-data layout (#1465)
+
 ## 0.36.0 (2026-12-27)
 
 ### Feat
