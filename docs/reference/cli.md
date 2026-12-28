@@ -87,7 +87,8 @@ warning: skipped provider 'ecmwf': No module named 'cdsapi'; install it with `pi
 ```
 
 If that leaves no catalog to look in, `show` and `where` also print `cannot read the 'ecmwf' catalog.` and exit `1`.
-The other three print an empty result and exit `0`.
+When other catalogs were read, `where` only says that nothing matches `in the catalogs that could be read`. The other
+three commands print what they found, which can be nothing, and exit `0`.
 
 ### Provider precedence
 

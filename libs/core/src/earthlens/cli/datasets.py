@@ -180,7 +180,8 @@ def where(
             curated_ids = [row.dataset_id for row in catalog.rows if row.curated]
             close = difflib.get_close_matches(name, curated_ids, n=3)
             hint = f" Did you mean: {', '.join(close)}?" if close else ""
-            err_console().print(f"[red]No dataset matches {name!r}.[/red]{hint}")
+            scope = " in the catalogs that could be read" if catalog.errors else ""
+            err_console().print(f"[red]No dataset matches {name!r}{scope}.[/red]{hint}")
         raise typer.Exit(code=1)
 
 

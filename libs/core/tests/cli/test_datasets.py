@@ -75,8 +75,10 @@ class TestUnreadableCatalog:
         """A miss is still a miss when another provider's catalog was read."""
         result = runner.invoke(app, ["datasets", "where", "zzz", "-p", "chc,ecmwf"])
         assert result.exit_code == 1, f"unexpected exit: {result.output}"
-        assert "No dataset matches 'zzz'" in result.stderr, result.stderr
-        assert "cannot read" not in result.stderr, result.stderr
+        assert (
+            "No dataset matches 'zzz' in the catalogs that could be read."
+            in result.stderr
+        ), result.stderr
 
 
 class TestWhere:
@@ -114,6 +116,7 @@ class TestWhere:
             app, ["datasets", "where", "definitely-not-real", "-p", "s3"]
         )
         assert result.exit_code == 1, "no match -> exit 1"
+        assert "No dataset matches 'definitely-not-real'." in result.stderr
 
     def test_unknown_provider_rejected(self):
         """An unknown --provider is a usage error."""
@@ -545,7 +548,9 @@ class TestCurate:
         assert result.exit_code == 0, f"curate failed: {result.output}"
         assert "datasets:" in result.output and "code: '00060'" in result.output
 
-    @pytest.mark.parametrize("charset, shown", [("cp1252", "\\u2265"), ("utf-8", "\u2265")])
+    @pytest.mark.parametrize(
+        "charset, shown", [("cp1252", "\\u2265"), ("utf-8", "\u2265")]
+    )
     def test_yaml_keeps_every_character(self, charset, shown):
         """The YAML loads back unchanged when stdout cannot represent a character."""
         args = ["datasets", "curate", "usgs_water", "00060", "--key", "flow\u22651"]
