@@ -6,11 +6,14 @@ import json
 from types import SimpleNamespace
 
 import pytest
+import yaml
 from typer.testing import CliRunner
 
 from earthlens.cli import curate as curate_mod
 from earthlens.cli import datasets as datasets_mod
 from earthlens.cli import refresh as refresh_mod
+from earthlens.cli import table as table_mod
+from earthlens.cli.adapter import load_catalog
 from earthlens.cli.app import app
 from earthlens.cli.refresh import CoverageOutcome
 from earthlens.cli.table import build_table
@@ -25,6 +28,57 @@ hydrate_mod = pytest.importorskip("earthlens.gee._hydrate")
 pytestmark = pytest.mark.cli
 
 runner = CliRunner()
+
+
+def _load_without_cdsapi(info):
+    """Stand in for `load_catalog` on an install without the `ecmwf` extra."""
+    if info.provider == "ecmwf":
+        raise ModuleNotFoundError("No module named 'cdsapi'", name="cdsapi")
+    return load_catalog(info)
+
+
+class TestUnreadableCatalog:
+    """Tests for a provider whose package is not installed."""
+
+    @pytest.fixture(autouse=True)
+    def _without_cdsapi(self, monkeypatch):
+        """Make the `ecmwf` catalog fail to load the way a missing `cdsapi` does."""
+        monkeypatch.setattr(table_mod, "load_catalog", _load_without_cdsapi)
+
+    @pytest.mark.parametrize(
+        "args",
+        [
+            ["show", "ecmwf", "reanalysis-era5-single-levels"],
+            ["where", "reanalysis-era5-single-levels", "-p", "ecmwf"],
+        ],
+        ids=["show", "where"],
+    )
+    def test_does_not_say_the_dataset_is_missing(self, args):
+        """An unread catalog is reported as unread, with exit 1."""
+        result = runner.invoke(app, ["datasets", *args])
+        assert result.exit_code == 1, f"unexpected exit: {result.output}"
+        assert "cannot read the 'ecmwf' catalog" in result.stderr, result.stderr
+        assert "has no dataset" not in result.output, "claims the id does not exist"
+        assert "No dataset matches" not in result.output, "claims the id does not exist"
+
+    @pytest.mark.parametrize("command", ["search", "where"])
+    def test_json_stays_an_empty_array(self, command):
+        """--json still prints `[]`, and the warning is one line naming the extra."""
+        result = runner.invoke(app, ["datasets", command, "era5", "-p", "ecmwf", "-j"])
+        assert json.loads(result.stdout) == [], result.stdout
+        assert (
+            "warning: skipped provider 'ecmwf': No module named 'cdsapi'; "
+            "install it with `pip install earthlens[ecmwf]`"
+        ) in result.stderr.splitlines(), result.stderr
+
+    def test_miss_in_the_loaded_catalogs(self):
+        """A miss is still a miss when another provider's catalog was read."""
+        result = runner.invoke(app, ["datasets", "where", "zzz", "-p", "chc,ecmwf"])
+        assert result.exit_code == 1, f"unexpected exit: {result.output}"
+        assert (
+            "No dataset matches 'zzz' in the catalogs that could be read."
+            in result.stderr
+        ), result.stderr
 
 
 class TestWhere:
@@ -62,6 +116,7 @@ class TestWhere:
             app, ["datasets", "where", "definitely-not-real", "-p", "s3"]
         )
         assert result.exit_code == 1, "no match -> exit 1"
+        assert "No dataset matches 'definitely-not-real'." in result.stderr
 
     def test_unknown_provider_rejected(self):
         """An unknown --provider is a usage error."""
@@ -493,6 +548,17 @@ class TestCurate:
         assert result.exit_code == 0, f"curate failed: {result.output}"
         assert "datasets:" in result.output and "code: '00060'" in result.output
 
+    @pytest.mark.parametrize(
+        "charset, shown", [("cp1252", "\\u2265"), ("utf-8", "\u2265")]
+    )
+    def test_yaml_keeps_every_character(self, charset, shown):
+        """The YAML loads back unchanged when stdout cannot represent a character."""
+        args = ["datasets", "curate", "usgs_water", "00060", "--key", "flow\u22651"]
+        result = CliRunner(charset=charset).invoke(app, args)
+        assert result.exit_code == 0, repr(result.exception)
+        assert shown in result.stdout, result.stdout
+        assert list(yaml.safe_load(result.stdout)["datasets"]) == ["flow\u22651"]
+
     def test_json_output(self):
         """--json emits the seeded row object."""
         result = runner.invoke(
@@ -728,6 +794,8 @@ class TestShow:
         """An absent dataset id exits non-zero with a suggestion."""
         result = runner.invoke(app, ["datasets", "show", "s3", "era6"])
         assert result.exit_code == 1, "missing dataset -> exit 1"
+        assert "'s3' has no dataset 'era6'" in result.stderr, result.stderr
+        assert "Did you mean 'era5'?" in result.stderr, "near match suggested"
 
 
 class TestFacets:

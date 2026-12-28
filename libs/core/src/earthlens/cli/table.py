@@ -28,6 +28,7 @@ from earthlens.cli.adapter import (
     iter_catalog_rows,
     list_backends,
     load_catalog,
+    load_error,
 )
 
 #: Record attributes tried, in order, to fill each facet column. The first
@@ -271,7 +272,7 @@ def _load_one(
     try:
         catalog = load_catalog(info)
     except Exception as exc:  # noqa: BLE001 — isolate one backend's failure
-        return [], [], LoadError(provider=info.provider, error=str(exc))
+        return [], [], load_error(info, exc)
     rows = [_to_row(raw) for raw in iter_catalog_rows(info, catalog)]
     available = [str(ident) for ident in getattr(catalog, "available_datasets", [])]
     return rows, available, None

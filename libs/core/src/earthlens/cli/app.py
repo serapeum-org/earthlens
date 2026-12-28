@@ -9,6 +9,9 @@ friendly install hint (see `_provider_backend_hint`).
 
 from __future__ import annotations
 
+import io
+import sys
+
 import typer
 
 from earthlens.cli.datasets import datasets_app
@@ -104,7 +107,14 @@ def main() -> None:
     `pip install earthlens[<backend>]` hint and exits non-zero instead of
     letting the raw `ModuleNotFoundError` traceback surface. Any other
     missing import (a core module or a backend SDK) propagates unchanged.
+
+    A character that stdout's encoding cannot represent prints as `?` rather
+    than ending the command, e.g. a full-width bracket when output is
+    redirected on Windows, where the encoding is often cp1252. stderr needs no
+    change: Python escapes such characters there.
     """
+    if isinstance(sys.stdout, io.TextIOWrapper):
+        sys.stdout.reconfigure(errors="replace")
     try:
         app()
     except ModuleNotFoundError as exc:

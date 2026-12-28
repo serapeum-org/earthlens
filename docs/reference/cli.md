@@ -73,6 +73,23 @@ Most read commands accept:
 
 `--json` and `--ids-only` are mutually exclusive (using both is a usage error).
 
+If stdout's encoding cannot represent a character, the character prints as `?`. This happens on Windows when the
+output goes to a file or a pipe, where the encoding is often cp1252. `--json` and the YAML that
+`curate` prints lose nothing: they escape such characters instead.
+
+### Providers that are not installed
+
+The catalogs of `ecmwf` and `gee` can only be read when their extra is installed. Without it, `where`, `search`,
+`list`, `show` and `facets` skip the provider and print a warning on stderr that names the extra:
+
+```text
+warning: skipped provider 'ecmwf': No module named 'cdsapi'; install it with `pip install earthlens[ecmwf]`
+```
+
+If that leaves no catalog to look in, `show` and `where` also print `cannot read the 'ecmwf' catalog.` and exit `1`.
+When other catalogs were read, `where` only says that nothing matches `in the catalogs that could be read`. The other
+three commands print what they found, which can be nothing, and exit `0`.
+
 ### Provider precedence
 
 Results are ordered by a configurable provider priority. Override it with the

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib
+import io
 import subprocess
 import sys
 from functools import partial
@@ -12,6 +13,8 @@ from typer.testing import CliRunner
 
 from earthlens.cli import app as cli_app
 from earthlens.cli.app import _provider_backend_hint, app, main
+from earthlens.cli.render import out_console, rows_table
+from earthlens.cli.table import CatalogRow
 
 pytestmark = pytest.mark.cli
 
@@ -26,6 +29,12 @@ _app_module = importlib.import_module("earthlens.cli.app")
 def _raise(exc: BaseException) -> None:
     """Module-level thunk that raises `exc` when called (stands in for `app`)."""
     raise exc
+
+
+def _print_full_width_title() -> None:
+    """Print a table row whose title cp1252 cannot represent (stands in for `app`)."""
+    row = CatalogRow("jaxa", "amsr2-l2-prc", "PRC \uff08L2\uff09", "", "", "")
+    out_console().print(rows_table([row]))
 
 
 class TestApp:
@@ -161,3 +170,28 @@ class TestMainGuard:
         assert exc_info.value.name == "cdsapi", (
             "unrelated import error is not rewritten"
         )
+
+
+class TestMainOutputEncoding:
+    """Tests for main()'s handling of characters stdout cannot represent."""
+
+    @pytest.mark.parametrize(
+        "encoding, expected",
+        [("cp1252", "PRC ?L2?"), ("utf-8", "PRC \uff08L2\uff09")],
+    )
+    def test_full_width_title(self, monkeypatch, encoding, expected):
+        """A title prints as `?` where cp1252 lacks the character, unchanged in UTF-8."""
+        raw = io.BytesIO()
+        monkeypatch.setattr(sys, "stdout", io.TextIOWrapper(raw, encoding=encoding))
+        monkeypatch.setattr(_app_module, "app", _print_full_width_title)
+        main()
+        sys.stdout.flush()
+        assert expected in raw.getvalue().decode(encoding), raw.getvalue()
+
+    def test_stream_without_reconfigure(self, monkeypatch):
+        """A replacement stdout that is not a text file is left alone."""
+        stream = io.StringIO()
+        monkeypatch.setattr(sys, "stdout", stream)
+        monkeypatch.setattr(_app_module, "app", _print_full_width_title)
+        main()
+        assert "PRC \uff08L2\uff09" in stream.getvalue(), stream.getvalue()
