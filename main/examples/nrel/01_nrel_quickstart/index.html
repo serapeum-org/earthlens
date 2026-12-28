@@ -100,7 +100,7 @@
   
 
   <meta name="panzoom-theme" content="material">
-<meta name="panzoom-data" content='{"selectors": [".d2", ".mermaid"], "initial_zoom_level": 1.0}'> </head>
+<meta name="panzoom-data" content='{"selectors": [".mermaid", ".d2"], "initial_zoom_level": 1.0}'> </head>
   
   
     
@@ -24694,8 +24694,8 @@ the returned <code>pandas.DataFrame</code>s.</p>
 <span class="kn">from</span><span class="w"> </span><span class="nn">earthlens.core</span><span class="w"> </span><span class="kn">import</span> <span class="n">EarthLens</span>
 
 <span class="c1"># Credentials come from the environment; they are never printed.</span>
-<span class="n">API_KEY</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"NREL_API_KEY"</span><span class="p">]</span>
-<span class="n">EMAIL</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"NREL_EMAIL"</span><span class="p">]</span>
+<span class="n">API_KEY</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"NREL_API_KEY"</span><span class="p">)</span>
+<span class="n">EMAIL</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"NREL_EMAIL"</span><span class="p">)</span>
 
 <span class="n">OUT</span> <span class="o">=</span> <span class="n">tempfile</span><span class="o">.</span><span class="n">mkdtemp</span><span class="p">()</span>  <span class="c1"># downloads also write a CSV here</span>
 </pre></div>
@@ -24708,8 +24708,8 @@ from cleopatra.glyphs.primitives.line_glyph import LineGlyph
 from earthlens.core import EarthLens
 
 # Credentials come from the environment; they are never printed.
-API_KEY = os.environ["NREL_API_KEY"]
-EMAIL = os.environ["NREL_EMAIL"]
+API_KEY = os.environ.get("NREL_API_KEY")
+EMAIL = os.environ.get("NREL_EMAIL")
 
 OUT = tempfile.mkdtemp()  # downloads also write a CSV here</div>
 </div>

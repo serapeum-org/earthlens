@@ -100,7 +100,7 @@
   
 
   <meta name="panzoom-theme" content="material">
-<meta name="panzoom-data" content='{"selectors": [".d2", ".mermaid"], "initial_zoom_level": 1.0}'> </head>
+<meta name="panzoom-data" content='{"selectors": [".mermaid", ".d2"], "initial_zoom_level": 1.0}'> </head>
   
   
     
@@ -24592,7 +24592,7 @@ span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 
 <h1 id="ships-intensity-forecast-hurricane-ian-2022">SHIPS intensity forecast — Hurricane Ian (2022)<a class="anchor-link" href="#ships-intensity-forecast-hurricane-ian-2022">¶</a></h1><p>Fetch <strong>SHIPS</strong> statistical intensity-forecast guidance (<code>product='ships'</code>) for one forecast cycle of Hurricane Ian and plot the forecast intensity curve.</p>
 <p>ships is <strong>storm + forecast-cycle keyed</strong> (<code>variables=[storm id]</code>, <code>ships_time=&lt;cycle&gt;</code>) and is <strong>tabular</strong>: <code>download()</code> returns a pandas <code>DataFrame</code> (one row per forecast hour), not a FeatureCollection.</p>
 <blockquote>
-<p>Needs <code>pip install earthlens[tropycal]</code>; SHIPS guidance is archived for recent storms.</p>
+<p>Needs <code>pip install earthlens[tropycal,viz]</code>; SHIPS guidance is archived for recent storms.</p>
 </blockquote>
 </div>
 </div>
@@ -24746,9 +24746,12 @@ except Exception as exc:
 </div>
 <div class="highlight-ipynb hl-python"><pre><span></span><span class="k">if</span> <span class="n">ships</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">ships</span><span class="p">):</span>
     <span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">cleopatra.glyphs.primitives.line_glyph</span><span class="w"> </span><span class="kn">import</span> <span class="n">LineGlyph</span>
 
     <span class="n">fig</span><span class="p">,</span> <span class="n">ax</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">8</span><span class="p">,</span> <span class="mi">5</span><span class="p">))</span>
-    <span class="n">ax</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">ships</span><span class="p">[</span><span class="s1">'fhr'</span><span class="p">],</span> <span class="n">ships</span><span class="p">[</span><span class="s1">'vmax_noland_kt'</span><span class="p">],</span> <span class="n">marker</span><span class="o">=</span><span class="s1">'o'</span><span class="p">)</span>
+    <span class="n">LineGlyph</span><span class="p">(</span><span class="n">ships</span><span class="p">[</span><span class="s1">'fhr'</span><span class="p">],</span> <span class="n">ships</span><span class="p">[</span><span class="s1">'vmax_noland_kt'</span><span class="p">],</span> <span class="n">marker</span><span class="o">=</span><span class="s1">'o'</span><span class="p">,</span> <span class="n">line_width</span><span class="o">=</span><span class="mf">1.5</span><span class="p">)</span><span class="o">.</span><span class="n">line</span><span class="p">(</span>
+        <span class="n">ax</span><span class="o">=</span><span class="n">ax</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'C0'</span>
+    <span class="p">)</span>
     <span class="n">ax</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="s1">'Ian (2022) SHIPS forecast intensity — init 2022-09-27 00z'</span><span class="p">)</span>
     <span class="n">ax</span><span class="o">.</span><span class="n">set_xlabel</span><span class="p">(</span><span class="s1">'Forecast hour'</span><span class="p">)</span>
     <span class="n">ax</span><span class="o">.</span><span class="n">set_ylabel</span><span class="p">(</span><span class="s1">'Max wind (kt)'</span><span class="p">)</span>
@@ -24758,9 +24761,12 @@ except Exception as exc:
 </pre></div>
 <div class="clipboard-copy-txt" id="cell-3">if ships is not None and len(ships):
     import matplotlib.pyplot as plt
+    from cleopatra.glyphs.primitives.line_glyph import LineGlyph
 
     fig, ax = plt.subplots(figsize=(8, 5))
-    ax.plot(ships['fhr'], ships['vmax_noland_kt'], marker='o')
+    LineGlyph(ships['fhr'], ships['vmax_noland_kt'], marker='o', line_width=1.5).line(
+        ax=ax, color='C0'
+    )
     ax.set_title('Ian (2022) SHIPS forecast intensity — init 2022-09-27 00z')
     ax.set_xlabel('Forecast hour')
     ax.set_ylabel('Max wind (kt)')

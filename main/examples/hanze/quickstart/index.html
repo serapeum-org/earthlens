@@ -100,7 +100,7 @@
   
 
   <meta name="panzoom-theme" content="material">
-<meta name="panzoom-data" content='{"selectors": [".d2", ".mermaid"], "initial_zoom_level": 1.0}'> </head>
+<meta name="panzoom-data" content='{"selectors": [".mermaid", ".d2"], "initial_zoom_level": 1.0}'> </head>
   
   
     
@@ -24821,7 +24821,7 @@ exposure-normalised — see the backend's introduction page for why that distinc
 <span class="n">valid</span> <span class="o">=</span> <span class="n">losses</span><span class="p">[</span><span class="n">losses</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">]</span>
 <span class="n">HistogramGlyph</span><span class="p">(</span><span class="n">valid</span><span class="p">,</span> <span class="n">ax</span><span class="o">=</span><span class="n">ax2</span><span class="p">)</span><span class="o">.</span><span class="n">histogram</span><span class="p">(</span>
     <span class="n">bins</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span>
-    <span class="n">color</span><span class="o">=</span><span class="p">[</span><span class="s2">"#C44E52"</span><span class="p">],</span>
+    <span class="n">color</span><span class="o">=</span><span class="s2">"#C44E52"</span><span class="p">,</span>
     <span class="n">title</span><span class="o">=</span><span class="s2">"Distribution of real losses"</span><span class="p">,</span>
     <span class="n">xlabel</span><span class="o">=</span><span class="s2">"Losses (real value, 2025 EUR)"</span><span class="p">,</span>
     <span class="n">ylabel</span><span class="o">=</span><span class="s2">"Number of events"</span><span class="p">,</span>
@@ -24851,7 +24851,7 @@ ax1.tick_params(axis="x", rotation=0)
 valid = losses[losses &gt; 0]
 HistogramGlyph(valid, ax=ax2).histogram(
     bins=20,
-    color=["#C44E52"],
+    color="#C44E52",
     title="Distribution of real losses",
     xlabel="Losses (real value, 2025 EUR)",
     ylabel="Number of events",

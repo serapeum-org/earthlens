@@ -100,7 +100,7 @@
   
 
   <meta name="panzoom-theme" content="material">
-<meta name="panzoom-data" content='{"selectors": [".d2", ".mermaid"], "initial_zoom_level": 1.0}'> </head>
+<meta name="panzoom-data" content='{"selectors": [".mermaid", ".d2"], "initial_zoom_level": 1.0}'> </head>
   
   
     
@@ -24747,6 +24747,7 @@ clean end-to-end (e.g. under <code>pytest --nbval-lax</code>).</p>
 <span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">cleopatra.glyphs.primitives.line_glyph</span><span class="w"> </span><span class="kn">import</span> <span class="n">LineGlyph</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">earthlens.airnow</span><span class="w"> </span><span class="kn">import</span> <span class="n">Catalog</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">earthlens.core</span><span class="w"> </span><span class="kn">import</span> <span class="n">EarthLens</span>
@@ -24755,6 +24756,7 @@ clean end-to-end (e.g. under <code>pytest --nbval-lax</code>).</p>
 import os
 
 import matplotlib.pyplot as plt
+from cleopatra.glyphs.primitives.line_glyph import LineGlyph
 
 from earthlens.airnow import Catalog
 from earthlens.core import EarthLens</div>
@@ -24987,8 +24989,10 @@ else:
 <div class="highlight-ipynb hl-python"><pre><span></span><span class="k">if</span> <span class="n">df</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">df</span><span class="o">.</span><span class="n">empty</span><span class="p">:</span>
     <span class="n">pm25</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="n">df</span><span class="p">[</span><span class="s2">"parameter"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"PM2.5"</span><span class="p">]</span>
     <span class="n">fig</span><span class="p">,</span> <span class="n">ax</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span>
-    <span class="k">for</span> <span class="n">site</span><span class="p">,</span> <span class="n">group</span> <span class="ow">in</span> <span class="n">pm25</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="s2">"site_name"</span><span class="p">):</span>
-        <span class="n">ax</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">group</span><span class="p">[</span><span class="s2">"datetime_utc"</span><span class="p">],</span> <span class="n">group</span><span class="p">[</span><span class="s2">"value"</span><span class="p">],</span> <span class="n">marker</span><span class="o">=</span><span class="s2">"."</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">site</span><span class="p">))</span>
+    <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="p">(</span><span class="n">site</span><span class="p">,</span> <span class="n">group</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">pm25</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="s2">"site_name"</span><span class="p">)):</span>
+        <span class="n">LineGlyph</span><span class="p">(</span>
+            <span class="n">group</span><span class="p">[</span><span class="s2">"datetime_utc"</span><span class="p">],</span> <span class="n">group</span><span class="p">[</span><span class="s2">"value"</span><span class="p">],</span> <span class="n">marker</span><span class="o">=</span><span class="s2">"."</span><span class="p">,</span> <span class="n">line_width</span><span class="o">=</span><span class="mf">1.5</span>
+        <span class="p">)</span><span class="o">.</span><span class="n">line</span><span class="p">(</span><span class="n">ax</span><span class="o">=</span><span class="n">ax</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="sa">f</span><span class="s2">"C</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">site</span><span class="p">))</span>
     <span class="n">ax</span><span class="o">.</span><span class="n">set_ylabel</span><span class="p">(</span><span class="s2">"PM2.5 (UG/M3)"</span><span class="p">)</span>
     <span class="n">ax</span><span class="o">.</span><span class="n">set_xlabel</span><span class="p">(</span><span class="s2">"time (UTC)"</span><span class="p">)</span>
     <span class="n">ax</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="s2">"Hourly PM2.5 by AirNow site — Los Angeles"</span><span class="p">)</span>
@@ -24999,8 +25003,10 @@ else:
 <div class="clipboard-copy-txt" id="cell-6">if df is not None and not df.empty:
     pm25 = df[df["parameter"] == "PM2.5"]
     fig, ax = plt.subplots(figsize=(10, 4))
-    for site, group in pm25.groupby("site_name"):
-        ax.plot(group["datetime_utc"], group["value"], marker=".", label=str(site))
+    for i, (site, group) in enumerate(pm25.groupby("site_name")):
+        LineGlyph(
+            group["datetime_utc"], group["value"], marker=".", line_width=1.5
+        ).line(ax=ax, color=f"C{i}", label=str(site))
     ax.set_ylabel("PM2.5 (UG/M3)")
     ax.set_xlabel("time (UTC)")
     ax.set_title("Hourly PM2.5 by AirNow site — Los Angeles")

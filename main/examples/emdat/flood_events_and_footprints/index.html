@@ -100,7 +100,7 @@
   
 
   <meta name="panzoom-theme" content="material">
-<meta name="panzoom-data" content='{"selectors": [".d2", ".mermaid"], "initial_zoom_level": 1.0}'> </head>
+<meta name="panzoom-data" content='{"selectors": [".mermaid", ".d2"], "initial_zoom_level": 1.0}'> </head>
   
   
     
@@ -24773,6 +24773,8 @@ raises a <code>LicenseWarning</code> saying so. See the
 <div class="highlight-ipynb hl-python"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">cleopatra.glyphs.primitives.line_glyph</span><span class="w"> </span><span class="kn">import</span> <span class="n">LineGlyph</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">cleopatra.glyphs.stats.bar_glyph</span><span class="w"> </span><span class="kn">import</span> <span class="n">BarGlyph</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">earthlens.core</span><span class="w"> </span><span class="kn">import</span> <span class="n">EarthLens</span>
 
@@ -24791,6 +24793,8 @@ raises a <code>LicenseWarning</code> saying so. See the
 <div class="clipboard-copy-txt" id="cell-1">from pathlib import Path
 
 import matplotlib.pyplot as plt
+from cleopatra.glyphs.primitives.line_glyph import LineGlyph
+from cleopatra.glyphs.stats.bar_glyph import BarGlyph
 
 from earthlens.core import EarthLens
 
@@ -24911,10 +24915,10 @@ decades. Many cells are missing, which is normal for EM-DAT and is a property of
 <div class="highlight-ipynb hl-python"><pre><span></span><span class="n">by_year</span> <span class="o">=</span> <span class="n">events</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="s2">"Start Year"</span><span class="p">)[[</span><span class="n">DEATHS</span><span class="p">,</span> <span class="n">AFFECTED</span><span class="p">]]</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
 
 <span class="n">fig</span><span class="p">,</span> <span class="p">(</span><span class="n">ax_deaths</span><span class="p">,</span> <span class="n">ax_affected</span><span class="p">)</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="mi">6</span><span class="p">),</span> <span class="n">sharex</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-<span class="n">ax_deaths</span><span class="o">.</span><span class="n">bar</span><span class="p">(</span><span class="n">by_year</span><span class="o">.</span><span class="n">index</span><span class="p">,</span> <span class="n">by_year</span><span class="p">[</span><span class="n">DEATHS</span><span class="p">],</span> <span class="n">color</span><span class="o">=</span><span class="s2">"#b2182b"</span><span class="p">)</span>
+<span class="n">LineGlyph</span><span class="p">(</span><span class="n">by_year</span><span class="o">.</span><span class="n">index</span><span class="p">,</span> <span class="n">by_year</span><span class="p">[</span><span class="n">DEATHS</span><span class="p">])</span><span class="o">.</span><span class="n">bar</span><span class="p">(</span><span class="n">ax</span><span class="o">=</span><span class="n">ax_deaths</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">"#b2182b"</span><span class="p">)</span>
 <span class="n">ax_deaths</span><span class="o">.</span><span class="n">set_ylabel</span><span class="p">(</span><span class="s2">"deaths"</span><span class="p">)</span>
 <span class="n">ax_deaths</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="s2">"Bangladesh flood impacts, 1990-2018 (EM-DAT)"</span><span class="p">)</span>
-<span class="n">ax_affected</span><span class="o">.</span><span class="n">bar</span><span class="p">(</span><span class="n">by_year</span><span class="o">.</span><span class="n">index</span><span class="p">,</span> <span class="n">by_year</span><span class="p">[</span><span class="n">AFFECTED</span><span class="p">]</span> <span class="o">/</span> <span class="mf">1e6</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">"#2166ac"</span><span class="p">)</span>
+<span class="n">LineGlyph</span><span class="p">(</span><span class="n">by_year</span><span class="o">.</span><span class="n">index</span><span class="p">,</span> <span class="n">by_year</span><span class="p">[</span><span class="n">AFFECTED</span><span class="p">]</span> <span class="o">/</span> <span class="mf">1e6</span><span class="p">)</span><span class="o">.</span><span class="n">bar</span><span class="p">(</span><span class="n">ax</span><span class="o">=</span><span class="n">ax_affected</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">"#2166ac"</span><span class="p">)</span>
 <span class="n">ax_affected</span><span class="o">.</span><span class="n">set_ylabel</span><span class="p">(</span><span class="s2">"people affected (millions)"</span><span class="p">)</span>
 <span class="n">ax_affected</span><span class="o">.</span><span class="n">set_xlabel</span><span class="p">(</span><span class="s2">"year"</span><span class="p">)</span>
 <span class="k">for</span> <span class="n">axis</span> <span class="ow">in</span> <span class="p">(</span><span class="n">ax_deaths</span><span class="p">,</span> <span class="n">ax_affected</span><span class="p">):</span>
@@ -24924,10 +24928,10 @@ decades. Many cells are missing, which is normal for EM-DAT and is a property of
 <div class="clipboard-copy-txt" id="cell-3">by_year = events.groupby("Start Year")[[DEATHS, AFFECTED]].sum()
 
 fig, (ax_deaths, ax_affected) = plt.subplots(2, 1, figsize=(10, 6), sharex=True)
-ax_deaths.bar(by_year.index, by_year[DEATHS], color="#b2182b")
+LineGlyph(by_year.index, by_year[DEATHS]).bar(ax=ax_deaths, color="#b2182b")
 ax_deaths.set_ylabel("deaths")
 ax_deaths.set_title("Bangladesh flood impacts, 1990-2018 (EM-DAT)")
-ax_affected.bar(by_year.index, by_year[AFFECTED] / 1e6, color="#2166ac")
+LineGlyph(by_year.index, by_year[AFFECTED] / 1e6).bar(ax=ax_affected, color="#2166ac")
 ax_affected.set_ylabel("people affected (millions)")
 ax_affected.set_xlabel("year")
 for axis in (ax_deaths, ax_affected):
@@ -25160,7 +25164,9 @@ fig.tight_layout()</div>
 <span class="p">)</span>
 
 <span class="n">fig</span><span class="p">,</span> <span class="n">ax</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">9</span><span class="p">,</span> <span class="mi">5</span><span class="p">))</span>
-<span class="n">ax</span><span class="o">.</span><span class="n">barh</span><span class="p">(</span><span class="n">top</span><span class="o">.</span><span class="n">index</span><span class="p">[::</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="n">top</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">()[::</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="n">color</span><span class="o">=</span><span class="s2">"#4393c3"</span><span class="p">)</span>
+<span class="n">BarGlyph</span><span class="p">(</span><span class="n">top</span><span class="o">.</span><span class="n">index</span><span class="p">[::</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="n">top</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">()[::</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="n">horizontal</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span>
+    <span class="n">ax</span><span class="o">=</span><span class="n">ax</span><span class="p">,</span> <span class="n">colors</span><span class="o">=</span><span class="p">[</span><span class="s2">"#4393c3"</span><span class="p">]</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">top</span><span class="p">)</span>
+<span class="p">)</span>
 <span class="n">ax</span><span class="o">.</span><span class="n">set_xlabel</span><span class="p">(</span><span class="s2">"distinct flood events, 1990-2018"</span><span class="p">)</span>
 <span class="n">ax</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="s2">"Most flood-affected divisions (GDIS x EM-DAT)"</span><span class="p">)</span>
 <span class="n">ax</span><span class="o">.</span><span class="n">spines</span><span class="p">[[</span><span class="s2">"top"</span><span class="p">,</span> <span class="s2">"right"</span><span class="p">]]</span><span class="o">.</span><span class="n">set_visible</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
@@ -25171,7 +25177,9 @@ fig.tight_layout()</div>
 )
 
 fig, ax = plt.subplots(figsize=(9, 5))
-ax.barh(top.index[::-1], top.to_numpy()[::-1], color="#4393c3")
+BarGlyph(top.index[::-1], top.to_numpy()[::-1], horizontal=True).plot(
+    ax=ax, colors=["#4393c3"] * len(top)
+)
 ax.set_xlabel("distinct flood events, 1990-2018")
 ax.set_title("Most flood-affected divisions (GDIS x EM-DAT)")
 ax.spines[["top", "right"]].set_visible(False)

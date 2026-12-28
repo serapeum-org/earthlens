@@ -100,7 +100,7 @@
   
 
   <meta name="panzoom-theme" content="material">
-<meta name="panzoom-data" content='{"selectors": [".d2", ".mermaid"], "initial_zoom_level": 1.0}'> </head>
+<meta name="panzoom-data" content='{"selectors": [".mermaid", ".d2"], "initial_zoom_level": 1.0}'> </head>
   
   
     
@@ -24990,7 +24990,16 @@ a <code>Year</code>, this is just a crosstab — no re-download.</p>
 </clipboard-copy>
 </div>
 <div class="highlight-ipynb hl-python"><pre><span></span><span class="n">by_decade</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">crosstab</span><span class="p">(</span><span class="n">events</span><span class="p">[</span><span class="s2">"Year"</span><span class="p">]</span> <span class="o">//</span> <span class="mi">10</span> <span class="o">*</span> <span class="mi">10</span><span class="p">,</span> <span class="n">events</span><span class="p">[</span><span class="s2">"Type"</span><span class="p">])</span>
-<span class="n">ax</span> <span class="o">=</span> <span class="n">by_decade</span><span class="o">.</span><span class="n">plot</span><span class="o">.</span><span class="n">bar</span><span class="p">(</span><span class="n">stacked</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="mi">5</span><span class="p">),</span> <span class="n">colormap</span><span class="o">=</span><span class="s2">"viridis"</span><span class="p">)</span>
+<span class="n">_fig</span><span class="p">,</span> <span class="n">ax</span><span class="p">,</span> <span class="n">_bars</span> <span class="o">=</span> <span class="n">BarGlyph</span><span class="p">(</span>
+    <span class="n">by_decade</span><span class="o">.</span><span class="n">index</span><span class="p">,</span>
+    <span class="n">by_decade</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">(),</span>
+    <span class="n">mode</span><span class="o">=</span><span class="s2">"stacked"</span><span class="p">,</span>
+    <span class="n">series_labels</span><span class="o">=</span><span class="nb">list</span><span class="p">(</span><span class="n">by_decade</span><span class="o">.</span><span class="n">columns</span><span class="p">),</span>
+    <span class="n">width</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span>
+    <span class="n">cmap</span><span class="o">=</span><span class="s2">"viridis"</span><span class="p">,</span>
+    <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="mi">5</span><span class="p">),</span>
+<span class="p">)</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">add_legend</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">get_legend</span><span class="p">()</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="s2">"Type"</span><span class="p">)</span>
 <span class="n">ax</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="s2">"HANZE flood events per decade by type (Europe)"</span><span class="p">)</span>
 <span class="n">ax</span><span class="o">.</span><span class="n">set_xlabel</span><span class="p">(</span><span class="s2">"Decade"</span><span class="p">)</span>
 <span class="n">ax</span><span class="o">.</span><span class="n">set_ylabel</span><span class="p">(</span><span class="s2">"Number of events"</span><span class="p">)</span>
@@ -24998,7 +25007,16 @@ a <code>Year</code>, this is just a crosstab — no re-download.</p>
 <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
 </pre></div>
 <div class="clipboard-copy-txt" id="cell-6">by_decade = pd.crosstab(events["Year"] // 10 * 10, events["Type"])
-ax = by_decade.plot.bar(stacked=True, figsize=(10, 5), colormap="viridis")
+_fig, ax, _bars = BarGlyph(
+    by_decade.index,
+    by_decade.to_numpy(),
+    mode="stacked",
+    series_labels=list(by_decade.columns),
+    width=0.5,
+    cmap="viridis",
+    figsize=(10, 5),
+).plot(add_legend=True)
+ax.get_legend().set_title("Type")
 ax.set_title("HANZE flood events per decade by type (Europe)")
 ax.set_xlabel("Decade")
 ax.set_ylabel("Number of events")

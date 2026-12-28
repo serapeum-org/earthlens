@@ -100,7 +100,7 @@
   
 
   <meta name="panzoom-theme" content="material">
-<meta name="panzoom-data" content='{"selectors": [".d2", ".mermaid"], "initial_zoom_level": 1.0}'> </head>
+<meta name="panzoom-data" content='{"selectors": [".mermaid", ".d2"], "initial_zoom_level": 1.0}'> </head>
   
   
     
@@ -24764,7 +24764,8 @@ pip<span class="w"> </span>install<span class="w"> </span><span class="s1">'digi
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h2 id="setup">Setup<a class="anchor-link" href="#setup">¶</a></h2>
+<h2 id="setup">Setup<a class="anchor-link" href="#setup">¶</a></h2><p>Earth Engine needs a service account, read from the <code>GEE_SERVICE_ACCOUNT</code> / <code>GEE_SERVICE_KEY</code>
+environment variables.</p>
 </div>
 </div>
 </div>
@@ -24804,8 +24805,8 @@ pip<span class="w"> </span>install<span class="w"> </span><span class="s1">'digi
 <span class="n">OUT_DIR</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s2">"out"</span><span class="p">)</span> <span class="o">/</span> <span class="s2">"visualization"</span>
 <span class="n">OUT_DIR</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 
-<span class="n">SERVICE_ACCOUNT</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"GEE_SERVICE_ACCOUNT"</span><span class="p">]</span>
-<span class="n">SERVICE_KEY</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"GEE_SERVICE_KEY"</span><span class="p">]</span>
+<span class="n">SERVICE_ACCOUNT</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"GEE_SERVICE_ACCOUNT"</span><span class="p">)</span>
+<span class="n">SERVICE_KEY</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"GEE_SERVICE_KEY"</span><span class="p">)</span>
 </pre></div>
 <div class="clipboard-copy-txt" id="cell-1">import os
 
@@ -24824,8 +24825,8 @@ hv.extension("bokeh")  # load the HoloViz JS so the interactive tier renders inl
 OUT_DIR = Path("out") / "visualization"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
-SERVICE_ACCOUNT = os.environ["GEE_SERVICE_ACCOUNT"]
-SERVICE_KEY = os.environ["GEE_SERVICE_KEY"]</div>
+SERVICE_ACCOUNT = os.environ.get("GEE_SERVICE_ACCOUNT")
+SERVICE_KEY = os.environ.get("GEE_SERVICE_KEY")</div>
 </div>
 </div>
 </div>

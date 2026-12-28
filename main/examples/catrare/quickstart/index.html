@@ -100,7 +100,7 @@
   
 
   <meta name="panzoom-theme" content="material">
-<meta name="panzoom-data" content='{"selectors": [".d2", ".mermaid"], "initial_zoom_level": 1.0}'> </head>
+<meta name="panzoom-data" content='{"selectors": [".mermaid", ".d2"], "initial_zoom_level": 1.0}'> </head>
   
   
     
@@ -25056,14 +25056,14 @@ _fig, _ax, _bars = BarGlyph(per_year.index, per_year.values, figsize=(11, 3.4)).
 </div>
 <div class="highlight-ipynb hl-python"><pre><span></span><span class="n">_fig</span><span class="p">,</span> <span class="n">_ax</span><span class="p">,</span> <span class="n">_bins</span> <span class="o">=</span> <span class="n">HistogramGlyph</span><span class="p">(</span><span class="n">allt5</span><span class="p">[</span><span class="s2">"Eta"</span><span class="p">],</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">6</span><span class="p">,</span> <span class="mf">3.4</span><span class="p">))</span><span class="o">.</span><span class="n">histogram</span><span class="p">(</span>
     <span class="n">bins</span><span class="o">=</span><span class="mi">40</span><span class="p">,</span>
-    <span class="n">color</span><span class="o">=</span><span class="p">[</span><span class="s2">"#c0392b"</span><span class="p">],</span>
+    <span class="n">color</span><span class="o">=</span><span class="s2">"#c0392b"</span><span class="p">,</span>
     <span class="n">title</span><span class="o">=</span><span class="s2">"Distribution of T5 event severity"</span><span class="p">,</span>
     <span class="n">xlabel</span><span class="o">=</span><span class="s2">"Severity index (Eta)"</span><span class="p">,</span>
 <span class="p">)</span>
 </pre></div>
 <div class="clipboard-copy-txt" id="cell-6">_fig, _ax, _bins = HistogramGlyph(allt5["Eta"], figsize=(6, 3.4)).histogram(
     bins=40,
-    color=["#c0392b"],
+    color="#c0392b",
     title="Distribution of T5 event severity",
     xlabel="Severity index (Eta)",
 )</div>

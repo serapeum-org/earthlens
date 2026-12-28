@@ -100,7 +100,7 @@
   
 
   <meta name="panzoom-theme" content="material">
-<meta name="panzoom-data" content='{"selectors": [".d2", ".mermaid"], "initial_zoom_level": 1.0}'> </head>
+<meta name="panzoom-data" content='{"selectors": [".mermaid", ".d2"], "initial_zoom_level": 1.0}'> </head>
   
   
     
@@ -24705,7 +24705,8 @@ with <a href="https://github.com/serapeum-org/pyramids">pyramids</a>, and maps i
 reanalysis precipitation at <strong>0.1° global, 1979→near-real-time</strong>. We look at <strong>25 April 2020</strong>,
 during the pre-monsoon build-up over South and Southeast Asia.</p>
 <blockquote>
-<p><strong>Access.</strong> MSWEP is CC-BY-NC and not public — you need an approved GloH2O share. Set
+<p><strong>Access.</strong> This notebook cannot run without a share of your own. MSWEP is CC-BY-NC and not public:
+GloH2O grants the v3.16 Drive share <strong>per person</strong>, on request at <a href="https://www.gloh2o.org/mswep/">https://www.gloh2o.org/mswep/</a>. Set
 <code>MSWEP_DRIVE_FOLDER</code> to your v3.16 folder id and authenticate (a service account, an <code>rclone</code> remote,
 or <code>gcloud auth application-default login</code>). See
 <a href="../../reference/mswep/authentication.md">the authentication guide</a>. This notebook keeps its rendered
@@ -24756,6 +24757,7 @@ hard-coded.</p>
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">cleopatra.glyphs.gridded.array_glyph</span><span class="w"> </span><span class="kn">import</span> <span class="n">ArrayGlyph</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">cleopatra.glyphs.primitives.line_glyph</span><span class="w"> </span><span class="kn">import</span> <span class="n">LineGlyph</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">cleopatra.styling.colorbar</span><span class="w"> </span><span class="kn">import</span> <span class="n">ColorBar</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">cleopatra.styling.params</span><span class="w"> </span><span class="kn">import</span> <span class="n">DataStyle</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pyramids.netcdf</span><span class="w"> </span><span class="kn">import</span> <span class="n">NetCDF</span>
@@ -24765,7 +24767,7 @@ hard-coded.</p>
 
 <span class="n">warnings</span><span class="o">.</span><span class="n">simplefilter</span><span class="p">(</span><span class="s1">'ignore'</span><span class="p">,</span> <span class="n">LicenseWarning</span><span class="p">)</span>  <span class="c1"># CC-BY-NC notice</span>
 <span class="n">DATA_DIR</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">tempfile</span><span class="o">.</span><span class="n">mkdtemp</span><span class="p">(</span><span class="n">prefix</span><span class="o">=</span><span class="s1">'mswep_'</span><span class="p">))</span>
-<span class="n">FOLDER_ID</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s1">'MSWEP_DRIVE_FOLDER'</span><span class="p">]</span>  <span class="c1"># your approved v3.16 share</span>
+<span class="n">FOLDER_ID</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'MSWEP_DRIVE_FOLDER'</span><span class="p">)</span>  <span class="c1"># your approved v3.16 share</span>
 <span class="n">MMDAY</span> <span class="o">=</span> <span class="s1">'precipitation (mm/day)'</span>  <span class="c1"># shared colour-bar / axis label</span>
 </pre></div>
 <div class="clipboard-copy-txt" id="cell-1">%matplotlib inline
@@ -24778,6 +24780,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from cleopatra.glyphs.gridded.array_glyph import ArrayGlyph
+from cleopatra.glyphs.primitives.line_glyph import LineGlyph
 from cleopatra.styling.colorbar import ColorBar
 from cleopatra.styling.params import DataStyle
 from pyramids.netcdf import NetCDF
@@ -24787,7 +24790,7 @@ from earthlens.core import EarthLens
 
 warnings.simplefilter('ignore', LicenseWarning)  # CC-BY-NC notice
 DATA_DIR = Path(tempfile.mkdtemp(prefix='mswep_'))
-FOLDER_ID = os.environ['MSWEP_DRIVE_FOLDER']  # your approved v3.16 share
+FOLDER_ID = os.environ.get('MSWEP_DRIVE_FOLDER')  # your approved v3.16 share
 MMDAY = 'precipitation (mm/day)'  # shared colour-bar / axis label</div>
 </div>
 </div>
@@ -25244,13 +25247,19 @@ series</div>
 </clipboard-copy>
 </div>
 <div class="highlight-ipynb hl-python"><pre><span></span><span class="n">fig</span><span class="p">,</span> <span class="n">ax</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mf">7.5</span><span class="p">,</span> <span class="mf">3.6</span><span class="p">))</span>
-<span class="n">series</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">ax</span><span class="o">=</span><span class="n">ax</span><span class="p">,</span> <span class="n">marker</span><span class="o">=</span><span class="s1">'o'</span><span class="p">)</span>
+<span class="n">LineGlyph</span><span class="p">(</span><span class="n">series</span><span class="o">.</span><span class="n">index</span><span class="p">,</span> <span class="n">series</span><span class="o">.</span><span class="n">values</span><span class="p">,</span> <span class="n">marker</span><span class="o">=</span><span class="s1">'o'</span><span class="p">,</span> <span class="n">line_width</span><span class="o">=</span><span class="mf">1.5</span><span class="p">)</span><span class="o">.</span><span class="n">line</span><span class="p">(</span>
+    <span class="n">ax</span><span class="o">=</span><span class="n">ax</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'C0'</span>
+<span class="p">)</span>
+<span class="n">fig</span><span class="o">.</span><span class="n">autofmt_xdate</span><span class="p">()</span>
 <span class="n">ax</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="s1">'Area-mean rainfall, 60-120 E / 0-35 N'</span><span class="p">,</span> <span class="n">ylabel</span><span class="o">=</span><span class="n">MMDAY</span><span class="p">,</span> <span class="n">xlabel</span><span class="o">=</span><span class="s1">''</span><span class="p">)</span>
 <span class="n">ax</span><span class="o">.</span><span class="n">grid</span><span class="p">(</span><span class="n">alpha</span><span class="o">=</span><span class="mf">0.3</span><span class="p">)</span>
 <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
 </pre></div>
 <div class="clipboard-copy-txt" id="cell-9">fig, ax = plt.subplots(figsize=(7.5, 3.6))
-series.plot(ax=ax, marker='o')
+LineGlyph(series.index, series.values, marker='o', line_width=1.5).line(
+    ax=ax, color='C0'
+)
+fig.autofmt_xdate()
 ax.set(title='Area-mean rainfall, 60-120 E / 0-35 N', ylabel=MMDAY, xlabel='')
 ax.grid(alpha=0.3)
 plt.show()</div>

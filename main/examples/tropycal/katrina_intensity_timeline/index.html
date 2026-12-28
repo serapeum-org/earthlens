@@ -100,7 +100,7 @@
   
 
   <meta name="panzoom-theme" content="material">
-<meta name="panzoom-data" content='{"selectors": [".d2", ".mermaid"], "initial_zoom_level": 1.0}'> </head>
+<meta name="panzoom-data" content='{"selectors": [".mermaid", ".d2"], "initial_zoom_level": 1.0}'> </head>
   
   
     
@@ -24680,7 +24680,7 @@ See <a href="../../reference/tropycal/usage.md">Usage</a>.</p>
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h2 id="setup">Setup<a class="anchor-link" href="#setup">¶</a></h2><p>Consolidate the imports up front. <code>earthlens</code> provides the unified <code>EarthLens</code> entry point; <code>matplotlib</code>
+<h2 id="setup">Setup<a class="anchor-link" href="#setup">¶</a></h2><p>Consolidate the imports up front. <code>earthlens</code> provides the unified <code>EarthLens</code> entry point; <code>cleopatra</code>
 draws the intensity timeline. We also prepare an output directory for the best-track features.</p>
 </div>
 </div>
@@ -24707,6 +24707,7 @@ draws the intensity timeline. We also prepare an output directory for the best-t
 <div class="highlight-ipynb hl-python"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">cleopatra.glyphs.primitives.line_glyph</span><span class="w"> </span><span class="kn">import</span> <span class="n">LineGlyph</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">earthlens.core</span><span class="w"> </span><span class="kn">import</span> <span class="n">EarthLens</span>
 
@@ -24716,6 +24717,7 @@ draws the intensity timeline. We also prepare an output directory for the best-t
 <div class="clipboard-copy-txt" id="cell-1">from pathlib import Path
 
 import matplotlib.pyplot as plt
+from cleopatra.glyphs.primitives.line_glyph import LineGlyph
 
 from earthlens.core import EarthLens
 
@@ -24916,10 +24918,18 @@ so the classic wind-up / pressure-down signature of an intensifying hurricane is
 <div class="highlight-ipynb hl-python"><pre><span></span><span class="k">if</span> <span class="n">fixes</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">fixes</span><span class="p">):</span>
     <span class="n">katrina</span> <span class="o">=</span> <span class="n">fixes</span><span class="p">[</span><span class="n">fixes</span><span class="p">[</span><span class="s1">'name'</span><span class="p">]</span> <span class="o">==</span> <span class="s1">'KATRINA'</span><span class="p">]</span><span class="o">.</span><span class="n">sort_values</span><span class="p">(</span><span class="s1">'time'</span><span class="p">)</span>
     <span class="n">fig</span><span class="p">,</span> <span class="n">ax1</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">9</span><span class="p">,</span> <span class="mi">5</span><span class="p">))</span>
-    <span class="n">ax1</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">katrina</span><span class="p">[</span><span class="s1">'time'</span><span class="p">],</span> <span class="n">katrina</span><span class="p">[</span><span class="s1">'vmax_kt'</span><span class="p">],</span> <span class="s1">'o-'</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'crimson'</span><span class="p">)</span>
+    <span class="n">LineGlyph</span><span class="p">(</span><span class="n">katrina</span><span class="p">[</span><span class="s1">'time'</span><span class="p">],</span> <span class="n">katrina</span><span class="p">[</span><span class="s1">'vmax_kt'</span><span class="p">],</span> <span class="n">marker</span><span class="o">=</span><span class="s1">'o'</span><span class="p">,</span> <span class="n">line_width</span><span class="o">=</span><span class="mf">1.5</span><span class="p">)</span><span class="o">.</span><span class="n">line</span><span class="p">(</span>
+        <span class="n">ax</span><span class="o">=</span><span class="n">ax1</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'crimson'</span>
+    <span class="p">)</span>
     <span class="n">ax1</span><span class="o">.</span><span class="n">set_ylabel</span><span class="p">(</span><span class="s1">'Max sustained wind (kt)'</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'crimson'</span><span class="p">)</span>
     <span class="n">ax2</span> <span class="o">=</span> <span class="n">ax1</span><span class="o">.</span><span class="n">twinx</span><span class="p">()</span>
-    <span class="n">ax2</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">katrina</span><span class="p">[</span><span class="s1">'time'</span><span class="p">],</span> <span class="n">katrina</span><span class="p">[</span><span class="s1">'mslp_hpa'</span><span class="p">],</span> <span class="s1">'s--'</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'navy'</span><span class="p">)</span>
+    <span class="n">LineGlyph</span><span class="p">(</span>
+        <span class="n">katrina</span><span class="p">[</span><span class="s1">'time'</span><span class="p">],</span>
+        <span class="n">katrina</span><span class="p">[</span><span class="s1">'mslp_hpa'</span><span class="p">],</span>
+        <span class="n">marker</span><span class="o">=</span><span class="s1">'s'</span><span class="p">,</span>
+        <span class="n">linestyle</span><span class="o">=</span><span class="s1">'--'</span><span class="p">,</span>
+        <span class="n">line_width</span><span class="o">=</span><span class="mf">1.5</span><span class="p">,</span>
+    <span class="p">)</span><span class="o">.</span><span class="n">line</span><span class="p">(</span><span class="n">ax</span><span class="o">=</span><span class="n">ax2</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'navy'</span><span class="p">)</span>
     <span class="n">ax2</span><span class="o">.</span><span class="n">set_ylabel</span><span class="p">(</span><span class="s1">'Min sea-level pressure (hPa)'</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'navy'</span><span class="p">)</span>
     <span class="n">ax1</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="s1">'Hurricane Katrina (2005) intensity timeline'</span><span class="p">)</span>
     <span class="n">ax1</span><span class="o">.</span><span class="n">set_xlabel</span><span class="p">(</span><span class="s1">'Time (UTC)'</span><span class="p">)</span>
@@ -24930,10 +24940,18 @@ so the classic wind-up / pressure-down signature of an intensifying hurricane is
 <div class="clipboard-copy-txt" id="cell-5">if fixes is not None and len(fixes):
     katrina = fixes[fixes['name'] == 'KATRINA'].sort_values('time')
     fig, ax1 = plt.subplots(figsize=(9, 5))
-    ax1.plot(katrina['time'], katrina['vmax_kt'], 'o-', color='crimson')
+    LineGlyph(katrina['time'], katrina['vmax_kt'], marker='o', line_width=1.5).line(
+        ax=ax1, color='crimson'
+    )
     ax1.set_ylabel('Max sustained wind (kt)', color='crimson')
     ax2 = ax1.twinx()
-    ax2.plot(katrina['time'], katrina['mslp_hpa'], 's--', color='navy')
+    LineGlyph(
+        katrina['time'],
+        katrina['mslp_hpa'],
+        marker='s',
+        linestyle='--',
+        line_width=1.5,
+    ).line(ax=ax2, color='navy')
     ax2.set_ylabel('Min sea-level pressure (hPa)', color='navy')
     ax1.set_title('Hurricane Katrina (2005) intensity timeline')
     ax1.set_xlabel('Time (UTC)')

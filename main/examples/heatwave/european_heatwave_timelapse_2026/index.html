@@ -100,7 +100,7 @@
   
 
   <meta name="panzoom-theme" content="material">
-<meta name="panzoom-data" content='{"selectors": [".d2", ".mermaid"], "initial_zoom_level": 1.0}'> </head>
+<meta name="panzoom-data" content='{"selectors": [".mermaid", ".d2"], "initial_zoom_level": 1.0}'> </head>
   
   
     
@@ -24689,8 +24689,8 @@ embeds it as an in-browser player. Earth Engine needs a service account, read fr
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">earthlens.core</span><span class="w"> </span><span class="kn">import</span> <span class="n">EarthLens</span>
 
-<span class="n">SERVICE_ACCOUNT</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"GEE_SERVICE_ACCOUNT"</span><span class="p">]</span>
-<span class="n">SERVICE_KEY</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"GEE_SERVICE_KEY"</span><span class="p">]</span>
+<span class="n">SERVICE_ACCOUNT</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"GEE_SERVICE_ACCOUNT"</span><span class="p">)</span>
+<span class="n">SERVICE_KEY</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"GEE_SERVICE_KEY"</span><span class="p">)</span>
 <span class="c1"># Granules and clips go to the cache root, never the system drive. Override with</span>
 <span class="c1"># EARTHLENS_CACHE if your cache lives elsewhere.</span>
 <span class="n">OUT</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"EARTHLENS_CACHE"</span><span class="p">,</span> <span class="s2">"D:/earthlens-cache"</span><span class="p">))</span> <span class="o">/</span> <span class="s2">"timelapse"</span>
@@ -24709,8 +24709,8 @@ from pyramids.dataset import Dataset
 
 from earthlens.core import EarthLens
 
-SERVICE_ACCOUNT = os.environ["GEE_SERVICE_ACCOUNT"]
-SERVICE_KEY = os.environ["GEE_SERVICE_KEY"]
+SERVICE_ACCOUNT = os.environ.get("GEE_SERVICE_ACCOUNT")
+SERVICE_KEY = os.environ.get("GEE_SERVICE_KEY")
 # Granules and clips go to the cache root, never the system drive. Override with
 # EARTHLENS_CACHE if your cache lives elsewhere.
 OUT = Path(os.environ.get("EARTHLENS_CACHE", "D:/earthlens-cache")) / "timelapse"

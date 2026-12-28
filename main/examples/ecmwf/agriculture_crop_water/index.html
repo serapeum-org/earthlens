@@ -100,7 +100,7 @@
   
 
   <meta name="panzoom-theme" content="material">
-<meta name="panzoom-data" content='{"selectors": [".d2", ".mermaid"], "initial_zoom_level": 1.0}'> </head>
+<meta name="panzoom-data" content='{"selectors": [".mermaid", ".d2"], "initial_zoom_level": 1.0}'> </head>
   
   
     
@@ -24864,6 +24864,7 @@ folder the ERA5-Land files land in.</p>
 <span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">cleopatra.glyphs.primitives.line_glyph</span><span class="w"> </span><span class="kn">import</span> <span class="n">LineGlyph</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pyramids.dataset</span><span class="w"> </span><span class="kn">import</span> <span class="n">Dataset</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">earthlens.core</span><span class="w"> </span><span class="kn">import</span> <span class="n">AggregationConfig</span><span class="p">,</span> <span class="n">EarthLens</span>
@@ -24877,6 +24878,7 @@ folder the ERA5-Land files land in.</p>
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from cleopatra.glyphs.primitives.line_glyph import LineGlyph
 from pyramids.dataset import Dataset
 
 from earthlens.core import AggregationConfig, EarthLens
@@ -25283,9 +25285,8 @@ natural drainage timescale).</p>
 </clipboard-copy>
 </div>
 <div class="highlight-ipynb hl-python"><pre><span></span><span class="n">fig</span><span class="p">,</span> <span class="n">ax1</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">9</span><span class="p">,</span> <span class="mi">5</span><span class="p">))</span>
-<span class="n">ax1</span><span class="o">.</span><span class="n">bar</span><span class="p">(</span>
-    <span class="n">months</span><span class="p">,</span>
-    <span class="n">precip</span> <span class="o">-</span> <span class="n">et</span><span class="p">,</span>
+<span class="n">LineGlyph</span><span class="p">(</span><span class="n">months</span><span class="p">,</span> <span class="n">precip</span> <span class="o">-</span> <span class="n">et</span><span class="p">)</span><span class="o">.</span><span class="n">bar</span><span class="p">(</span>
+    <span class="n">ax</span><span class="o">=</span><span class="n">ax1</span><span class="p">,</span>
     <span class="n">width</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span>
     <span class="n">color</span><span class="o">=</span><span class="s2">"tab:green"</span><span class="p">,</span>
     <span class="n">alpha</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span>
@@ -25295,12 +25296,8 @@ natural drainage timescale).</p>
 <span class="n">ax1</span><span class="o">.</span><span class="n">axhline</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">"gray"</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mf">0.5</span><span class="p">)</span>
 
 <span class="n">ax2</span> <span class="o">=</span> <span class="n">ax1</span><span class="o">.</span><span class="n">twinx</span><span class="p">()</span>
-<span class="n">ax2</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span>
-    <span class="n">months</span><span class="p">,</span>
-    <span class="n">soil_moisture</span><span class="p">,</span>
-    <span class="n">marker</span><span class="o">=</span><span class="s2">"o"</span><span class="p">,</span>
-    <span class="n">color</span><span class="o">=</span><span class="s2">"tab:brown"</span><span class="p">,</span>
-    <span class="n">label</span><span class="o">=</span><span class="s2">"Soil moisture L1 [m³/m³]"</span><span class="p">,</span>
+<span class="n">LineGlyph</span><span class="p">(</span><span class="n">months</span><span class="p">,</span> <span class="n">soil_moisture</span><span class="p">,</span> <span class="n">marker</span><span class="o">=</span><span class="s2">"o"</span><span class="p">,</span> <span class="n">line_width</span><span class="o">=</span><span class="mf">1.5</span><span class="p">)</span><span class="o">.</span><span class="n">line</span><span class="p">(</span>
+    <span class="n">ax</span><span class="o">=</span><span class="n">ax2</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">"tab:brown"</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s2">"Soil moisture L1 [m³/m³]"</span>
 <span class="p">)</span>
 <span class="n">ax2</span><span class="o">.</span><span class="n">set_ylabel</span><span class="p">(</span><span class="s2">"Soil moisture L1 [m³/m³]"</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">"tab:brown"</span><span class="p">)</span>
 
@@ -25310,9 +25307,8 @@ natural drainage timescale).</p>
 <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
 </pre></div>
 <div class="clipboard-copy-txt" id="cell-8">fig, ax1 = plt.subplots(figsize=(9, 5))
-ax1.bar(
-    months,
-    precip - et,
+LineGlyph(months, precip - et).bar(
+    ax=ax1,
     width=20,
     color="tab:green",
     alpha=0.5,
@@ -25322,12 +25318,8 @@ ax1.set_ylabel("P - |ET| per month [mm]")
 ax1.axhline(0, color="gray", lw=0.5)
 
 ax2 = ax1.twinx()
-ax2.plot(
-    months,
-    soil_moisture,
-    marker="o",
-    color="tab:brown",
-    label="Soil moisture L1 [m³/m³]",
+LineGlyph(months, soil_moisture, marker="o", line_width=1.5).line(
+    ax=ax2, color="tab:brown", label="Soil moisture L1 [m³/m³]"
 )
 ax2.set_ylabel("Soil moisture L1 [m³/m³]", color="tab:brown")
 

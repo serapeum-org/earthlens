@@ -100,7 +100,7 @@
   
 
   <meta name="panzoom-theme" content="material">
-<meta name="panzoom-data" content='{"selectors": [".d2", ".mermaid"], "initial_zoom_level": 1.0}'> </head>
+<meta name="panzoom-data" content='{"selectors": [".mermaid", ".d2"], "initial_zoom_level": 1.0}'> </head>
   
   
     
@@ -25117,6 +25117,7 @@ span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 
 <span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">cleopatra.glyphs.gridded.array_glyph</span><span class="w"> </span><span class="kn">import</span> <span class="n">ArrayGlyph</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">cleopatra.glyphs.primitives.line_glyph</span><span class="w"> </span><span class="kn">import</span> <span class="n">LineGlyph</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">cleopatra.styling.colorbar</span><span class="w"> </span><span class="kn">import</span> <span class="n">ColorBar</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">cleopatra.styling.params</span><span class="w"> </span><span class="kn">import</span> <span class="n">DataStyle</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">dotenv</span><span class="w"> </span><span class="kn">import</span> <span class="n">find_dotenv</span><span class="p">,</span> <span class="n">load_dotenv</span>
@@ -25134,6 +25135,7 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 from cleopatra.glyphs.gridded.array_glyph import ArrayGlyph
+from cleopatra.glyphs.primitives.line_glyph import LineGlyph
 from cleopatra.styling.colorbar import ColorBar
 from cleopatra.styling.params import DataStyle
 from dotenv import find_dotenv, load_dotenv
@@ -25443,13 +25445,13 @@ z = (totals - totals.mean()) / totals.std()</div>
 </div>
 <div class="highlight-ipynb hl-python"><pre><span></span><span class="n">fig</span><span class="p">,</span> <span class="n">ax</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">14</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span>
 
-<span class="n">ax</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">bar</span><span class="p">(</span><span class="n">yrs</span><span class="p">,</span> <span class="n">totals</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">"tab:blue"</span><span class="p">)</span>
+<span class="n">LineGlyph</span><span class="p">(</span><span class="n">yrs</span><span class="p">,</span> <span class="n">totals</span><span class="p">)</span><span class="o">.</span><span class="n">bar</span><span class="p">(</span><span class="n">ax</span><span class="o">=</span><span class="n">ax</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">color</span><span class="o">=</span><span class="s2">"tab:blue"</span><span class="p">)</span>
 <span class="n">ax</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">axhline</span><span class="p">(</span><span class="n">totals</span><span class="o">.</span><span class="n">mean</span><span class="p">(),</span> <span class="n">color</span><span class="o">=</span><span class="s2">"k"</span><span class="p">,</span> <span class="n">ls</span><span class="o">=</span><span class="s2">"--"</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s2">"2010-23 mean"</span><span class="p">)</span>
 <span class="n">ax</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">ylabel</span><span class="o">=</span><span class="s2">"mean MAM rainfall (mm)"</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="s2">"Long-rains rainfall by year"</span><span class="p">)</span>
 <span class="n">ax</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">legend</span><span class="p">()</span>
 
 <span class="n">colors</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"firebrick"</span> <span class="k">if</span> <span class="n">v</span> <span class="o">&lt;</span> <span class="mi">0</span> <span class="k">else</span> <span class="s2">"tab:green"</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">z</span><span class="p">]</span>
-<span class="n">ax</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">bar</span><span class="p">(</span><span class="n">yrs</span><span class="p">,</span> <span class="n">z</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="n">colors</span><span class="p">)</span>
+<span class="n">LineGlyph</span><span class="p">(</span><span class="n">yrs</span><span class="p">,</span> <span class="n">z</span><span class="p">)</span><span class="o">.</span><span class="n">bar</span><span class="p">(</span><span class="n">ax</span><span class="o">=</span><span class="n">ax</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">color</span><span class="o">=</span><span class="n">colors</span><span class="p">)</span>
 <span class="n">ax</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">axhline</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">"k"</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mf">0.8</span><span class="p">)</span>
 <span class="n">ax</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">set</span><span class="p">(</span>
     <span class="n">ylabel</span><span class="o">=</span><span class="s2">"standardized anomaly (σ)"</span><span class="p">,</span>
@@ -25461,13 +25463,13 @@ z = (totals - totals.mean()) / totals.std()</div>
 </pre></div>
 <div class="clipboard-copy-txt" id="cell-7">fig, ax = plt.subplots(1, 2, figsize=(14, 4))
 
-ax[0].bar(yrs, totals, color="tab:blue")
+LineGlyph(yrs, totals).bar(ax=ax[0], color="tab:blue")
 ax[0].axhline(totals.mean(), color="k", ls="--", label="2010-23 mean")
 ax[0].set(ylabel="mean MAM rainfall (mm)", title="Long-rains rainfall by year")
 ax[0].legend()
 
 colors = ["firebrick" if v &lt; 0 else "tab:green" for v in z]
-ax[1].bar(yrs, z, color=colors)
+LineGlyph(yrs, z).bar(ax=ax[1], color=colors)
 ax[1].axhline(0, color="k", lw=0.8)
 ax[1].set(
     ylabel="standardized anomaly (σ)",
@@ -25741,11 +25743,11 @@ plt.show()</div>
 </div>
 </clipboard-copy>
 </div>
-<div class="highlight-ipynb hl-python"><pre><span></span><span class="n">SERVICE_ACCOUNT</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"GEE_SERVICE_ACCOUNT"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span>
-<span class="n">SERVICE_KEY</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"GEE_SERVICE_KEY"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span>
+<div class="highlight-ipynb hl-python"><pre><span></span><span class="n">SERVICE_ACCOUNT</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"GEE_SERVICE_ACCOUNT"</span><span class="p">)</span>
+<span class="n">SERVICE_KEY</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"GEE_SERVICE_KEY"</span><span class="p">)</span>
 </pre></div>
-<div class="clipboard-copy-txt" id="cell-12">SERVICE_ACCOUNT = os.environ.get("GEE_SERVICE_ACCOUNT", "")
-SERVICE_KEY = os.environ.get("GEE_SERVICE_KEY", "")</div>
+<div class="clipboard-copy-txt" id="cell-12">SERVICE_ACCOUNT = os.environ.get("GEE_SERVICE_ACCOUNT")
+SERVICE_KEY = os.environ.get("GEE_SERVICE_KEY")</div>
 </div>
 </div>
 </div>

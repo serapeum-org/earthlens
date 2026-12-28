@@ -100,7 +100,7 @@
   
 
   <meta name="panzoom-theme" content="material">
-<meta name="panzoom-data" content='{"selectors": [".d2", ".mermaid"], "initial_zoom_level": 1.0}'> </head>
+<meta name="panzoom-data" content='{"selectors": [".mermaid", ".d2"], "initial_zoom_level": 1.0}'> </head>
   
   
     
@@ -24713,6 +24713,7 @@ series over this rainy reach produces.</p>
 <span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">cleopatra.glyphs.gridded.array_glyph</span><span class="w"> </span><span class="kn">import</span> <span class="n">Animation</span><span class="p">,</span> <span class="n">FrameLabel</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">cleopatra.glyphs.primitives.line_glyph</span><span class="w"> </span><span class="kn">import</span> <span class="n">LineGlyph</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">cleopatra.styling.colors</span><span class="w"> </span><span class="kn">import</span> <span class="n">DATA_STYLES</span><span class="p">,</span> <span class="n">resolve_colormap</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">IPython.display</span><span class="w"> </span><span class="kn">import</span> <span class="n">Image</span><span class="p">,</span> <span class="n">display</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">loguru</span><span class="w"> </span><span class="kn">import</span> <span class="n">logger</span>
@@ -24734,6 +24735,7 @@ import digitalearth as de
 import matplotlib.pyplot as plt
 import numpy as np
 from cleopatra.glyphs.gridded.array_glyph import Animation, FrameLabel
+from cleopatra.glyphs.primitives.line_glyph import LineGlyph
 from cleopatra.styling.colors import DATA_STYLES, resolve_colormap
 from IPython.display import Image, display
 from loguru import logger
@@ -24759,7 +24761,8 @@ plt.rcParams["figure.dpi"] = 80</div>
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
 <p>Set the area of interest, the persistent output/cache directories, and the ffmpeg square-pad
 filter. Raw downloads and derived frames are cached under <code>out/gerd/</code> (never temp), so a re-run
-only fetches what is missing.</p>
+only fetches what is missing. The Earth Engine credentials (<code>GEE_SERVICE_ACCOUNT</code> / <code>GEE_SERVICE_KEY</code>)
+come from a repo-root <code>.env</code>.</p>
 </div>
 </div>
 </div>
@@ -25061,10 +25064,11 @@ print(f"{len(labels)} years: {labels[0]} -&gt; {labels[-1]}" if labels else "no 
     <span class="n">fig</span><span class="p">,</span> <span class="n">ax</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">idx</span><span class="p">),</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mf">2.4</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">idx</span><span class="p">),</span> <span class="mf">2.7</span><span class="p">))</span>
     <span class="n">ax</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">atleast_1d</span><span class="p">(</span><span class="n">ax</span><span class="p">)</span>
     <span class="k">for</span> <span class="n">j</span><span class="p">,</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">idx</span><span class="p">):</span>
-        <span class="n">a</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span>
-            <span class="n">dc_rgb</span><span class="o">.</span><span class="n">iloc</span><span class="p">(</span><span class="n">i</span><span class="p">)</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_array</span><span class="p">(),</span> <span class="n">dtype</span><span class="o">=</span><span class="s2">"float32"</span>
-        <span class="p">)</span>  <span class="c1"># (3, H, W) reflectance</span>
-        <span class="n">ax</span><span class="p">[</span><span class="n">j</span><span class="p">]</span><span class="o">.</span><span class="n">imshow</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">transpose</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">0</span><span class="p">))</span> <span class="o">/</span> <span class="mf">0.24</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">))</span>
+        <span class="n">dc_rgb</span><span class="o">.</span><span class="n">iloc</span><span class="p">(</span><span class="n">i</span><span class="p">)</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span>
+            <span class="n">rgb_options</span><span class="o">=</span><span class="p">{</span><span class="s2">"rgb"</span><span class="p">:</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">],</span> <span class="s2">"surface_reflectance"</span><span class="p">:</span> <span class="mf">0.24</span><span class="p">},</span>
+            <span class="n">fig</span><span class="o">=</span><span class="n">fig</span><span class="p">,</span>
+            <span class="n">ax</span><span class="o">=</span><span class="n">ax</span><span class="p">[</span><span class="n">j</span><span class="p">],</span>
+        <span class="p">)</span>
         <span class="n">ax</span><span class="p">[</span><span class="n">j</span><span class="p">]</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="n">labels</span><span class="p">[</span><span class="n">i</span><span class="p">])</span>
         <span class="n">ax</span><span class="p">[</span><span class="n">j</span><span class="p">]</span><span class="o">.</span><span class="n">set_xticks</span><span class="p">([])</span>
         <span class="n">ax</span><span class="p">[</span><span class="n">j</span><span class="p">]</span><span class="o">.</span><span class="n">set_yticks</span><span class="p">([])</span>
@@ -25080,10 +25084,11 @@ print(f"{len(labels)} years: {labels[0]} -&gt; {labels[-1]}" if labels else "no 
     fig, ax = plt.subplots(1, len(idx), figsize=(2.4 * len(idx), 2.7))
     ax = np.atleast_1d(ax)
     for j, i in enumerate(idx):
-        a = np.asarray(
-            dc_rgb.iloc(i).io.read_array(), dtype="float32"
-        )  # (3, H, W) reflectance
-        ax[j].imshow(np.clip(np.transpose(a, (1, 2, 0)) / 0.24, 0.0, 1.0))
+        dc_rgb.iloc(i).plot(
+            rgb_options={"rgb": [0, 1, 2], "surface_reflectance": 0.24},
+            fig=fig,
+            ax=ax[j],
+        )
         ax[j].set_title(labels[i])
         ax[j].set_xticks([])
         ax[j].set_yticks([])
@@ -25380,7 +25385,9 @@ else:
         <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">dc_ndwi</span><span class="o">.</span><span class="n">time_length</span><span class="p">)</span>
     <span class="p">]</span>
     <span class="n">fig</span><span class="p">,</span> <span class="n">ax</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">8</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span>
-    <span class="n">ax</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="nb">list</span><span class="p">(</span><span class="n">dc_ndwi</span><span class="o">.</span><span class="n">time</span><span class="p">),</span> <span class="n">areas</span><span class="p">,</span> <span class="n">marker</span><span class="o">=</span><span class="s2">"o"</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">"tab:blue"</span><span class="p">)</span>
+    <span class="n">LineGlyph</span><span class="p">(</span><span class="nb">list</span><span class="p">(</span><span class="n">dc_ndwi</span><span class="o">.</span><span class="n">time</span><span class="p">),</span> <span class="n">areas</span><span class="p">,</span> <span class="n">marker</span><span class="o">=</span><span class="s2">"o"</span><span class="p">,</span> <span class="n">line_width</span><span class="o">=</span><span class="mf">1.5</span><span class="p">)</span><span class="o">.</span><span class="n">line</span><span class="p">(</span>
+        <span class="n">ax</span><span class="o">=</span><span class="n">ax</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">"tab:blue"</span>
+    <span class="p">)</span>
     <span class="n">ax</span><span class="o">.</span><span class="n">set</span><span class="p">(</span>
         <span class="n">ylabel</span><span class="o">=</span><span class="s2">"water surface area (km^2)"</span><span class="p">,</span>
         <span class="n">title</span><span class="o">=</span><span class="s2">"GERD reservoir water-surface area, 2013 -&gt; 2025"</span><span class="p">,</span>
@@ -25399,7 +25406,9 @@ else:
         for i in range(dc_ndwi.time_length)
     ]
     fig, ax = plt.subplots(figsize=(8, 4))
-    ax.plot(list(dc_ndwi.time), areas, marker="o", color="tab:blue")
+    LineGlyph(list(dc_ndwi.time), areas, marker="o", line_width=1.5).line(
+        ax=ax, color="tab:blue"
+    )
     ax.set(
         ylabel="water surface area (km^2)",
         title="GERD reservoir water-surface area, 2013 -&gt; 2025",

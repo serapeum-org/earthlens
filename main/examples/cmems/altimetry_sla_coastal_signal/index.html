@@ -100,7 +100,7 @@
   
 
   <meta name="panzoom-theme" content="material">
-<meta name="panzoom-data" content='{"selectors": [".d2", ".mermaid"], "initial_zoom_level": 1.0}'> </head>
+<meta name="panzoom-data" content='{"selectors": [".mermaid", ".d2"], "initial_zoom_level": 1.0}'> </head>
   
   
     
@@ -24795,6 +24795,7 @@ and the CMEMS <code>Catalog</code>.</p>
 <span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">cleopatra.glyphs.primitives.line_glyph</span><span class="w"> </span><span class="kn">import</span> <span class="n">LineGlyph</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pyramids.netcdf</span><span class="w"> </span><span class="kn">import</span> <span class="n">NetCDF</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">earthlens.cmems</span><span class="w"> </span><span class="kn">import</span> <span class="n">Catalog</span>
@@ -24809,6 +24810,7 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from cleopatra.glyphs.primitives.line_glyph import LineGlyph
 from pyramids.netcdf import NetCDF
 
 from earthlens.cmems import Catalog
@@ -24921,7 +24923,8 @@ else:
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
 <h2 id="download-five-years-of-daily-sla-adt-coastal-box">Download — five years of daily SLA + ADT, coastal box<a class="anchor-link" href="#download-five-years-of-daily-sla-adt-coastal-box">¶</a></h2><p>Multi-year × multi-variable × surface-only. Both fields are scalar <code>(time, lat, lon)</code> arrays so the returned NetCDF is small. We build the request
 first — source, dates, cadence, dataset, variables, the bounding box, and
-the CMEMS service credentials from the environment.</p>
+the CMEMS service credentials, read from the <code>COPERNICUSMARINE_SERVICE_USERNAME</code> /
+<code>COPERNICUSMARINE_SERVICE_PASSWORD</code> environment variables.</p>
 </div>
 </div>
 </div>
@@ -25214,8 +25217,12 @@ the regional response to North Atlantic forcing.</p>
 </clipboard-copy>
 </div>
 <div class="highlight-ipynb hl-python"><pre><span></span><span class="n">fig</span><span class="p">,</span> <span class="n">ax</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span>
-<span class="n">ax</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">dates</span><span class="p">,</span> <span class="n">series</span><span class="p">[</span><span class="s1">'sla'</span><span class="p">],</span> <span class="n">color</span><span class="o">=</span><span class="s1">'tab:gray'</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">0.4</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">'daily SLA'</span><span class="p">)</span>
-<span class="n">ax</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">dates</span><span class="p">,</span> <span class="n">sla_smoothed</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'tab:blue'</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">'30-day rolling mean'</span><span class="p">)</span>
+<span class="n">LineGlyph</span><span class="p">(</span><span class="n">dates</span><span class="p">,</span> <span class="n">series</span><span class="p">[</span><span class="s1">'sla'</span><span class="p">],</span> <span class="n">line_width</span><span class="o">=</span><span class="mf">1.5</span><span class="p">)</span><span class="o">.</span><span class="n">line</span><span class="p">(</span>
+    <span class="n">ax</span><span class="o">=</span><span class="n">ax</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'tab:gray'</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">0.4</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">'daily SLA'</span>
+<span class="p">)</span>
+<span class="n">LineGlyph</span><span class="p">(</span><span class="n">dates</span><span class="p">,</span> <span class="n">sla_smoothed</span><span class="p">,</span> <span class="n">line_width</span><span class="o">=</span><span class="mf">1.5</span><span class="p">)</span><span class="o">.</span><span class="n">line</span><span class="p">(</span>
+    <span class="n">ax</span><span class="o">=</span><span class="n">ax</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'tab:blue'</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">'30-day rolling mean'</span>
+<span class="p">)</span>
 <span class="n">ax</span><span class="o">.</span><span class="n">axhline</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'black'</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mf">0.5</span><span class="p">)</span>
 <span class="n">ax</span><span class="o">.</span><span class="n">set_xlabel</span><span class="p">(</span><span class="s1">'Date'</span><span class="p">)</span>
 <span class="n">ax</span><span class="o">.</span><span class="n">set_ylabel</span><span class="p">(</span><span class="s1">'Sea level anomaly (m)'</span><span class="p">)</span>
@@ -25225,8 +25232,12 @@ the regional response to North Atlantic forcing.</p>
 <span class="n">fig</span><span class="o">.</span><span class="n">tight_layout</span><span class="p">()</span>
 </pre></div>
 <div class="clipboard-copy-txt" id="cell-9">fig, ax = plt.subplots(figsize=(10, 4))
-ax.plot(dates, series['sla'], color='tab:gray', alpha=0.4, label='daily SLA')
-ax.plot(dates, sla_smoothed, color='tab:blue', label='30-day rolling mean')
+LineGlyph(dates, series['sla'], line_width=1.5).line(
+    ax=ax, color='tab:gray', alpha=0.4, label='daily SLA'
+)
+LineGlyph(dates, sla_smoothed, line_width=1.5).line(
+    ax=ax, color='tab:blue', label='30-day rolling mean'
+)
 ax.axhline(0, color='black', lw=0.5)
 ax.set_xlabel('Date')
 ax.set_ylabel('Sea level anomaly (m)')

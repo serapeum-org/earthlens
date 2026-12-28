@@ -100,7 +100,7 @@
   
 
   <meta name="panzoom-theme" content="material">
-<meta name="panzoom-data" content='{"selectors": [".d2", ".mermaid"], "initial_zoom_level": 1.0}'> </head>
+<meta name="panzoom-data" content='{"selectors": [".mermaid", ".d2"], "initial_zoom_level": 1.0}'> </head>
   
   
     
@@ -24838,7 +24838,7 @@ on elevation, then drops to zero by mid-summer.</p>
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
 <h2 id="setup">Setup<a class="anchor-link" href="#setup">¶</a></h2><p>All the imports up front. <code>earthlens</code> provides the unified <code>EarthLens</code> entry
 point plus <code>AggregationConfig</code> for the monthly aggregation; <code>pyramids</code> provides
-<code>Dataset</code> for reading the written GeoTIFFs; <code>numpy</code> / <code>pandas</code> / <code>matplotlib</code>
+<code>Dataset</code> for reading the written GeoTIFFs; <code>numpy</code> / <code>pandas</code> / <code>cleopatra</code>
 handle the time-series maths and plotting.</p>
 </div>
 </div>
@@ -24867,6 +24867,7 @@ handle the time-series maths and plotting.</p>
 <span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">cleopatra.glyphs.primitives.line_glyph</span><span class="w"> </span><span class="kn">import</span> <span class="n">LineGlyph</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pyramids.dataset</span><span class="w"> </span><span class="kn">import</span> <span class="n">Dataset</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">earthlens.core</span><span class="w"> </span><span class="kn">import</span> <span class="n">AggregationConfig</span><span class="p">,</span> <span class="n">EarthLens</span>
@@ -24876,6 +24877,7 @@ handle the time-series maths and plotting.</p>
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from cleopatra.glyphs.primitives.line_glyph import LineGlyph
 from pyramids.dataset import Dataset
 
 from earthlens.core import AggregationConfig, EarthLens</div>
@@ -25243,11 +25245,15 @@ when the snowpack is energetically melting vs accumulating.</p>
 </div>
 <div class="highlight-ipynb hl-python"><pre><span></span><span class="n">fig</span><span class="p">,</span> <span class="n">ax1</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">9</span><span class="p">,</span> <span class="mi">5</span><span class="p">))</span>
 <span class="n">ax1</span><span class="o">.</span><span class="n">fill_between</span><span class="p">(</span><span class="n">months</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">sde</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">0.4</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">"tab:blue"</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s2">"Snow depth [m]"</span><span class="p">)</span>
-<span class="n">ax1</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">months</span><span class="p">,</span> <span class="n">swe</span><span class="p">,</span> <span class="n">marker</span><span class="o">=</span><span class="s2">"o"</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">"tab:cyan"</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s2">"SWE [m]"</span><span class="p">)</span>
+<span class="n">LineGlyph</span><span class="p">(</span><span class="n">months</span><span class="p">,</span> <span class="n">swe</span><span class="p">,</span> <span class="n">marker</span><span class="o">=</span><span class="s2">"o"</span><span class="p">,</span> <span class="n">line_width</span><span class="o">=</span><span class="mf">1.5</span><span class="p">)</span><span class="o">.</span><span class="n">line</span><span class="p">(</span>
+    <span class="n">ax</span><span class="o">=</span><span class="n">ax1</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">"tab:cyan"</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s2">"SWE [m]"</span>
+<span class="p">)</span>
 <span class="n">ax1</span><span class="o">.</span><span class="n">set_ylabel</span><span class="p">(</span><span class="s2">"Snow [m]"</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">"tab:blue"</span><span class="p">)</span>
 
 <span class="n">ax2</span> <span class="o">=</span> <span class="n">ax1</span><span class="o">.</span><span class="n">twinx</span><span class="p">()</span>
-<span class="n">ax2</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">months</span><span class="p">,</span> <span class="n">T2m</span><span class="p">,</span> <span class="n">marker</span><span class="o">=</span><span class="s2">"^"</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">"tab:red"</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s2">"T_2m [°C]"</span><span class="p">)</span>
+<span class="n">LineGlyph</span><span class="p">(</span><span class="n">months</span><span class="p">,</span> <span class="n">T2m</span><span class="p">,</span> <span class="n">marker</span><span class="o">=</span><span class="s2">"^"</span><span class="p">,</span> <span class="n">line_width</span><span class="o">=</span><span class="mf">1.5</span><span class="p">)</span><span class="o">.</span><span class="n">line</span><span class="p">(</span>
+    <span class="n">ax</span><span class="o">=</span><span class="n">ax2</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">"tab:red"</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s2">"T_2m [°C]"</span>
+<span class="p">)</span>
 <span class="n">ax2</span><span class="o">.</span><span class="n">axhline</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">"gray"</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span> <span class="n">ls</span><span class="o">=</span><span class="s2">"--"</span><span class="p">)</span>
 <span class="n">ax2</span><span class="o">.</span><span class="n">set_ylabel</span><span class="p">(</span><span class="s2">"T_2m [°C]"</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">"tab:red"</span><span class="p">)</span>
 
@@ -25259,11 +25265,15 @@ when the snowpack is energetically melting vs accumulating.</p>
 </pre></div>
 <div class="clipboard-copy-txt" id="cell-8">fig, ax1 = plt.subplots(figsize=(9, 5))
 ax1.fill_between(months, 0, sde, alpha=0.4, color="tab:blue", label="Snow depth [m]")
-ax1.plot(months, swe, marker="o", color="tab:cyan", label="SWE [m]")
+LineGlyph(months, swe, marker="o", line_width=1.5).line(
+    ax=ax1, color="tab:cyan", label="SWE [m]"
+)
 ax1.set_ylabel("Snow [m]", color="tab:blue")
 
 ax2 = ax1.twinx()
-ax2.plot(months, T2m, marker="^", color="tab:red", label="T_2m [°C]")
+LineGlyph(months, T2m, marker="^", line_width=1.5).line(
+    ax=ax2, color="tab:red", label="T_2m [°C]"
+)
 ax2.axhline(0, color="gray", lw=0.5, ls="--")
 ax2.set_ylabel("T_2m [°C]", color="tab:red")
 

@@ -100,7 +100,7 @@
   
 
   <meta name="panzoom-theme" content="material">
-<meta name="panzoom-data" content='{"selectors": [".d2", ".mermaid"], "initial_zoom_level": 1.0}'> </head>
+<meta name="panzoom-data" content='{"selectors": [".mermaid", ".d2"], "initial_zoom_level": 1.0}'> </head>
   
   
     
@@ -24740,7 +24740,7 @@ rating curve for a gauge. Both require an explicit <code>sites=</code>.</p>
 year at a single gauge (USGS Water is a <em>tabular</em> backend → <code>download()</code>
 writes a CSV and returns a <code>DataFrame</code>).</li>
 <li><strong>Rating curve</strong> — the stage-discharge relationship for the same gauge,
-plotted with matplotlib.</li>
+plotted with cleopatra.</li>
 </ol>
 <blockquote>
 <p>No credentials needed — USGS Water is a public service. Both services are
@@ -24756,7 +24756,7 @@ keyed on a single gauge id passed via <code>sites=</code>.</p>
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h2 id="setup">Setup<a class="anchor-link" href="#setup">¶</a></h2><p>A single import cell: <code>matplotlib</code> for the rating-curve plot and the
+<h2 id="setup">Setup<a class="anchor-link" href="#setup">¶</a></h2><p>A single import cell: <code>cleopatra</code> for the rating-curve plot and the
 unified <code>EarthLens</code> entry point.</p>
 </div>
 </div>
@@ -24781,10 +24781,12 @@ unified <code>EarthLens</code> entry point.</p>
 </clipboard-copy>
 </div>
 <div class="highlight-ipynb hl-python"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">cleopatra.glyphs.primitives.line_glyph</span><span class="w"> </span><span class="kn">import</span> <span class="n">LineGlyph</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">earthlens.core</span><span class="w"> </span><span class="kn">import</span> <span class="n">EarthLens</span>
 </pre></div>
 <div class="clipboard-copy-txt" id="cell-1">import matplotlib.pyplot as plt
+from cleopatra.glyphs.primitives.line_glyph import LineGlyph
 
 from earthlens.core import EarthLens</div>
 </div>
@@ -25024,13 +25026,19 @@ rising rating curve.</p>
 </div>
 </clipboard-copy>
 </div>
-<div class="highlight-ipynb hl-python"><pre><span></span><span class="n">ax</span> <span class="o">=</span> <span class="n">ratings</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">x</span><span class="o">=</span><span class="s2">"stage"</span><span class="p">,</span> <span class="n">y</span><span class="o">=</span><span class="s2">"discharge"</span><span class="p">,</span> <span class="n">legend</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">6</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span>
+<div class="highlight-ipynb hl-python"><pre><span></span><span class="n">fig</span><span class="p">,</span> <span class="n">ax</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">6</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span>
+<span class="n">LineGlyph</span><span class="p">(</span><span class="n">ratings</span><span class="p">[</span><span class="s2">"stage"</span><span class="p">],</span> <span class="n">ratings</span><span class="p">[</span><span class="s2">"discharge"</span><span class="p">],</span> <span class="n">line_width</span><span class="o">=</span><span class="mf">1.5</span><span class="p">)</span><span class="o">.</span><span class="n">line</span><span class="p">(</span>
+    <span class="n">ax</span><span class="o">=</span><span class="n">ax</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">"C0"</span>
+<span class="p">)</span>
 <span class="n">ax</span><span class="o">.</span><span class="n">set_xlabel</span><span class="p">(</span><span class="s2">"Stage (ft)"</span><span class="p">)</span>
 <span class="n">ax</span><span class="o">.</span><span class="n">set_ylabel</span><span class="p">(</span><span class="s2">"Discharge (ft3/s)"</span><span class="p">)</span>
 <span class="n">ax</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="s2">"Stage-discharge rating curve"</span><span class="p">)</span>
 <span class="n">plt</span><span class="o">.</span><span class="n">tight_layout</span><span class="p">()</span>
 </pre></div>
-<div class="clipboard-copy-txt" id="cell-6">ax = ratings.plot(x="stage", y="discharge", legend=False, figsize=(6, 4))
+<div class="clipboard-copy-txt" id="cell-6">fig, ax = plt.subplots(figsize=(6, 4))
+LineGlyph(ratings["stage"], ratings["discharge"], line_width=1.5).line(
+    ax=ax, color="C0"
+)
 ax.set_xlabel("Stage (ft)")
 ax.set_ylabel("Discharge (ft3/s)")
 ax.set_title("Stage-discharge rating curve")

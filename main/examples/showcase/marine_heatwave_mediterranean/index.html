@@ -100,7 +100,7 @@
   
 
   <meta name="panzoom-theme" content="material">
-<meta name="panzoom-data" content='{"selectors": [".d2", ".mermaid"], "initial_zoom_level": 1.0}'> </head>
+<meta name="panzoom-data" content='{"selectors": [".mermaid", ".d2"], "initial_zoom_level": 1.0}'> </head>
   
   
     
@@ -24928,6 +24928,7 @@ span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 
 <span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">cleopatra.glyphs.primitives.line_glyph</span><span class="w"> </span><span class="kn">import</span> <span class="n">LineGlyph</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">loguru</span><span class="w"> </span><span class="kn">import</span> <span class="n">logger</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pyramids.netcdf</span><span class="w"> </span><span class="kn">import</span> <span class="n">NetCDF</span>
 
@@ -24943,6 +24944,7 @@ import tempfile
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from cleopatra.glyphs.primitives.line_glyph import LineGlyph
 from loguru import logger
 from pyramids.netcdf import NetCDF
 
@@ -24989,11 +24991,11 @@ COPERNICUSMARINE_SERVICE_PASSWORD="your-password"
 </div>
 </clipboard-copy>
 </div>
-<div class="highlight-ipynb hl-python"><pre><span></span><span class="n">USER</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"COPERNICUSMARINE_SERVICE_USERNAME"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span>
-<span class="n">PWD</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"COPERNICUSMARINE_SERVICE_PASSWORD"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span>
+<div class="highlight-ipynb hl-python"><pre><span></span><span class="n">USER</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"COPERNICUSMARINE_SERVICE_USERNAME"</span><span class="p">)</span>
+<span class="n">PWD</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"COPERNICUSMARINE_SERVICE_PASSWORD"</span><span class="p">)</span>
 </pre></div>
-<div class="clipboard-copy-txt" id="cell-2">USER = os.environ.get("COPERNICUSMARINE_SERVICE_USERNAME", "")
-PWD = os.environ.get("COPERNICUSMARINE_SERVICE_PASSWORD", "")</div>
+<div class="clipboard-copy-txt" id="cell-2">USER = os.environ.get("COPERNICUSMARINE_SERVICE_USERNAME")
+PWD = os.environ.get("COPERNICUSMARINE_SERVICE_PASSWORD")</div>
 </div>
 </div>
 </div>
@@ -25275,13 +25277,11 @@ if sst_ts is not None:
 </div>
 <div class="highlight-ipynb hl-python"><pre><span></span><span class="k">if</span> <span class="n">sst_ts</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
     <span class="n">fig</span><span class="p">,</span> <span class="n">ax</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">9</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span>
-    <span class="n">ax</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">367</span><span class="p">),</span> <span class="n">clim</span><span class="p">[</span><span class="mi">1</span><span class="p">:],</span> <span class="n">label</span><span class="o">=</span><span class="s2">"climatology (mean)"</span><span class="p">)</span>
-    <span class="n">ax</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span>
-        <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">367</span><span class="p">),</span>
-        <span class="n">p90</span><span class="p">[</span><span class="mi">1</span><span class="p">:],</span>
-        <span class="s2">"--"</span><span class="p">,</span>
-        <span class="n">color</span><span class="o">=</span><span class="s2">"firebrick"</span><span class="p">,</span>
-        <span class="n">label</span><span class="o">=</span><span class="s2">"90th percentile (MHW threshold)"</span><span class="p">,</span>
+    <span class="n">LineGlyph</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">367</span><span class="p">),</span> <span class="n">clim</span><span class="p">[</span><span class="mi">1</span><span class="p">:],</span> <span class="n">line_width</span><span class="o">=</span><span class="mf">1.5</span><span class="p">)</span><span class="o">.</span><span class="n">line</span><span class="p">(</span>
+        <span class="n">ax</span><span class="o">=</span><span class="n">ax</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">"C0"</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s2">"climatology (mean)"</span>
+    <span class="p">)</span>
+    <span class="n">LineGlyph</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">367</span><span class="p">),</span> <span class="n">p90</span><span class="p">[</span><span class="mi">1</span><span class="p">:],</span> <span class="n">linestyle</span><span class="o">=</span><span class="s2">"--"</span><span class="p">,</span> <span class="n">line_width</span><span class="o">=</span><span class="mf">1.5</span><span class="p">)</span><span class="o">.</span><span class="n">line</span><span class="p">(</span>
+        <span class="n">ax</span><span class="o">=</span><span class="n">ax</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">"firebrick"</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s2">"90th percentile (MHW threshold)"</span>
     <span class="p">)</span>
     <span class="n">ax</span><span class="o">.</span><span class="n">set</span><span class="p">(</span>
         <span class="n">xlabel</span><span class="o">=</span><span class="s2">"day of year"</span><span class="p">,</span>
@@ -25293,13 +25293,11 @@ if sst_ts is not None:
 </pre></div>
 <div class="clipboard-copy-txt" id="cell-7">if sst_ts is not None:
     fig, ax = plt.subplots(figsize=(9, 4))
-    ax.plot(range(1, 367), clim[1:], label="climatology (mean)")
-    ax.plot(
-        range(1, 367),
-        p90[1:],
-        "--",
-        color="firebrick",
-        label="90th percentile (MHW threshold)",
+    LineGlyph(range(1, 367), clim[1:], line_width=1.5).line(
+        ax=ax, color="C0", label="climatology (mean)"
+    )
+    LineGlyph(range(1, 367), p90[1:], linestyle="--", line_width=1.5).line(
+        ax=ax, color="firebrick", label="90th percentile (MHW threshold)"
     )
     ax.set(
         xlabel="day of year",
@@ -25515,21 +25513,14 @@ if sst_ts is not None:
 </div>
 <div class="highlight-ipynb hl-python"><pre><span></span><span class="k">if</span> <span class="n">sst_ts</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
     <span class="n">fig</span><span class="p">,</span> <span class="n">ax</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">11</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span>
-    <span class="n">ax</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">recent</span><span class="o">.</span><span class="n">index</span><span class="p">,</span> <span class="n">recent</span><span class="o">.</span><span class="n">values</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">"0.3"</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mf">0.9</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s2">"daily SST"</span><span class="p">)</span>
-    <span class="n">ax</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span>
-        <span class="n">recent</span><span class="o">.</span><span class="n">index</span><span class="p">,</span>
-        <span class="n">clim_recent</span><span class="o">.</span><span class="n">values</span><span class="p">,</span>
-        <span class="n">color</span><span class="o">=</span><span class="s2">"tab:blue"</span><span class="p">,</span>
-        <span class="n">lw</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
-        <span class="n">label</span><span class="o">=</span><span class="s2">"climatology"</span><span class="p">,</span>
+    <span class="n">LineGlyph</span><span class="p">(</span><span class="n">recent</span><span class="o">.</span><span class="n">index</span><span class="p">,</span> <span class="n">recent</span><span class="o">.</span><span class="n">values</span><span class="p">,</span> <span class="n">line_width</span><span class="o">=</span><span class="mf">0.9</span><span class="p">)</span><span class="o">.</span><span class="n">line</span><span class="p">(</span>
+        <span class="n">ax</span><span class="o">=</span><span class="n">ax</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">"0.3"</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s2">"daily SST"</span>
     <span class="p">)</span>
-    <span class="n">ax</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span>
-        <span class="n">recent</span><span class="o">.</span><span class="n">index</span><span class="p">,</span>
-        <span class="n">thr_recent</span><span class="o">.</span><span class="n">values</span><span class="p">,</span>
-        <span class="s2">"--"</span><span class="p">,</span>
-        <span class="n">color</span><span class="o">=</span><span class="s2">"firebrick"</span><span class="p">,</span>
-        <span class="n">lw</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
-        <span class="n">label</span><span class="o">=</span><span class="s2">"90th pct threshold"</span><span class="p">,</span>
+    <span class="n">LineGlyph</span><span class="p">(</span><span class="n">recent</span><span class="o">.</span><span class="n">index</span><span class="p">,</span> <span class="n">clim_recent</span><span class="o">.</span><span class="n">values</span><span class="p">,</span> <span class="n">line_width</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">line</span><span class="p">(</span>
+        <span class="n">ax</span><span class="o">=</span><span class="n">ax</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">"tab:blue"</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s2">"climatology"</span>
+    <span class="p">)</span>
+    <span class="n">LineGlyph</span><span class="p">(</span><span class="n">recent</span><span class="o">.</span><span class="n">index</span><span class="p">,</span> <span class="n">thr_recent</span><span class="o">.</span><span class="n">values</span><span class="p">,</span> <span class="n">linestyle</span><span class="o">=</span><span class="s2">"--"</span><span class="p">,</span> <span class="n">line_width</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">line</span><span class="p">(</span>
+        <span class="n">ax</span><span class="o">=</span><span class="n">ax</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">"firebrick"</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s2">"90th pct threshold"</span>
     <span class="p">)</span>
     <span class="n">ax</span><span class="o">.</span><span class="n">fill_between</span><span class="p">(</span>
         <span class="n">recent</span><span class="o">.</span><span class="n">index</span><span class="p">,</span>
@@ -25546,21 +25537,14 @@ if sst_ts is not None:
 </pre></div>
 <div class="clipboard-copy-txt" id="cell-11">if sst_ts is not None:
     fig, ax = plt.subplots(figsize=(11, 4))
-    ax.plot(recent.index, recent.values, color="0.3", lw=0.9, label="daily SST")
-    ax.plot(
-        recent.index,
-        clim_recent.values,
-        color="tab:blue",
-        lw=1,
-        label="climatology",
+    LineGlyph(recent.index, recent.values, line_width=0.9).line(
+        ax=ax, color="0.3", label="daily SST"
     )
-    ax.plot(
-        recent.index,
-        thr_recent.values,
-        "--",
-        color="firebrick",
-        lw=1,
-        label="90th pct threshold",
+    LineGlyph(recent.index, clim_recent.values, line_width=1).line(
+        ax=ax, color="tab:blue", label="climatology"
+    )
+    LineGlyph(recent.index, thr_recent.values, linestyle="--", line_width=1).line(
+        ax=ax, color="firebrick", label="90th pct threshold"
     )
     ax.fill_between(
         recent.index,

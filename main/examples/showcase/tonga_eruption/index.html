@@ -100,7 +100,7 @@
   
 
   <meta name="panzoom-theme" content="material">
-<meta name="panzoom-data" content='{"selectors": [".d2", ".mermaid"], "initial_zoom_level": 1.0}'> </head>
+<meta name="panzoom-data" content='{"selectors": [".mermaid", ".d2"], "initial_zoom_level": 1.0}'> </head>
   
   
     
@@ -24894,17 +24894,13 @@ GEE_SERVICE_KEY="/path/to/your/service-account-key.json"
 </div>
 <div class="highlight-ipynb hl-python"><pre><span></span><span class="n">load_dotenv</span><span class="p">(</span><span class="n">find_dotenv</span><span class="p">(</span><span class="n">usecwd</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
 
-<span class="n">SERVICE_ACCOUNT</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"GEE_SERVICE_ACCOUNT"</span><span class="p">]</span>
-<span class="n">SERVICE_KEY</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"GEE_SERVICE_KEY"</span><span class="p">]</span>
-<span class="k">if</span> <span class="nb">any</span><span class="p">(</span><span class="n">x</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="p">(</span><span class="n">SERVICE_ACCOUNT</span><span class="p">,</span> <span class="n">SERVICE_KEY</span><span class="p">)):</span>
-    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Missing credentials in .env"</span><span class="p">)</span>
+<span class="n">SERVICE_ACCOUNT</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"GEE_SERVICE_ACCOUNT"</span><span class="p">)</span>
+<span class="n">SERVICE_KEY</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"GEE_SERVICE_KEY"</span><span class="p">)</span>
 </pre></div>
 <div class="clipboard-copy-txt" id="cell-2">load_dotenv(find_dotenv(usecwd=True))
 
-SERVICE_ACCOUNT = os.environ["GEE_SERVICE_ACCOUNT"]
-SERVICE_KEY = os.environ["GEE_SERVICE_KEY"]
-if any(x is None for x in (SERVICE_ACCOUNT, SERVICE_KEY)):
-    raise ValueError("Missing credentials in .env")</div>
+SERVICE_ACCOUNT = os.environ.get("GEE_SERVICE_ACCOUNT")
+SERVICE_KEY = os.environ.get("GEE_SERVICE_KEY")</div>
 </div>
 </div>
 </div>
@@ -25058,7 +25054,7 @@ before = before_rasters[0]</div>
 <span class="n">after_scene</span><span class="o">.</span><span class="n">authenticate</span><span class="p">(</span><span class="n">service_account</span><span class="o">=</span><span class="n">SERVICE_ACCOUNT</span><span class="p">,</span> <span class="n">service_key</span><span class="o">=</span><span class="n">SERVICE_KEY</span><span class="p">)</span>
 <span class="n">after_rasters</span> <span class="o">=</span> <span class="n">after_scene</span><span class="o">.</span><span class="n">load</span><span class="p">()</span>
 <span class="n">after</span> <span class="o">=</span> <span class="n">after_rasters</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
-<span class="nb">print</span><span class="p">(</span><span class="s2">"composites:"</span><span class="p">,</span> <span class="nb">bool</span><span class="p">(</span><span class="n">before</span><span class="p">),</span> <span class="nb">bool</span><span class="p">(</span><span class="n">after</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"composites:"</span><span class="p">,</span> <span class="n">before</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">,</span> <span class="n">after</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">)</span>
 </pre></div>
 <div class="clipboard-copy-txt" id="cell-5">after_scene = EarthLens(
     data_source="gee",
@@ -25074,7 +25070,7 @@ before = before_rasters[0]</div>
 after_scene.authenticate(service_account=SERVICE_ACCOUNT, service_key=SERVICE_KEY)
 after_rasters = after_scene.load()
 after = after_rasters[0]
-print("composites:", bool(before), bool(after))</div>
+print("composites:", before is not None, after is not None)</div>
 </div>
 </div>
 </div>
@@ -25110,7 +25106,7 @@ print("composites:", bool(before), bool(after))</div>
 </div>
 </clipboard-copy>
 </div>
-<div class="highlight-ipynb hl-python"><pre><span></span><span class="k">if</span> <span class="n">before</span> <span class="ow">and</span> <span class="n">after</span><span class="p">:</span>
+<div class="highlight-ipynb hl-python"><pre><span></span><span class="k">if</span> <span class="n">before</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">after</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
     <span class="n">fig</span><span class="p">,</span> <span class="n">ax</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">12</span><span class="p">,</span> <span class="mi">6</span><span class="p">))</span>
     <span class="n">before</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span>
         <span class="n">rgb_options</span><span class="o">=</span><span class="p">{</span><span class="s2">"rgb"</span><span class="p">:</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">],</span> <span class="s2">"percentile"</span><span class="p">:</span> <span class="mi">2</span><span class="p">},</span>
@@ -25130,7 +25126,7 @@ print("composites:", bool(before), bool(after))</div>
 <span class="k">else</span><span class="p">:</span>
     <span class="nb">print</span><span class="p">(</span><span class="s2">"no scenes - set GEE credentials and rerun"</span><span class="p">)</span>
 </pre></div>
-<div class="clipboard-copy-txt" id="cell-6">if before and after:
+<div class="clipboard-copy-txt" id="cell-6">if before is not None and after is not None:
     fig, ax = plt.subplots(1, 2, figsize=(12, 6))
     before.plot(
         rgb_options={"rgb": [0, 1, 2], "percentile": 2},

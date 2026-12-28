@@ -100,7 +100,7 @@
   
 
   <meta name="panzoom-theme" content="material">
-<meta name="panzoom-data" content='{"selectors": [".d2", ".mermaid"], "initial_zoom_level": 1.0}'> </head>
+<meta name="panzoom-data" content='{"selectors": [".mermaid", ".d2"], "initial_zoom_level": 1.0}'> </head>
   
   
     
@@ -24664,6 +24664,9 @@ capabilities of the <code>nrel</code> backend:</p>
 <code>(point, year)</code>, throttled to the NREL rate limit).</li>
 </ul>
 <p>It also explains why the backend rejects an <code>aggregate=</code> argument.</p>
+<p>Every call needs a free API key and the email that registered it, read from the
+<code>NREL_API_KEY</code> / <code>NREL_EMAIL</code> environment variables — register at
+<a href="https://developer.nlr.gov/signup/">https://developer.nlr.gov/signup/</a>.</p>
 </div>
 </div>
 </div>
@@ -24692,8 +24695,8 @@ capabilities of the <code>nrel</code> backend:</p>
 <span class="kn">from</span><span class="w"> </span><span class="nn">earthlens.core</span><span class="w"> </span><span class="kn">import</span> <span class="n">EarthLens</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">earthlens.nrel</span><span class="w"> </span><span class="kn">import</span> <span class="n">Catalog</span>
 
-<span class="n">API_KEY</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"NREL_API_KEY"</span><span class="p">]</span>
-<span class="n">EMAIL</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"NREL_EMAIL"</span><span class="p">]</span>
+<span class="n">API_KEY</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"NREL_API_KEY"</span><span class="p">)</span>
+<span class="n">EMAIL</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"NREL_EMAIL"</span><span class="p">)</span>
 <span class="n">OUT</span> <span class="o">=</span> <span class="n">tempfile</span><span class="o">.</span><span class="n">mkdtemp</span><span class="p">()</span>
 </pre></div>
 <div class="clipboard-copy-txt" id="cell-1">import os
@@ -24702,8 +24705,8 @@ import tempfile
 from earthlens.core import EarthLens
 from earthlens.nrel import Catalog
 
-API_KEY = os.environ["NREL_API_KEY"]
-EMAIL = os.environ["NREL_EMAIL"]
+API_KEY = os.environ.get("NREL_API_KEY")
+EMAIL = os.environ.get("NREL_EMAIL")
 OUT = tempfile.mkdtemp()</div>
 </div>
 </div>

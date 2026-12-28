@@ -100,7 +100,7 @@
   
 
   <meta name="panzoom-theme" content="material">
-<meta name="panzoom-data" content='{"selectors": [".d2", ".mermaid"], "initial_zoom_level": 1.0}'> </head>
+<meta name="panzoom-data" content='{"selectors": [".mermaid", ".d2"], "initial_zoom_level": 1.0}'> </head>
   
   
     
@@ -24932,21 +24932,21 @@ GEE_SERVICE_KEY="/path/to/your/service-account-key.json"
 </div>
 <div class="highlight-ipynb hl-python"><pre><span></span><span class="n">load_dotenv</span><span class="p">(</span><span class="n">find_dotenv</span><span class="p">(</span><span class="n">usecwd</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
 
-<span class="n">SERVICE_ACCOUNT</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span>
+<span class="n">SERVICE_ACCOUNT</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
     <span class="s2">"GEE_SERVICE_ACCOUNT"</span>
-<span class="p">]</span>  <span class="c1"># Earth Engine service-account email (.env)</span>
-<span class="n">SERVICE_KEY</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span>
+<span class="p">)</span>  <span class="c1"># Earth Engine service-account email (.env)</span>
+<span class="n">SERVICE_KEY</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
     <span class="s2">"GEE_SERVICE_KEY"</span>
-<span class="p">]</span>  <span class="c1"># path to the service-account JSON key (.env)</span>
+<span class="p">)</span>  <span class="c1"># path to the service-account JSON key (.env)</span>
 </pre></div>
 <div class="clipboard-copy-txt" id="cell-2">load_dotenv(find_dotenv(usecwd=True))
 
-SERVICE_ACCOUNT = os.environ[
+SERVICE_ACCOUNT = os.environ.get(
     "GEE_SERVICE_ACCOUNT"
-]  # Earth Engine service-account email (.env)
-SERVICE_KEY = os.environ[
+)  # Earth Engine service-account email (.env)
+SERVICE_KEY = os.environ.get(
     "GEE_SERVICE_KEY"
-]  # path to the service-account JSON key (.env)</div>
+)  # path to the service-account JSON key (.env)</div>
 </div>
 </div>
 </div>

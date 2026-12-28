@@ -100,7 +100,7 @@
   
 
   <meta name="panzoom-theme" content="material">
-<meta name="panzoom-data" content='{"selectors": [".d2", ".mermaid"], "initial_zoom_level": 1.0}'> </head>
+<meta name="panzoom-data" content='{"selectors": [".mermaid", ".d2"], "initial_zoom_level": 1.0}'> </head>
   
   
     
@@ -24618,6 +24618,7 @@ cross-section a user would pull to size a cable route or a survey line.</p>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">cleopatra.glyphs.primitives.line_glyph</span><span class="w"> </span><span class="kn">import</span> <span class="n">LineGlyph</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pyramids.dataset</span><span class="w"> </span><span class="kn">import</span> <span class="n">Dataset</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">earthlens.core</span><span class="w"> </span><span class="kn">import</span> <span class="n">EarthLens</span>
@@ -24626,6 +24627,7 @@ cross-section a user would pull to size a cable route or a survey line.</p>
 
 import matplotlib.pyplot as plt
 import numpy as np
+from cleopatra.glyphs.primitives.line_glyph import LineGlyph
 from pyramids.dataset import Dataset
 
 from earthlens.core import EarthLens</div>
@@ -24762,7 +24764,7 @@ print('depth range', round(np.nanmin(transect)), '..', round(np.nanmax(transect)
 </div>
 <div class="highlight-ipynb hl-python"><pre><span></span><span class="n">plt</span><span class="o">.</span><span class="n">figure</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">7</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span>
 <span class="n">plt</span><span class="o">.</span><span class="n">fill_between</span><span class="p">(</span><span class="n">lons</span><span class="p">,</span> <span class="n">transect</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nanmin</span><span class="p">(</span><span class="n">transect</span><span class="p">),</span> <span class="n">color</span><span class="o">=</span><span class="s1">'#9ecae1'</span><span class="p">)</span>
-<span class="n">plt</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">lons</span><span class="p">,</span> <span class="n">transect</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'#08519c'</span><span class="p">)</span>
+<span class="n">LineGlyph</span><span class="p">(</span><span class="n">lons</span><span class="p">,</span> <span class="n">transect</span><span class="p">,</span> <span class="n">line_width</span><span class="o">=</span><span class="mf">1.5</span><span class="p">)</span><span class="o">.</span><span class="n">line</span><span class="p">(</span><span class="n">ax</span><span class="o">=</span><span class="n">plt</span><span class="o">.</span><span class="n">gca</span><span class="p">(),</span> <span class="n">color</span><span class="o">=</span><span class="s1">'#08519c'</span><span class="p">)</span>
 <span class="n">plt</span><span class="o">.</span><span class="n">axhline</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'k'</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mf">0.8</span><span class="p">)</span>
 <span class="n">plt</span><span class="o">.</span><span class="n">axvline</span><span class="p">(</span><span class="n">shelf_break</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'crimson'</span><span class="p">,</span> <span class="n">ls</span><span class="o">=</span><span class="s1">'--'</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">'~200 m shelf break'</span><span class="p">)</span>
 <span class="n">plt</span><span class="o">.</span><span class="n">xlabel</span><span class="p">(</span><span class="s1">'longitude (deg)'</span><span class="p">)</span>
@@ -24773,7 +24775,7 @@ print('depth range', round(np.nanmin(transect)), '..', round(np.nanmax(transect)
 </pre></div>
 <div class="clipboard-copy-txt" id="cell-4">plt.figure(figsize=(7, 4))
 plt.fill_between(lons, transect, np.nanmin(transect), color='#9ecae1')
-plt.plot(lons, transect, color='#08519c')
+LineGlyph(lons, transect, line_width=1.5).line(ax=plt.gca(), color='#08519c')
 plt.axhline(0, color='k', lw=0.8)
 plt.axvline(shelf_break, color='crimson', ls='--', lw=1, label='~200 m shelf break')
 plt.xlabel('longitude (deg)')

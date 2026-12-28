@@ -100,7 +100,7 @@
   
 
   <meta name="panzoom-theme" content="material">
-<meta name="panzoom-data" content='{"selectors": [".d2", ".mermaid"], "initial_zoom_level": 1.0}'> </head>
+<meta name="panzoom-data" content='{"selectors": [".mermaid", ".d2"], "initial_zoom_level": 1.0}'> </head>
   
   
     
@@ -24651,6 +24651,7 @@ naming <code>GFW_API_KEY</code>.</p>
 <div class="highlight-ipynb hl-python"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">tempfile</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">cleopatra.glyphs.primitives.line_glyph</span><span class="w"> </span><span class="kn">import</span> <span class="n">LineGlyph</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">earthlens.core</span><span class="w"> </span><span class="kn">import</span> <span class="n">EarthLens</span>
 
@@ -24659,6 +24660,7 @@ naming <code>GFW_API_KEY</code>.</p>
 <div class="clipboard-copy-txt" id="cell-1">import tempfile
 
 import matplotlib.pyplot as plt
+from cleopatra.glyphs.primitives.line_glyph import LineGlyph
 
 from earthlens.core import EarthLens
 
@@ -24757,11 +24759,8 @@ here — plot the annual series:</p>
 </clipboard-copy>
 </div>
 <div class="highlight-ipynb hl-python"><pre><span></span><span class="n">fig</span><span class="p">,</span> <span class="n">ax</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">11</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span>
-<span class="n">ax</span><span class="o">.</span><span class="n">bar</span><span class="p">(</span>
-    <span class="n">loss</span><span class="p">[</span><span class="s2">"umd_tree_cover_loss__year"</span><span class="p">],</span>
-    <span class="n">loss</span><span class="p">[</span><span class="s2">"umd_tree_cover_loss__ha"</span><span class="p">],</span>
-    <span class="n">color</span><span class="o">=</span><span class="s2">"tab:green"</span><span class="p">,</span>
-    <span class="n">alpha</span><span class="o">=</span><span class="mf">0.8</span><span class="p">,</span>
+<span class="n">LineGlyph</span><span class="p">(</span><span class="n">loss</span><span class="p">[</span><span class="s2">"umd_tree_cover_loss__year"</span><span class="p">],</span> <span class="n">loss</span><span class="p">[</span><span class="s2">"umd_tree_cover_loss__ha"</span><span class="p">])</span><span class="o">.</span><span class="n">bar</span><span class="p">(</span>
+    <span class="n">ax</span><span class="o">=</span><span class="n">ax</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">"tab:green"</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">0.8</span>
 <span class="p">)</span>
 <span class="n">ax</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="s2">"Kenya — annual tree-cover loss (canopy &gt;= 30%)"</span><span class="p">)</span>
 <span class="n">ax</span><span class="o">.</span><span class="n">set_xlabel</span><span class="p">(</span><span class="s2">"year"</span><span class="p">)</span>
@@ -24769,11 +24768,8 @@ here — plot the annual series:</p>
 <span class="n">fig</span><span class="o">.</span><span class="n">tight_layout</span><span class="p">()</span>
 </pre></div>
 <div class="clipboard-copy-txt" id="cell-3">fig, ax = plt.subplots(figsize=(11, 4))
-ax.bar(
-    loss["umd_tree_cover_loss__year"],
-    loss["umd_tree_cover_loss__ha"],
-    color="tab:green",
-    alpha=0.8,
+LineGlyph(loss["umd_tree_cover_loss__year"], loss["umd_tree_cover_loss__ha"]).bar(
+    ax=ax, color="tab:green", alpha=0.8
 )
 ax.set_title("Kenya — annual tree-cover loss (canopy &gt;= 30%)")
 ax.set_xlabel("year")

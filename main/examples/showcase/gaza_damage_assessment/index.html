@@ -100,7 +100,7 @@
   
 
   <meta name="panzoom-theme" content="material">
-<meta name="panzoom-data" content='{"selectors": [".d2", ".mermaid"], "initial_zoom_level": 1.0}'> </head>
+<meta name="panzoom-data" content='{"selectors": [".mermaid", ".d2"], "initial_zoom_level": 1.0}'> </head>
   
   
     
@@ -24971,7 +24971,7 @@ lists).</li>
 <li><strong>Animated true colour</strong> — the same scenes as a real-colour GIF.</li>
 <li><strong>NDVI before / after / change</strong> maps with <code>Dataset.plot()</code>.</li>
 <li><strong>Animated NDVI</strong> across the windows with <code>DatasetCollection.plot().save_animation()</code>.</li>
-<li><strong>NDVI timeline</strong> (matplotlib chart).</li>
+<li><strong>NDVI timeline</strong> (cleopatra chart).</li>
 </ol>
 <p>NDVI = (NIR − Red)/(NIR + Red): high over vegetation, near zero over bare ground.</p>
 <blockquote>
@@ -25023,6 +25023,7 @@ lists).</li>
 <span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">cleopatra.glyphs.primitives.line_glyph</span><span class="w"> </span><span class="kn">import</span> <span class="n">LineGlyph</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">IPython.display</span><span class="w"> </span><span class="kn">import</span> <span class="n">Image</span><span class="p">,</span> <span class="n">display</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">loguru</span><span class="w"> </span><span class="kn">import</span> <span class="n">logger</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pyramids.dataset</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>  <span class="c1"># pyramids' own IO + plotting</span>
@@ -25031,7 +25032,7 @@ lists).</li>
     <span class="n">GeoReference</span><span class="p">,</span>
 <span class="p">)</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">earthlens.gee.auth</span><span class="w"> </span><span class="kn">import</span> <span class="n">EarthEngineAuth</span>  <span class="c1"># service-account -&gt; ee.Initialize</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">earthlens.core</span><span class="w"> </span><span class="kn">import</span> <span class="n">EarthLens</span>
 
 <span class="n">warnings</span><span class="o">.</span><span class="n">filterwarnings</span><span class="p">(</span><span class="s2">"ignore"</span><span class="p">)</span>
 <span class="n">logger</span><span class="o">.</span><span class="n">remove</span><span class="p">()</span>  <span class="c1"># silence earthlens / pyramids log chatter</span>
@@ -25056,6 +25057,7 @@ import ee
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from cleopatra.glyphs.primitives.line_glyph import LineGlyph
 from IPython.display import Image, display
 from loguru import logger
 from pyramids.dataset import (  # pyramids' own IO + plotting
@@ -25064,7 +25066,7 @@ from pyramids.dataset import (  # pyramids' own IO + plotting
     GeoReference,
 )
 
-from earthlens.gee.auth import EarthEngineAuth  # service-account -&gt; ee.Initialize
+from earthlens.core import EarthLens
 
 warnings.filterwarnings("ignore")
 logger.remove()  # silence earthlens / pyramids log chatter
@@ -25118,23 +25120,19 @@ GEE_SERVICE_KEY="/path/to/your/service-account-key.json"
 
 <span class="n">load_dotenv</span><span class="p">(</span><span class="n">find_dotenv</span><span class="p">(</span><span class="n">usecwd</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
 
-<span class="n">SERVICE_ACCOUNT</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span>
+<span class="n">SERVICE_ACCOUNT</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
     <span class="s2">"GEE_SERVICE_ACCOUNT"</span>
-<span class="p">]</span>  <span class="c1"># Earth Engine service-account email</span>
-<span class="n">SERVICE_KEY</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"GEE_SERVICE_KEY"</span><span class="p">]</span>  <span class="c1"># path to the service-account JSON key</span>
-<span class="k">if</span> <span class="nb">any</span><span class="p">(</span><span class="n">x</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="p">(</span><span class="n">SERVICE_ACCOUNT</span><span class="p">,</span> <span class="n">SERVICE_KEY</span><span class="p">)):</span>
-    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Missing credentials in .env"</span><span class="p">)</span>
+<span class="p">)</span>  <span class="c1"># Earth Engine service-account email</span>
+<span class="n">SERVICE_KEY</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"GEE_SERVICE_KEY"</span><span class="p">)</span>  <span class="c1"># path to the service-account JSON key</span>
 </pre></div>
 <div class="clipboard-copy-txt" id="cell-2">from dotenv import find_dotenv, load_dotenv
 
 load_dotenv(find_dotenv(usecwd=True))
 
-SERVICE_ACCOUNT = os.environ[
+SERVICE_ACCOUNT = os.environ.get(
     "GEE_SERVICE_ACCOUNT"
-]  # Earth Engine service-account email
-SERVICE_KEY = os.environ["GEE_SERVICE_KEY"]  # path to the service-account JSON key
-if any(x is None for x in (SERVICE_ACCOUNT, SERVICE_KEY)):
-    raise ValueError("Missing credentials in .env")</div>
+)  # Earth Engine service-account email
+SERVICE_KEY = os.environ.get("GEE_SERVICE_KEY")  # path to the service-account JSON key</div>
 </div>
 </div>
 </div>
@@ -25212,7 +25210,7 @@ rgb_dir, ndvi_dir = tempfile.mkdtemp(dir=SCRATCH), tempfile.mkdtemp(dir=SCRATCH)
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
 <h3 id="authenticate-earth-engine-then-the-cloud-masked-composite-recipe">Authenticate Earth Engine, then the cloud-masked composite recipe<a class="anchor-link" href="#authenticate-earth-engine-then-the-cloud-masked-composite-recipe">¶</a></h3><p>Per-pixel cloud masking is not exposed by the <code>EarthLens</code> GEE facade, so we initialise Earth Engine
-through earthlens's <code>EarthEngineAuth</code> (the same service-account path the facade uses) and then
+through the facade's <code>authenticate()</code> (it calls <code>ee.Initialize</code> for the whole session) and then
 composite with raw <code>ee</code>. <code>composite_tif()</code> builds one cloud-masked median composite over a date window
 in five steps:</p>
 <ol>
@@ -25248,7 +25246,13 @@ source geotransform/EPSG so the result stays georeferenced.</p>
 </div>
 </clipboard-copy>
 </div>
-<div class="highlight-ipynb hl-python"><pre><span></span><span class="n">EarthEngineAuth</span><span class="o">.</span><span class="n">initialize</span><span class="p">(</span><span class="n">SERVICE_ACCOUNT</span><span class="p">,</span> <span class="n">SERVICE_KEY</span><span class="p">)</span>  <span class="c1"># one-time ee.Initialize</span>
+<div class="highlight-ipynb hl-python"><pre><span></span><span class="n">EarthLens</span><span class="p">(</span>
+    <span class="s2">"gee"</span><span class="p">,</span>
+    <span class="n">variables</span><span class="o">=</span><span class="p">{</span><span class="n">COLL</span><span class="p">:</span> <span class="p">[</span><span class="s2">"B4"</span><span class="p">]},</span>
+    <span class="n">start</span><span class="o">=</span><span class="n">WINDOWS</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="mi">1</span><span class="p">],</span>
+    <span class="n">end</span><span class="o">=</span><span class="n">WINDOWS</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="mi">2</span><span class="p">],</span>
+    <span class="n">aoi</span><span class="o">=</span><span class="n">AOI</span><span class="p">,</span>
+<span class="p">)</span><span class="o">.</span><span class="n">authenticate</span><span class="p">(</span><span class="n">service_account</span><span class="o">=</span><span class="n">SERVICE_ACCOUNT</span><span class="p">,</span> <span class="n">service_key</span><span class="o">=</span><span class="n">SERVICE_KEY</span><span class="p">)</span>
 <span class="n">GEOM</span> <span class="o">=</span> <span class="n">ee</span><span class="o">.</span><span class="n">Geometry</span><span class="o">.</span><span class="n">Rectangle</span><span class="p">(</span><span class="n">AOI</span><span class="p">)</span>  <span class="c1"># [W, S, E, N]</span>
 
 
@@ -25289,7 +25293,13 @@ source geotransform/EPSG so the result stays georeferenced.</p>
     <span class="n">ndvi</span> <span class="o">=</span> <span class="p">(</span><span class="n">a</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">-</span> <span class="n">a</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span> <span class="o">/</span> <span class="p">(</span><span class="n">a</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="n">a</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="mf">1e-6</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">ndvi</span><span class="p">,</span> <span class="n">src</span>
 </pre></div>
-<div class="clipboard-copy-txt" id="cell-4">EarthEngineAuth.initialize(SERVICE_ACCOUNT, SERVICE_KEY)  # one-time ee.Initialize
+<div class="clipboard-copy-txt" id="cell-4">EarthLens(
+    "gee",
+    variables={COLL: ["B4"]},
+    start=WINDOWS[0][1],
+    end=WINDOWS[0][2],
+    aoi=AOI,
+).authenticate(service_account=SERVICE_ACCOUNT, service_key=SERVICE_KEY)
 GEOM = ee.Geometry.Rectangle(AOI)  # [W, S, E, N]
 
 
@@ -25973,7 +25983,9 @@ The dates ride along as <code>titles=</code>, and one render writes both the MP4
         <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">dc_ndvi</span><span class="o">.</span><span class="n">time_length</span><span class="p">)</span>
     <span class="p">]</span>
     <span class="n">fig</span><span class="p">,</span> <span class="n">ax</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">9</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span>
-    <span class="n">ax</span><span class="o">.</span><span class="n">plot</span><span class="p">([</span><span class="n">pd</span><span class="o">.</span><span class="n">Timestamp</span><span class="p">(</span><span class="n">d</span><span class="p">)</span> <span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="n">dates</span><span class="p">],</span> <span class="n">series_v</span><span class="p">,</span> <span class="s2">"-o"</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">"tab:green"</span><span class="p">)</span>
+    <span class="n">LineGlyph</span><span class="p">(</span>
+        <span class="p">[</span><span class="n">pd</span><span class="o">.</span><span class="n">Timestamp</span><span class="p">(</span><span class="n">d</span><span class="p">)</span> <span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="n">dates</span><span class="p">],</span> <span class="n">series_v</span><span class="p">,</span> <span class="n">marker</span><span class="o">=</span><span class="s2">"o"</span><span class="p">,</span> <span class="n">line_width</span><span class="o">=</span><span class="mf">1.5</span>
+    <span class="p">)</span><span class="o">.</span><span class="n">line</span><span class="p">(</span><span class="n">ax</span><span class="o">=</span><span class="n">ax</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">"tab:green"</span><span class="p">)</span>
     <span class="n">ax</span><span class="o">.</span><span class="n">axhline</span><span class="p">(</span><span class="mf">0.3</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">"0.7"</span><span class="p">,</span> <span class="n">ls</span><span class="o">=</span><span class="s2">"--"</span><span class="p">,</span> <span class="n">lw</span><span class="o">=</span><span class="mf">0.8</span><span class="p">)</span>
     <span class="n">ax</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">ylabel</span><span class="o">=</span><span class="s2">"mean NDVI"</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="s2">"Khan Younis - mean vegetation index over time"</span><span class="p">)</span>
     <span class="n">fig</span><span class="o">.</span><span class="n">autofmt_xdate</span><span class="p">()</span>
@@ -25985,7 +25997,9 @@ The dates ride along as <code>titles=</code>, and one render writes both the MP4
         for i in range(dc_ndvi.time_length)
     ]
     fig, ax = plt.subplots(figsize=(9, 4))
-    ax.plot([pd.Timestamp(d) for d in dates], series_v, "-o", color="tab:green")
+    LineGlyph(
+        [pd.Timestamp(d) for d in dates], series_v, marker="o", line_width=1.5
+    ).line(ax=ax, color="tab:green")
     ax.axhline(0.3, color="0.7", ls="--", lw=0.8)
     ax.set(ylabel="mean NDVI", title="Khan Younis - mean vegetation index over time")
     fig.autofmt_xdate()

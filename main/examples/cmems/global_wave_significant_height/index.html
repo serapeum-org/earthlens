@@ -100,7 +100,7 @@
   
 
   <meta name="panzoom-theme" content="material">
-<meta name="panzoom-data" content='{"selectors": [".d2", ".mermaid"], "initial_zoom_level": 1.0}'> </head>
+<meta name="panzoom-data" content='{"selectors": [".mermaid", ".d2"], "initial_zoom_level": 1.0}'> </head>
   
   
     
@@ -24790,6 +24790,7 @@ download.</p>
 <span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">cleopatra.glyphs.primitives.line_glyph</span><span class="w"> </span><span class="kn">import</span> <span class="n">LineGlyph</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">cleopatra.glyphs.primitives.scatter_glyph</span><span class="w"> </span><span class="kn">import</span> <span class="n">ScatterGlyph</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pyramids.dataset</span><span class="w"> </span><span class="kn">import</span> <span class="n">Dataset</span><span class="p">,</span> <span class="n">GeoReference</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pyramids.netcdf</span><span class="w"> </span><span class="kn">import</span> <span class="n">NetCDF</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pyramids.plot</span><span class="w"> </span><span class="kn">import</span> <span class="n">Basemap</span><span class="p">,</span> <span class="n">ColorBar</span><span class="p">,</span> <span class="n">Contour</span><span class="p">,</span> <span class="n">Feature</span>
@@ -24806,6 +24807,7 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 from cleopatra.glyphs.primitives.line_glyph import LineGlyph
+from cleopatra.glyphs.primitives.scatter_glyph import ScatterGlyph
 from pyramids.dataset import Dataset, GeoReference
 from pyramids.netcdf import NetCDF
 from pyramids.plot import Basemap, ColorBar, Contour, Feature
@@ -25203,14 +25205,10 @@ snapshot time on the series.</p>
     <span class="n">colorbar</span><span class="o">=</span><span class="n">ColorBar</span><span class="p">(</span><span class="n">label</span><span class="o">=</span><span class="s1">'significant wave height (m)'</span><span class="p">),</span>
     <span class="n">title</span><span class="o">=</span><span class="sa">f</span><span class="s1">'MFWAM VHM0 — </span><span class="si">{</span><span class="n">stamps</span><span class="p">[</span><span class="n">peak_step</span><span class="p">]</span><span class="si">}</span><span class="s1"> UTC'</span><span class="p">,</span>
 <span class="p">)</span>
-<span class="n">map_glyph</span><span class="o">.</span><span class="n">ax</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span>
-    <span class="p">[</span><span class="n">POINT_LON</span><span class="p">],</span>
-    <span class="p">[</span><span class="n">POINT_LAT</span><span class="p">],</span>
-    <span class="s1">'r*'</span><span class="p">,</span>
-    <span class="n">markersize</span><span class="o">=</span><span class="mi">15</span><span class="p">,</span>
-    <span class="n">markeredgecolor</span><span class="o">=</span><span class="s1">'white'</span><span class="p">,</span>
-    <span class="n">markeredgewidth</span><span class="o">=</span><span class="mf">0.9</span><span class="p">,</span>
-<span class="p">)</span>
+<span class="n">_fig</span><span class="p">,</span> <span class="n">_ax</span><span class="p">,</span> <span class="n">star</span> <span class="o">=</span> <span class="n">ScatterGlyph</span><span class="p">(</span>
+    <span class="p">[</span><span class="n">POINT_LON</span><span class="p">],</span> <span class="p">[</span><span class="n">POINT_LAT</span><span class="p">],</span> <span class="n">marker</span><span class="o">=</span><span class="s1">'*'</span><span class="p">,</span> <span class="n">point_size</span><span class="o">=</span><span class="mi">15</span><span class="o">**</span><span class="mi">2</span><span class="p">,</span> <span class="n">flat_color</span><span class="o">=</span><span class="s1">'red'</span>
+<span class="p">)</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">ax</span><span class="o">=</span><span class="n">map_glyph</span><span class="o">.</span><span class="n">ax</span><span class="p">)</span>
+<span class="n">star</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">edgecolor</span><span class="o">=</span><span class="s1">'white'</span><span class="p">,</span> <span class="n">linewidth</span><span class="o">=</span><span class="mf">0.9</span><span class="p">,</span> <span class="n">zorder</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
 <span class="n">map_glyph</span><span class="o">.</span><span class="n">ax</span><span class="o">.</span><span class="n">xaxis</span><span class="o">.</span><span class="n">set_ticks_position</span><span class="p">(</span><span class="s1">'bottom'</span><span class="p">)</span>
 <span class="n">map_glyph</span><span class="o">.</span><span class="n">ax</span><span class="o">.</span><span class="n">xaxis</span><span class="o">.</span><span class="n">set_label_position</span><span class="p">(</span><span class="s1">'bottom'</span><span class="p">)</span>
 <span class="n">map_glyph</span><span class="o">.</span><span class="n">ax</span><span class="o">.</span><span class="n">set_xlabel</span><span class="p">(</span><span class="s1">'longitude'</span><span class="p">)</span>
@@ -25256,14 +25254,10 @@ map_glyph = snapshot.plot(
     colorbar=ColorBar(label='significant wave height (m)'),
     title=f'MFWAM VHM0 — {stamps[peak_step]} UTC',
 )
-map_glyph.ax.plot(
-    [POINT_LON],
-    [POINT_LAT],
-    'r*',
-    markersize=15,
-    markeredgecolor='white',
-    markeredgewidth=0.9,
-)
+_fig, _ax, star = ScatterGlyph(
+    [POINT_LON], [POINT_LAT], marker='*', point_size=15**2, flat_color='red'
+).plot(ax=map_glyph.ax)
+star.set(edgecolor='white', linewidth=0.9, zorder=2)
 map_glyph.ax.xaxis.set_ticks_position('bottom')
 map_glyph.ax.xaxis.set_label_position('bottom')
 map_glyph.ax.set_xlabel('longitude')

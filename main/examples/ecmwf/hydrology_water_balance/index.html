@@ -100,7 +100,7 @@
   
 
   <meta name="panzoom-theme" content="material">
-<meta name="panzoom-data" content='{"selectors": [".d2", ".mermaid"], "initial_zoom_level": 1.0}'> </head>
+<meta name="panzoom-data" content='{"selectors": [".mermaid", ".d2"], "initial_zoom_level": 1.0}'> </head>
   
   
     
@@ -24936,7 +24936,7 @@ $P - ET - R$ should be small. We'll check that for one calendar year.</p>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
 <h2 id="setup">Setup<a class="anchor-link" href="#setup">¶</a></h2><p>Pull in everything the notebook needs up front: <code>numpy</code> / <code>pandas</code> for the
-time series, <code>matplotlib</code> for the plot, <code>pyramids</code>' <code>Dataset</code> to read the
+time series, <code>cleopatra</code> for the plot, <code>pyramids</code>' <code>Dataset</code> to read the
 per-month GeoTIFFs, and the <code>earthlens</code> entry points (<code>EarthLens</code> +
 <code>AggregationConfig</code>).</p>
 </div>
@@ -24966,6 +24966,7 @@ per-month GeoTIFFs, and the <code>earthlens</code> entry points (<code>EarthLens
 <span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">cleopatra.glyphs.primitives.line_glyph</span><span class="w"> </span><span class="kn">import</span> <span class="n">LineGlyph</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pyramids.dataset</span><span class="w"> </span><span class="kn">import</span> <span class="n">Dataset</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">earthlens.core</span><span class="w"> </span><span class="kn">import</span> <span class="n">AggregationConfig</span><span class="p">,</span> <span class="n">EarthLens</span>
@@ -24975,6 +24976,7 @@ per-month GeoTIFFs, and the <code>earthlens</code> entry points (<code>EarthLens
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from cleopatra.glyphs.primitives.line_glyph import LineGlyph
 from pyramids.dataset import Dataset
 
 from earthlens.core import AggregationConfig, EarthLens</div>
@@ -25420,9 +25422,15 @@ see the seasonal cycle of the catchment-mean water balance.</p>
 </clipboard-copy>
 </div>
 <div class="highlight-ipynb hl-python"><pre><span></span><span class="n">fig</span><span class="p">,</span> <span class="n">ax</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">9</span><span class="p">,</span> <span class="mi">5</span><span class="p">))</span>
-<span class="n">ax</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">months</span><span class="p">,</span> <span class="n">precip_mm</span><span class="p">,</span> <span class="n">marker</span><span class="o">=</span><span class="s2">"o"</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s2">"Precipitation (P)"</span><span class="p">)</span>
-<span class="n">ax</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">months</span><span class="p">,</span> <span class="n">et_mm</span><span class="p">,</span> <span class="n">marker</span><span class="o">=</span><span class="s2">"s"</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s2">"Evapotranspiration (|ET|)"</span><span class="p">)</span>
-<span class="n">ax</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">months</span><span class="p">,</span> <span class="n">runoff_mm</span><span class="p">,</span> <span class="n">marker</span><span class="o">=</span><span class="s2">"^"</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s2">"Surface runoff (R)"</span><span class="p">)</span>
+<span class="n">LineGlyph</span><span class="p">(</span><span class="n">months</span><span class="p">,</span> <span class="n">precip_mm</span><span class="p">,</span> <span class="n">marker</span><span class="o">=</span><span class="s2">"o"</span><span class="p">,</span> <span class="n">line_width</span><span class="o">=</span><span class="mf">1.5</span><span class="p">)</span><span class="o">.</span><span class="n">line</span><span class="p">(</span>
+    <span class="n">ax</span><span class="o">=</span><span class="n">ax</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">"C0"</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s2">"Precipitation (P)"</span>
+<span class="p">)</span>
+<span class="n">LineGlyph</span><span class="p">(</span><span class="n">months</span><span class="p">,</span> <span class="n">et_mm</span><span class="p">,</span> <span class="n">marker</span><span class="o">=</span><span class="s2">"s"</span><span class="p">,</span> <span class="n">line_width</span><span class="o">=</span><span class="mf">1.5</span><span class="p">)</span><span class="o">.</span><span class="n">line</span><span class="p">(</span>
+    <span class="n">ax</span><span class="o">=</span><span class="n">ax</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">"C1"</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s2">"Evapotranspiration (|ET|)"</span>
+<span class="p">)</span>
+<span class="n">LineGlyph</span><span class="p">(</span><span class="n">months</span><span class="p">,</span> <span class="n">runoff_mm</span><span class="p">,</span> <span class="n">marker</span><span class="o">=</span><span class="s2">"^"</span><span class="p">,</span> <span class="n">line_width</span><span class="o">=</span><span class="mf">1.5</span><span class="p">)</span><span class="o">.</span><span class="n">line</span><span class="p">(</span>
+    <span class="n">ax</span><span class="o">=</span><span class="n">ax</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">"C2"</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s2">"Surface runoff (R)"</span>
+<span class="p">)</span>
 <span class="n">ax</span><span class="o">.</span><span class="n">set_ylabel</span><span class="p">(</span><span class="s2">"mm / month (catchment mean)"</span><span class="p">)</span>
 <span class="n">ax</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="s2">"ERA5 monthly water-balance terms — Coello bbox, 2022"</span><span class="p">)</span>
 <span class="n">ax</span><span class="o">.</span><span class="n">legend</span><span class="p">()</span>
@@ -25431,9 +25439,15 @@ see the seasonal cycle of the catchment-mean water balance.</p>
 <span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
 </pre></div>
 <div class="clipboard-copy-txt" id="cell-10">fig, ax = plt.subplots(figsize=(9, 5))
-ax.plot(months, precip_mm, marker="o", label="Precipitation (P)")
-ax.plot(months, et_mm, marker="s", label="Evapotranspiration (|ET|)")
-ax.plot(months, runoff_mm, marker="^", label="Surface runoff (R)")
+LineGlyph(months, precip_mm, marker="o", line_width=1.5).line(
+    ax=ax, color="C0", label="Precipitation (P)"
+)
+LineGlyph(months, et_mm, marker="s", line_width=1.5).line(
+    ax=ax, color="C1", label="Evapotranspiration (|ET|)"
+)
+LineGlyph(months, runoff_mm, marker="^", line_width=1.5).line(
+    ax=ax, color="C2", label="Surface runoff (R)"
+)
 ax.set_ylabel("mm / month (catchment mean)")
 ax.set_title("ERA5 monthly water-balance terms — Coello bbox, 2022")
 ax.legend()
