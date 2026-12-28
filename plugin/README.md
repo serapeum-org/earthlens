@@ -63,7 +63,8 @@ The plugin is released together with earthlens and has the same version number. 
 [serapeum-org/marketplace](https://github.com/serapeum-org/marketplace). Users get the new version once that is merged.
 
 The job needs the secret `MARKETPLACE_TOKEN`: a fine-grained token for that repository only, with read and write access
-to contents and pull requests. Without it, the job only warns, and the `ref` there has to be changed by hand.
+to contents and pull requests. Without it, the job only warns, and the `ref` there has to be changed by hand. When the
+token has expired, the job fails: renew the token and run the job again.
 
 ## License
 
