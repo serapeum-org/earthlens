@@ -100,7 +100,7 @@
   
 
   <meta name="panzoom-theme" content="material">
-<meta name="panzoom-data" content='{"selectors": [".d2", ".mermaid"], "initial_zoom_level": 1.0}'> </head>
+<meta name="panzoom-data" content='{"selectors": [".mermaid", ".d2"], "initial_zoom_level": 1.0}'> </head>
   
   
     
@@ -24198,11 +24198,25 @@ provider's catalog floor — USGS / EMSC / EarthScope / ISC use <code>4.5</code>
 INGV uses <code>2.0</code>, GeoNet uses <code>3.0</code> — so each regional network keeps a
 sensible default. Pass an explicit number to override every network
 with one bound.</p>
+<p><code>limit</code> keeps the first events in <code>orderby</code> order, so the default keeps
+the newest.</p>
+<p>Some networks lack a filter. GeoNet has no <code>limit</code> and no
+<code>magnitude_type</code>; EMSC, INGV and ISC have no <code>event_type</code>. There the
+matching events are all downloaded and the filter is applied afterwards,
+so it does not make the request smaller. A type has to match as a whole,
+ignoring case: <code>"Mw"</code> does not select GeoNet's <code>Mw(mB)</code>.</p>
+<p>EMSC leaves the type off most earthquakes. With <code>event_type</code>, an EMSC
+event without a type counts as an earthquake; its <code>event_type</code> column
+stays empty.</p>
 <p>The spatial window comes from <code>lat_lim</code> / <code>lon_lim</code> and the temporal
 window from <code>start</code> / <code>end</code>. FDSN issues one query spanning the whole
 <code>[start, end]</code> window — it does not chunk by day or month — so
 <code>temporal_resolution</code> is irrelevant here (it carries the sentinel
 <code>"all"</code>).</p>
+<p>Both bounds are inclusive. An <code>end</code> given as a bare date covers that
+whole day, so <code>start="2024-01-01", end="2024-01-01"</code> asks for all of
+1 January. An <code>end</code> with a time, such as <code>"2024-01-01T06:30"</code>, is used
+exactly as given.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="c1"># shallow Italian earthquakes, smallest first</span>
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="n">EarthLens</span><span class="p">(</span>
 <a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>    <span class="n">variables</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;INGV&quot;</span><span class="p">],</span>

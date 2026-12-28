@@ -100,7 +100,7 @@
   
 
   <meta name="panzoom-theme" content="material">
-<meta name="panzoom-data" content='{"selectors": [".d2", ".mermaid"], "initial_zoom_level": 1.0}'> </head>
+<meta name="panzoom-data" content='{"selectors": [".mermaid", ".d2"], "initial_zoom_level": 1.0}'> </head>
   
   
     
@@ -23946,12 +23946,12 @@ worth knowing before you rely on it:</p>
 <tr>
 <td><strong>Pushed to the service</strong></td>
 <td>The cap goes into the provider's own query, so the surplus is never transferred at all.</td>
-<td>fdsn (per network)</td>
+<td>fdsn (per network, except in the cases below)</td>
 </tr>
 <tr>
 <td><strong>Trims the result</strong></td>
 <td>The provider answers the whole request in one call, so the cap bounds what you get back but not what was fetched.</td>
-<td>argo, caravan (<code>base</code> at its default version), usgs_water, tropycal (within one basin)</td>
+<td>argo, caravan (<code>base</code> at its default version), fdsn (GeoNet; EMSC, INGV and ISC with <code>event_type</code>), usgs_water, tropycal (within one basin)</td>
 </tr>
 </tbody>
 </table>
