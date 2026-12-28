@@ -6,7 +6,9 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import requests
 
+from earthlens.base import UpstreamUnavailableError
 from earthlens.pvgis import PVGIS
 
 from .conftest import FakeResponse
@@ -183,6 +185,51 @@ class TestDownloadBbox:
         finally:
             logger.remove(sink_id)
         assert any("keyless GETs" in m for m in messages), messages
+
+
+def _outage_page() -> requests.Response:
+    """Build the HTML page PVGIS redirects every request to during an outage.
+
+    A real `requests.Response`, so the JSON failure is the one `requests` raises.
+    """
+    response = requests.Response()
+    response.status_code = 200
+    response.url = "https://joint-research-centre.ec.europa.eu/temporary-unavailability"
+    response.headers["Content-Type"] = "text/html; charset=utf-8"
+    response._content = b"<!DOCTYPE html><html><body>unavailable</body></html>"
+    return response
+
+
+class TestServiceOutage:
+    """Tests for a PVGIS outage served as an HTML page with status 200."""
+
+    @pytest.mark.parametrize("tool", ["seriescalc", "tmy"])
+    def test_html_page_raises_the_shared_outage_error(
+        self, tmp_path, bind_session, tool
+    ):
+        """An HTML page answered with status 200 is reported as an outage."""
+        bind_session(_outage_page())
+        with pytest.raises(
+            UpstreamUnavailableError, match="temporary-unavailability"
+        ) as excinfo:
+            _backend(tmp_path, variables=[tool]).download(progress_bar=False)
+        assert excinfo.value.status_code == 200
+        assert isinstance(
+            excinfo.value.__cause__, requests.exceptions.JSONDecodeError
+        ), "the original JSON error should stay chained"
+
+    def test_bbox_stops_at_the_first_outage_page(self, tmp_path, bind_session):
+        """A bbox sweep raises on an outage instead of skipping every point."""
+        session = bind_session(_outage_page())
+        with pytest.raises(UpstreamUnavailableError):
+            _backend(
+                tmp_path,
+                point=None,
+                lat_lim=[45.0, 46.0],
+                lon_lim=[8.0, 9.0],
+                spacing_deg=1.0,
+            ).download(progress_bar=False)
+        assert len(session.calls) == 1, session.calls
 
 
 class TestCoverageAndAggregate:

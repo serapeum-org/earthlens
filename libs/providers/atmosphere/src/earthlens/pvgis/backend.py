@@ -25,6 +25,10 @@ PVGIS is **not global** (high latitudes / open sea are excluded): an
 out-of-coverage point returns an HTTP 4xx with a JSON `message`. For a
 multi-point bbox the point is skipped with a warning; for a single explicit
 point a `ValueError` naming the coordinate is raised.
+
+During an outage PVGIS redirects every request to an HTML page served with
+status 200. That raises the shared `UpstreamUnavailableError`, for a single
+point and a bbox alike.
 """
 
 from __future__ import annotations
@@ -41,6 +45,7 @@ from earthlens.base import (
     OutputKind,
     RemoteProduct,
     TemporalExtent,
+    UpstreamUnavailableError,
 )
 from earthlens.pvgis import _helpers
 from earthlens.pvgis.catalog import Catalog, Product
@@ -400,6 +405,8 @@ class PVGIS(AbstractDataSource):
         Raises:
             ValueError: When a single explicit point is out of coverage; the
                 message names the coordinate and the PVGIS error.
+            UpstreamUnavailableError: When PVGIS answers below status 400 with
+                a body that is not JSON, as it does during an outage.
         """
         assert self._product is not None  # set by _initialize
         lat = product.metadata["lat"]
@@ -416,7 +423,15 @@ class PVGIS(AbstractDataSource):
                 )
             logger.warning(f"PVGIS skipped point (lat={lat}, lon={lon}): {message}")
             return None
-        payload = resp.json()
+        try:
+            payload = resp.json()
+        except requests.exceptions.JSONDecodeError as exc:
+            raise UpstreamUnavailableError(
+                f"PVGIS answered with something other than JSON ({resp.url}); the "
+                "service is likely down. Retry later rather than changing the "
+                "request.",
+                status_code=resp.status_code,
+            ) from exc
         if self._product.tool == "tmy":
             df = _helpers.parse_tmy(payload)
         else:
