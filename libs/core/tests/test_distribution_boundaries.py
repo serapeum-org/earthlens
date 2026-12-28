@@ -3321,9 +3321,11 @@ _RAW_RENDER_METHODS = frozenset(
 _PANDAS_KINDS = frozenset("area bar barh box density hexbin hist kde line pie".split())
 
 #: What an axes object is called in the notebooks: `plt`, `ax`, `ax2`, `axes[0]`,
-#: `ax_deaths`, `glyph.ax`. A `.plot()` on anything else is a glyph, a dataset or a
+#: `ax_deaths`, `series_ax`, `glyph.ax`. A `.plot()` on anything else is a glyph, a dataset or a
 #: feature collection drawing itself, which is the sanctioned route.
-_AXES_NAME = re.compile(r"(?:.*\.)?(?:plt|ax(?:es|is|s|t)?\d*(?:_\w+)?)(?:\[.*\])?")
+_AXES_NAME = re.compile(
+    r"(?:.*\.)?(?:plt|(?:\w+_)?ax(?:es|is|s|t)?\d*(?:_\w+)?)(?:\[.*\])?"
+)
 
 #: Notebooks that may draw on a raw axes, and why no glyph can stand in.
 _RAW_RENDER_ALLOWED = {
@@ -3412,6 +3414,7 @@ class TestExampleNotebookConventions:
             ("axes[0].bar(x, y)", True),
             ("plt.hist(x)", True),
             ("glyph.ax.plot(x, y)", True),
+            ("series_ax.plot(x, y)", True),
             ("ax.semilogy(x, y)", True),
             ("counts.plot.bar(stacked=True)", True),
             ("counts.plot(kind='bar')", True),
