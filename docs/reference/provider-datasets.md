@@ -20,7 +20,7 @@ or station — not a dataset id), noted as such.
 
 | Provider | What it serves | Example keys | Datasets |
 |---|---|---|---|
-| `chc` | Climate Hazards Center rainfall & temperature — CHIRPS-2.0, CHIRPS v3, CHIRP, CHIRTS (daily+monthly), CHIRPS-GEFS, SPI/SPEI, CHC_CMIP6 deltas, CHPclim/WBGT | `global-daily`, `africa-daily`, `chirts-daily-tmax`, `wbgt-monthly` | ~97 curated |
+| `chc` | Climate Hazards Center rainfall & temperature — CHIRPS-2.0, CHIRPS v3, CHIRP, CHIRTS (daily+monthly), CHIRPS-GEFS, SPI/SPEI, CHC_CMIP6 deltas, CHPclim/WBGT | `global-daily`, `africa-daily`, `chirts-daily-tmax`, `wbgt-monthly` | 106 curated |
 | `s3` | AWS Open Data buckets — ERA5, Sentinel-2 L2A, USGS Landsat, NAIP, GOES, Copernicus DEM, ESA WorldCover | `era5`, `sentinel-2-l2a`, `copernicus-dem`, `esa-worldcover` | 7 |
 | `ecmwf` | Copernicus Data Stores (CDS + ADS + EWDS) — ERA5/ERA5-Land, CARRA, CERRA, CMIP5, CORDEX, EFAS, GloFAS, CEMS-Fire, CAMS, C3S satellite CDRs, seasonal | `reanalysis-era5-single-levels`, `reanalysis-era5-land`, `cems-glofas-forecast`, `satellite-soil-moisture` | ~165 curated |
 | `nwp` | Open numerical-weather-prediction forecasts — GFS/HRRR/GEFS (NOAA), IFS/AIFS (ECMWF Open Data), ICON (DWD), GDPS (ECCC), ARPEGE (Météo-France) | `gfs`, `hrrr`, `ifs-hres`, `ens` | 32 models |
