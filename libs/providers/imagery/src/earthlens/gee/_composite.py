@@ -109,19 +109,29 @@ class CadenceBucketer:
     def windows(self, start: dt.datetime, end: dt.datetime) -> pd.DatetimeIndex:
         """Return the period-start timestamps tiling `[start, end)`.
 
-        Delegates to the framework `date_windows(..., inclusive="left")`, so the
-        bucket edges match the backend's pre-refactor split exactly. Call only
-        for a periodic cadence — a whole-window bucketer has no period axis.
+        `date_windows(..., inclusive="left")` lists only the period starts that
+        fall *inside* the window, so a request that does not begin on a period
+        boundary loses the days before the first one — they belong to no bucket
+        (a 31 May to 2 June monthly request would drop May, and a request wholly
+        inside one month would yield nothing). The request start is therefore
+        prepended when it is not already the first edge, so the partial first
+        period is kept as its own bucket (#1482). A boundary-aligned start is
+        unchanged. Call only for a periodic cadence — a whole-window bucketer
+        has no period axis.
 
         Args:
-            start: The window start.
-            end: The window end.
+            start: The window start (the first bucket's left edge).
+            end: The window's exclusive end.
 
         Returns:
             One `pandas.Timestamp` per period start, the left edge of each
-            bucket.
+            bucket, the first pinned to `start`.
         """
-        return date_windows(start, end, self._freq, inclusive="left")
+        dates = date_windows(start, end, self._freq, inclusive="left")
+        first = pd.Timestamp(start)
+        if not len(dates) or dates[0] != first:
+            dates = dates.insert(0, first)
+        return dates
 
 
 class Bucket(NamedTuple):

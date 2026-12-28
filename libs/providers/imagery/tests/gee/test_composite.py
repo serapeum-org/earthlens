@@ -84,12 +84,48 @@ class TestCadenceBucketer:
         assert bucketer.is_whole_window is True
 
     def test_windows_match_date_windows_left_closed(self):
-        """The bucket edges are exactly `date_windows(..., inclusive='left')`."""
+        """For a boundary-aligned start, the edges are `date_windows(..., inclusive='left')`."""
         bucketer = CadenceBucketer("monthly")
         start, end = dt.datetime(2020, 6, 1), dt.datetime(2020, 8, 1)
         assert list(bucketer.windows(start, end)) == list(
             date_windows(start, end, "MS", inclusive="left")
         )
+
+    # `windows` receives the request's *exclusive* end (the user's inclusive end
+    # plus one day, bumped by `_clamp_window_to_extent`), so each case below
+    # passes `user_end + 1 day`; the DoD's user-facing dates are in the names.
+
+    def test_windows_include_the_partial_first_month(self):
+        """Monthly 2022-05-31..2022-06-02 keeps the partial first month (May) and June."""
+        bucketer = CadenceBucketer("monthly")
+        got = [ts.date().isoformat() for ts in bucketer.windows(
+            dt.datetime(2022, 5, 31), dt.datetime(2022, 6, 3)
+        )]
+        assert got == ["2022-05-31", "2022-06-01"]
+
+    def test_windows_inside_one_month_yield_one_period(self):
+        """Monthly 2022-06-10..2022-06-12 (wholly inside June) yields one bucket at the start."""
+        bucketer = CadenceBucketer("monthly")
+        got = [ts.date().isoformat() for ts in bucketer.windows(
+            dt.datetime(2022, 6, 10), dt.datetime(2022, 6, 13)
+        )]
+        assert got == ["2022-06-10"]
+
+    def test_windows_include_the_partial_first_year(self):
+        """Yearly 2021-12-31..2022-01-01 keeps the partial first year (2021) and 2022."""
+        bucketer = CadenceBucketer("yearly")
+        got = [ts.date().isoformat() for ts in bucketer.windows(
+            dt.datetime(2021, 12, 31), dt.datetime(2022, 1, 2)
+        )]
+        assert got == ["2021-12-31", "2022-01-01"]
+
+    def test_windows_on_a_period_boundary_are_unchanged(self):
+        """Monthly 2022-06-01..2022-07-01 (boundary start) still yields the two plain starts."""
+        bucketer = CadenceBucketer("monthly")
+        got = [ts.date().isoformat() for ts in bucketer.windows(
+            dt.datetime(2022, 6, 1), dt.datetime(2022, 7, 2)
+        )]
+        assert got == ["2022-06-01", "2022-07-01"]
 
     def test_unknown_cadence_raises_with_a_suggestion(self):
         """A mistyped cadence is refused with a did-you-mean, not defaulted."""
