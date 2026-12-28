@@ -203,6 +203,15 @@ def test_dataset_exists(source, dataset, variable):
     assert variable is None or f'"{variable}"' in result.stdout
 
 
+def test_the_earthquake_example_passes_its_eval():
+    """The guide's earthquake command is the request that the eval case expects."""
+    graders = _PLUGIN / "evals" / "earthquakes-japan" / "graders"
+    grader = (graders / "right-request.md").read_text(encoding="utf-8")
+    expected = re.findall(r"input_match: '(.+)'", grader)
+    assert len(expected) == 1
+    assert any(re.search(expected[0], command) for command in _COMMANDS)
+
+
 def test_credential_sources_exist():
     """Every source in the credentials guide is a real one."""
     guide = (_GUIDES / "credentials.md").read_text(encoding="utf-8")

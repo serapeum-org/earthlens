@@ -4,24 +4,31 @@ Ask for Earth data in plain words and get checked files back. You give an area, 
 data. The plugin tells Claude how to find the dataset and download it with
 [earthlens](https://github.com/serapeum-org/earthlens).
 
-> **Status: in development.** The plugin is not in a marketplace yet. It needs earthlens 0.36.0 or newer.
+## Install
 
-The [documentation page](https://github.com/serapeum-org/earthlens/blob/main/docs/claude-code-plugin.md) has more on
-using it.
+```
+/plugin marketplace add serapeum-org/marketplace
+/plugin install earthlens@serapeum
+```
+
+This works from the first earthlens release after 0.36.0. The
+[documentation page](https://github.com/serapeum-org/earthlens/blob/main/docs/claude-code-plugin.md) has more on using
+and updating it.
 
 ## Requirements
 
 - Claude Code
-- Python 3.11 or newer
+- Python 3.11 or newer, with an earthlens at least as new as the plugin
 - An account with the data provider, for the providers that need one. Many need none.
 
 ## Try it from a local checkout
 
 ```bash
-claude --plugin-dir ./plugin
+uv run --locked --extra ecmwf --extra gee claude --plugin-dir ./plugin
 ```
 
-Then ask for data, for example:
+`uv run` gives Claude the earthlens of the same checkout. The guides describe that one, and it can be ahead of the last
+release. Then ask for data, for example:
 
 > Get me daily CHIRPS rainfall for `basin.geojson`, June 2022.
 

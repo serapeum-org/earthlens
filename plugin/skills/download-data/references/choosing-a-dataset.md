@@ -25,8 +25,8 @@ starting points for common requests, not the full catalog. earthlens covers 61 p
 
 Rules:
 
-- Never invent a dataset id or a variable name. If `show` does not find it, and no `skipped provider` warning was
-  printed, it does not exist here.
+- Never invent a dataset id or a variable name. If `show` answers `has no dataset`, it does not exist here. If it
+  answers `cannot read the ... catalog`, the provider's extra is missing.
 - The search matches provider, id and title. A dataset can hold a variable its title does not mention.
 - The query is one piece of text, not separate words. Search for `chirps`, not `CHIRPS daily`.
 - Blank `cadence` or `resolution` means the catalog does not record it, not that the dataset has none. Most ECMWF rows
@@ -107,19 +107,19 @@ Add two options to every `gee` download:
 earthlens download gee ... --option engine=pixels --option nodata=-9999
 ```
 
-- **`engine=pixels`:** without it, the download can stop with `require the pyramids-lazy backend`.
 - **`nodata=-9999`:** without it, missing cells, such as clouds or the sea, are stored as 0 and not marked. Zero
   rainfall and no rainfall data then look the same. For images with whole numbers above zero, such as Sentinel-2, use
   `nodata=0`.
+- **`engine=pixels`:** without it, `nodata` is ignored.
 
 `gee` makes one file per day. `--cadence monthly` or `yearly` makes one per month or year, and `--cadence raw` makes one
 for the whole period:
 
-- With `monthly` or `yearly`, start on the first day of a month or year. One that began before `--start` is left out,
-  without a warning.
-- If there are several images for one file, it holds their average, or what `default_reducer` in `datasets show` says. A
-  time of day in `--start` or `--end` does not change that. For IMERG, the file is a mean rate in mm/hr, so multiply a
-  daily file by 24 for the total.
+- `--start` and `--end` take whole days. A time of day is refused.
+- With `monthly` or `yearly`, the first and last file hold only the days that were asked for. If one of them is not a
+  whole month or year, tell the user.
+- If there are several images for one file, it holds their average, or what `default_reducer` in `datasets show` says.
+  For IMERG, the file is a mean rate in mm/hr, so multiply a daily file by 24 for the total.
 - It leaves out a day without an image, with a warning on stderr. For images, ask for a few weeks, because a single day
   often has none.
 
@@ -143,10 +143,10 @@ for the whole period:
 `fdsn` gives earthquakes as points, with no login. The catalog goes in `--variable`, not in `--dataset`:
 
 ```bash
-earthlens download fdsn -v USGS --start 2024-01-01 --end 2024-02-01 --aoi=135,30,146,42 --option min_magnitude=5
+earthlens download fdsn -v USGS --start 2024-01-01 --end 2024-01-31 --aoi=135,30,146,42 --option min_magnitude=5
 ```
 
-- `fdsn` stops at 00:00 on the end date. To include the last day, give the day after it, as in this example for January.
+- The whole end date is included, so this example covers all of January.
 - Without `min_magnitude`, it leaves out small earthquakes. The limit is 4.5 for `USGS`. For the others, see
   `default_min_magnitude` in `earthlens datasets show fdsn <catalog> --json`.
 - `USGS` covers the whole world. `earthlens datasets list --provider fdsn --json` has the others.
@@ -169,9 +169,8 @@ times too large. Count the cells in the area instead, at up to 4 bytes per cell,
 `null` for `size_bytes` means unknown, not zero. `chc` and `ecmwf` never report a size. Then:
 
 - **`chc`:** the finished files are small, but earthlens first fetches the global file for every time step. For daily
-  CHIRPS 2.0 that is about 3 MB to transfer per day, whatever the area. Ten years is about 11 GB. On Windows, each
-  day also leaves a 57 MB file on disk until you delete it, so a month needs about 1.7 GB. Elsewhere earthlens deletes
-  them as it goes.
+  CHIRPS 2.0 that is about 3 MB to transfer per day, whatever the area. Ten years is about 11 GB. earthlens deletes the
+  global files as it goes.
 - **Other datasets with time steps:** download one step, look at its size and multiply.
 - **Datasets without time steps:** use the sizes above or on the provider's page.
 
