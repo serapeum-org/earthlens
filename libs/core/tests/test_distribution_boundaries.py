@@ -3265,9 +3265,15 @@ _PYRAMIDS_CORE_PIN = re.compile(
     r"pyramids-core(?:\[[a-z,]+\])?\s*>=\s*([0-9]+(?:\.[0-9]+)+)"
 )
 
+#: A `pyramids-lazy` lower-bound pin, optionally extra-qualified, capturing the
+#: floor version, e.g. `pyramids-lazy >=0.7.4` captures `0.7.4`.
+_PYRAMIDS_LAZY_PIN = re.compile(
+    r"pyramids-lazy(?:\[[a-z,]+\])?\s*>=\s*([0-9]+(?:\.[0-9]+)+)"
+)
 
-def _pyramids_core_pins() -> dict[str, set[str]]:
-    """Return the pyramids-core floor each workspace pyproject pins, keyed by file.
+
+def _distribution_pins(pattern: re.Pattern[str]) -> dict[str, set[str]]:
+    """Return the floor each workspace pyproject pins for `pattern`, keyed by file.
 
     Reads every `pyproject.toml` (root plus each member) through `tomllib` and
     scans the real requirement strings in `dependencies`, every
@@ -3288,12 +3294,15 @@ def _pyramids_core_pins() -> dict[str, set[str]]:
             reqs.extend(req for req in group if isinstance(req, str))
         for group in data.get("dependency-groups", {}).values():
             reqs.extend(req for req in group if isinstance(req, str))
-        floors = {
-            match.group(1) for req in reqs if (match := _PYRAMIDS_CORE_PIN.search(req))
-        }
+        floors = {match.group(1) for req in reqs if (match := pattern.search(req))}
         if floors:
             pins[str(path.relative_to(_ROOT))] = floors
     return pins
+
+
+def _pyramids_core_pins() -> dict[str, set[str]]:
+    """Return the pyramids-core floor each workspace pyproject pins, keyed by file."""
+    return _distribution_pins(_PYRAMIDS_CORE_PIN)
 
 
 class TestPyramidsCorePinsShareOneFloor:
@@ -3310,6 +3319,23 @@ class TestPyramidsCorePinsShareOneFloor:
         pins = _pyramids_core_pins()
         distinct = {floor for floors in pins.values() for floor in floors}
         assert len(distinct) == 1, f"pyramids-core floors disagree: {pins}"
+
+
+class TestPyramidsLazyPinsShareOneFloor:
+    """pyramids-lazy is pinned to a single floor across the whole workspace.
+
+    Four provider extras (`nwp`, `earthdata`, `eedai`, `worldpop`) each declare it
+    for the composite / zarr paths they route through pyramids-core's lazy
+    backend. Bumping some but not all drops the declared minimum below the version
+    those paths were exercised against, so a lean install can pull an untested
+    pyramids-lazy backend.
+    """
+
+    def test_every_pyramids_lazy_pin_shares_one_floor(self):
+        """All pyramids-lazy pins across the workspace name the same lower bound."""
+        pins = _distribution_pins(_PYRAMIDS_LAZY_PIN)
+        distinct = {floor for floors in pins.values() for floor in floors}
+        assert len(distinct) == 1, f"pyramids-lazy floors disagree: {pins}"
 
 
 #: Axes methods that draw data. Each has a cleopatra glyph the examples use instead.
