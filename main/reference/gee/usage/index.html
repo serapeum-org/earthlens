@@ -24653,12 +24653,17 @@ reducing an <em>in-memory</em> collection, which is what
 <code>DatasetCollection</code>). So a live <code>engine="eedai"</code> collection composite reduces
 the scene stack directly — no spill to disk — and runs end to end
 (pyramids-core #1349).</p>
-<p>The reduce reads the stack through <code>DatasetCollection.data</code>, which needs
-pyramids-core's <code>lazy</code> extra (dask). Install it with the <code>eedai</code> extra —
-<code>pip install earthlens[gee,eedai]</code> pulls <code>pyramids-core[lazy]</code> — so the full
-client-side-composite capability is present. A bare <code>earthlens[gee]</code> stays
-lean; a client-side reduce there raises pyramids-core's
-<code>OptionalPackageDoesNotExist</code> naming <code>pyramids-core[lazy]</code>.</p>
+<p>The reduce reads the stack through <code>DatasetCollection.data</code>, which needs the
+optional <code>pyramids-lazy</code> backend (dask). Install it with the <code>eedai</code> extra —
+<code>pip install earthlens[gee,eedai]</code> pulls <code>pyramids-lazy</code> — so the full
+client-side-composite capability is present. A bare <code>earthlens[gee]</code> stays lean.</p>
+<p>On a bare <code>earthlens[gee]</code> install (no <code>pyramids-lazy</code>), the default
+<code>engine="auto"</code> cannot run the client-side reduce for an <em>image collection</em>, so
+it <strong>falls back to Earth Engine</strong> and composites the collection server-side — the
+download succeeds, no extra required. A single image needs no reduce and is still
+read through the fast EEDAI path. Only a <strong>forced</strong> <code>engine="eedai"</code> collection
+reduce raises pyramids' <code>OptionalPackageDoesNotExist</code> naming <code>pyramids-lazy</code>
+there; install the <code>eedai</code> extra to run the reduce locally.</p>
 <p>What you gain: no 32768-px synchronous cap and no HTTP/zip round-trip,
 so <code>auto_split</code> is unnecessary. What to know before switching:</p>
 <ul>
