@@ -43,15 +43,16 @@ Rules:
 | `chc` `global-daily` (CHIRPS 2.0) | `precipitation` | 0.05° | daily | 1981 | no |
 | `chc` `chirps-v3-global-daily-rnl` | `precipitation` | 0.05° | daily | 1981 | no |
 | `chc` `chirps-v3-global-daily-sat` | `precipitation` | 0.05° | daily | 1998 | no |
-| `gee` `NASA/GPM_L3/IMERG_V07` | `precipitation` | 0.1° | 30 minutes | 1998 | Earth Engine |
+| `gee` `NASA/GPM_L3/IMERG_V07` | `precipitation` | 0.1° | daily mean, in mm/hr | 1998 | Earth Engine |
 | `ecmwf` `reanalysis-era5-land` | `total-precipitation` | 0.1° | 4 times a day | 1950 | CDS |
 | `ecmwf` `reanalysis-era5-single-levels` | `total-precipitation` | 0.25° | 4 times a day | 1940 | CDS |
 
 - CHIRPS is a good default for daily rainfall on land, but all three `chc` datasets here only cover 50°S to 50°N. Do not
   offer them for northern Europe, Canada or anywhere else outside that band.
 - CHIRPS and ERA5-Land have no values over the sea. Use IMERG or ERA5 there.
-- For rainfall within a day, use IMERG. For monthly totals, search for a monthly dataset rather than downloading every
-  day.
+- For rainfall within a day, `gee` does not work, because it averages IMERG over each day. The half-hourly files need an
+  Earthdata login: see `earthlens datasets show earthdata GPM_3IMERGHHL_07`. Try one day before you promise it.
+- For monthly totals, search for a monthly dataset rather than downloading every day.
 - **Do not add up ERA5 rainfall from a normal download.** See the ERA5 section below.
 - ERA5 is a weather model constrained by observations. CHIRPS and IMERG are built from satellites and gauges. Say this
   when the user is choosing between them.
@@ -108,8 +109,13 @@ earthlens download gee ... --option engine=pixels --option nodata=-9999
   rainfall and no rainfall data then look the same. For images with whole numbers above zero, such as Sentinel-2, use
   `nodata=0`.
 
-`gee` makes one file per day. It leaves out a day without an image, with a warning on stderr. For images, ask for a few
-weeks, because a single day often has none.
+`gee` makes one file per day:
+
+- If the dataset has several images a day, the file holds their average, or what `default_reducer` in `datasets show`
+  says. A time of day in `--start` or `--end` does not change that. For IMERG, the file is a mean rate in mm/hr, so
+  multiply it by 24 for the daily total.
+- It leaves out a day without an image, with a warning on stderr. For images, ask for a few weeks, because a single day
+  often has none.
 
 ## Elevation
 
