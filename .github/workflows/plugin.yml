@@ -8,8 +8,9 @@ permissions:
   contents: read
 
 on:
-  # The tests read the version in `pyproject.toml`, run the inspection script on the pyramids
-  # in `uv.lock`, and look up the skill's commands and datasets in the CLI and the catalogs.
+  # The tests read the version in `pyproject.toml` and the marketplace job in `pypi-release.yml`, run
+  # the inspection script on the pyramids in `uv.lock`, and look up the skill's commands and datasets
+  # in the CLI and the catalogs.
   pull_request:
     paths:
       - "plugin/**"
@@ -20,6 +21,7 @@ on:
       - "libs/providers/**/*.yaml"
       - "libs/providers/*/src/earthlens/_*/**"
       - ".github/workflows/plugin.yml"
+      - ".github/workflows/pypi-release.yml"
   push:
     branches: [main]
     paths:
@@ -31,6 +33,7 @@ on:
       - "libs/providers/**/*.yaml"
       - "libs/providers/*/src/earthlens/_*/**"
       - ".github/workflows/plugin.yml"
+      - ".github/workflows/pypi-release.yml"
   workflow_dispatch:
 
 # A pull request supersedes its own run; every run on `main` is kept. Mirrors tests.yml.
