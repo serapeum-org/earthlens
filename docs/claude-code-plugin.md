@@ -95,8 +95,8 @@ claude plugin update earthlens@serapeum
 Claude Code can also do this for you, but it is off by default for this marketplace. To turn it on, run `/plugin`, go to
 the **Marketplaces** tab, select `serapeum` and turn auto-update on.
 
-A plugin loaded with `--plugin-dir` is read from your copy of the repository. After you upgrade earthlens, get a new copy
-at the new version.
+A plugin loaded with `--plugin-dir` is read from your copy of the repository. After you upgrade earthlens, get a new
+copy at the new version.
 
 Keep earthlens up to date as well. The plugin has the same version number as the earthlens release it was written for.
 
