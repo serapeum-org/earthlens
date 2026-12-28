@@ -56,6 +56,11 @@ _TRANSIENT_SIGNATURES: tuple[str, ...] = (
     "connection aborted",
     "remote end closed connection",
     "read timed out",
+    # SDKs whose connection failure is neither a `ConnectionError` nor a
+    # `requests` error: aiohttp, DuckDB's httpfs, and obspy's FDSN client.
+    "cannot connect to host",
+    "could not connect to server",
+    "no fdsn services could be discovered",
 )
 
 try:  # requests is a core dependency; the guard only keeps a bare import working
