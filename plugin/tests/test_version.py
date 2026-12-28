@@ -30,3 +30,5 @@ def test_a_release_updates_the_marketplace():
     assert "head_repository.full_name == github.repository" in job["if"]
     # The job holds a token for another repository, so it must not check anything out.
     assert not any("uses" in step for step in job["steps"])
+    # A failed `gh` does not stop the step inside a test, so its result is assigned first.
+    assert not any('[ "$(gh ' in step["run"] for step in job["steps"])

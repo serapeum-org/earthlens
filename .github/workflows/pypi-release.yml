@@ -188,14 +188,16 @@ jobs:
             exit 0
           fi
           BRANCH="earthlens-$VERSION"
-          if [ "$(gh pr list --repo "$REPO" --head "$BRANCH" --state open --json number --jq length)" != 0 ]; then
+          # Assigned first: inside `[ ]` a failed `gh` would not stop the step, and would look like an open one.
+          OPEN_PRS="$(gh pr list --repo "$REPO" --head "$BRANCH" --state open --json number --jq length)"
+          if [ "$OPEN_PRS" != 0 ]; then
             echo "nothing to do: the pull request for $VERSION is open"
             exit 0
           fi
           jq --arg ref "$VERSION" '(.plugins[] | select(.name == "earthlens") | .source.ref) = $ref' \
             marketplace.json | base64 -w0 > content.txt
-          gh api "repos/$REPO/git/refs" --silent -f ref="refs/heads/$BRANCH" \
-            -f sha="$(gh api "repos/$REPO/git/ref/heads/main" --jq .object.sha)"
+          MAIN_SHA="$(gh api "repos/$REPO/git/ref/heads/main" --jq .object.sha)"
+          gh api "repos/$REPO/git/refs" --silent -f ref="refs/heads/$BRANCH" -f sha="$MAIN_SHA"
           gh api -X PUT "repos/$REPO/contents/$FILE" --silent -f message="feat: update earthlens to $VERSION" \
             -f branch="$BRANCH" -f sha="$(jq -r .sha file.json)" -F content=@content.txt
           gh pr create --repo "$REPO" --base main --head "$BRANCH" --title "feat: update earthlens to $VERSION" \
