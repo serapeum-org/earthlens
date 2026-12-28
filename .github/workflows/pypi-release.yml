@@ -197,6 +197,8 @@ jobs:
           jq --arg ref "$VERSION" '(.plugins[] | select(.name == "earthlens") | .source.ref) = $ref' \
             marketplace.json | base64 -w0 > content.txt
           MAIN_SHA="$(gh api "repos/$REPO/git/ref/heads/main" --jq .object.sha)"
+          # No open pull request uses the branch, so one that exists is left over from a run that failed.
+          gh api -X DELETE "repos/$REPO/git/refs/heads/$BRANCH" --silent 2>/dev/null || true
           gh api "repos/$REPO/git/refs" --silent -f ref="refs/heads/$BRANCH" -f sha="$MAIN_SHA"
           gh api -X PUT "repos/$REPO/contents/$FILE" --silent -f message="feat: update earthlens to $VERSION" \
             -f branch="$BRANCH" -f sha="$(jq -r .sha file.json)" -F content=@content.txt
