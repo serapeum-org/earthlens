@@ -297,10 +297,11 @@ class AutoEngine(Engine):
         Returns:
             `(True, plan)` when the reader serves it, else `(False, None)`.
             Every other outcome — the extra not installed, an ineligible
-            request, a sizing failure, a credential the reader cannot build, an
-            empty bucket — is logged and routed to Earth Engine rather than
-            raised, because the caller asked for a download and not for this
-            engine.
+            request, an image collection whose client-side reduce cannot run
+            (`pyramids-lazy` absent), a sizing failure, a credential the reader
+            cannot build, an empty bucket — is logged and routed to Earth Engine
+            rather than raised, because the caller asked for a download and not
+            for this engine.
         """
         # Read `eedai_available` through the backend module's binding rather
         # than importing it here: that attribute is the single seam through
