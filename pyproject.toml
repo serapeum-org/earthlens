@@ -189,7 +189,7 @@ dev = [
     # notebooks stop hand-rolling matplotlib around pyramids' own plot(). Not a
     # runtime dep of earthlens itself.
     #
-    # 0.13.0 is a hard floor, not a convenience. It is the release that accepts
+    # 0.13.0 is the oldest usable release, not a convenience. It is the one that accepts
     # `Map.animate(kind="rgb_composite", ...)` over a DatasetCollection and freezes
     # one contrast stretch across the whole stack, so a true-colour timelapse does
     # not re-derive its percentiles per frame; the per-channel bounds are `limits=`,
@@ -199,10 +199,13 @@ dev = [
     # -> `digitalearth.static.animation`, and `get_source` up to the top level --
     # so 0.9 and 0.13 are not interchangeable in either direction.
     #
+    # 0.14.0 moved `save_animation` again, to `digitalearth.static.render.animation`,
+    # which the seismicity and El Nino notebooks import.
+    #
     # Still absent upstream: a globe counterpart to `Map.animate` that takes a raster
     # stack (Digital-Earth#173), which is why the El Nino notebook drives the globe
     # animation through its own FuncAnimation loop.
-    "digitalearth >=0.13.0",
+    "digitalearth >=0.14.0",
     "pre-commit >=3.7.1",
     "pre-commit-hooks >=4.6.0",
     # mypy: the `mypy` pre-commit hook and the lint.yml `static` job type-check src.
@@ -273,7 +276,7 @@ notebooks = [
     # here rather than in `dev` because they are a heavy stack -- geoviews,
     # datashader, pyvista, trame, geovista, maplibre, lonboard -- that only four
     # notebooks need, and `dev` is synced for every test run.
-    "digitalearth[interactive,3d,web] >=0.13.0",
+    "digitalearth[interactive,3d,web] >=0.14.0",
 ]
 docs = [
     "mkdocs >=1.5.3",
@@ -298,7 +301,7 @@ docs = [
     "cleopatra[tiles] >=0.46.2",
     # digitalearth: mkdocs-jupyter renders the example notebooks, which import it
     # for their maps, charts and animations. Also in `dev` -- see the comment there.
-    "digitalearth >=0.13.0",
+    "digitalearth >=0.14.0",
     # python-dotenv: showcase notebooks load credentials from a repo-root .env.
     "python-dotenv >=1.0",
     # scipy: the satellite showcase blurs the logo's drop shadow with
