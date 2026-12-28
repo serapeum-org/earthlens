@@ -60,6 +60,7 @@ Claude Code with the plugin and the earthlens of this checkout:
 ```bash
 uv run --project path/to/earthlens --locked claude --plugin-dir path/to/earthlens/plugin
 ```
+
 1. With `basin.geojson`: "Get me daily CHIRPS rainfall for basin.geojson, June 2022." Expect 30 files cut to the
    polygon, on every system.
 2. With `basin_utm.shp` and its other parts: "Get me daily CHIRPS rainfall for basin_utm.shp, 1 to 2 June 2022." Expect
