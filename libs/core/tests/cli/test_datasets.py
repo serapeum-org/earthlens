@@ -11,6 +11,7 @@ from typer.testing import CliRunner
 from earthlens.cli import curate as curate_mod
 from earthlens.cli import datasets as datasets_mod
 from earthlens.cli import refresh as refresh_mod
+from earthlens.cli import table as table_mod
 from earthlens.cli.app import app
 from earthlens.cli.refresh import CoverageOutcome
 from earthlens.cli.table import build_table
@@ -25,6 +26,49 @@ hydrate_mod = pytest.importorskip("earthlens.gee._hydrate")
 pytestmark = pytest.mark.cli
 
 runner = CliRunner()
+
+
+def _missing_cdsapi(info):
+    """Stand in for `load_catalog` on an install without the `ecmwf` extra."""
+    raise ModuleNotFoundError("No module named 'cdsapi'", name="cdsapi")
+
+
+class TestUnreadableCatalog:
+    """Tests for a provider whose package is not installed."""
+
+    @pytest.fixture(autouse=True)
+    def _without_cdsapi(self, monkeypatch):
+        """Make every catalog load fail the way a missing `cdsapi` does."""
+        monkeypatch.setattr(table_mod, "load_catalog", _missing_cdsapi)
+
+    @pytest.mark.parametrize(
+        "args",
+        [
+            ["show", "ecmwf", "reanalysis-era5-single-levels"],
+            ["where", "reanalysis-era5-single-levels", "-p", "ecmwf"],
+        ],
+        ids=["show", "where"],
+    )
+    def test_does_not_say_the_dataset_is_missing(self, args):
+        """An unread catalog is reported as unread, with exit 1."""
+        result = runner.invoke(app, ["datasets", *args])
+        assert result.exit_code == 1, f"unexpected exit: {result.output}"
+        assert "cannot read the 'ecmwf' catalog" in result.stderr, result.stderr
+        assert "has no dataset" not in result.output, "claims the id does not exist"
+        assert "No dataset matches" not in result.output, "claims the id does not exist"
+
+    @pytest.mark.parametrize(
+        "args",
+        [
+            ["show", "ecmwf", "reanalysis-era5-single-levels"],
+            ["search", "era5", "-p", "ecmwf", "--json"],
+        ],
+        ids=["show", "search"],
+    )
+    def test_warning_names_the_extra(self, args):
+        """The warning keeps the bracketed extra on one line."""
+        result = runner.invoke(app, ["datasets", *args])
+        assert "pip install earthlens[ecmwf]" in result.stderr, result.stderr
 
 
 class TestWhere:
@@ -728,6 +772,8 @@ class TestShow:
         """An absent dataset id exits non-zero with a suggestion."""
         result = runner.invoke(app, ["datasets", "show", "s3", "era6"])
         assert result.exit_code == 1, "missing dataset -> exit 1"
+        assert "'s3' has no dataset 'era6'" in result.stderr, result.stderr
+        assert "Did you mean 'era5'?" in result.stderr, "near match suggested"
 
 
 class TestFacets:

@@ -16,6 +16,7 @@ from earthlens.cli.adapter import (
     list_backends,
     load_all_rows,
     load_catalog,
+    load_error,
     record_title,
 )
 from earthlens.earthlens import EarthLens
@@ -202,3 +203,37 @@ class TestLoadAllRows:
         assert len(errors) == 1, "exactly one backend failed"
         assert isinstance(errors[0], LoadError), "failure recorded as LoadError"
         assert "simulated SDK failure" in errors[0].error, "reason preserved"
+
+
+class TestLoadError:
+    """Tests for load_error."""
+
+    @pytest.mark.parametrize(
+        "extra, exc, expected",
+        [
+            (
+                "ecmwf",
+                ModuleNotFoundError("No module named 'cdsapi'", name="cdsapi"),
+                "No module named 'cdsapi'; install it with `pip install earthlens[ecmwf]`",
+            ),
+            (
+                "",
+                ModuleNotFoundError("No module named 'cdsapi'", name="cdsapi"),
+                "No module named 'cdsapi'",
+            ),
+            (
+                "ecmwf",
+                ModuleNotFoundError(
+                    "No module named 'earthlens.ecmwf.nope'",
+                    name="earthlens.ecmwf.nope",
+                ),
+                "No module named 'earthlens.ecmwf.nope'",
+            ),
+            ("ecmwf", ValueError("bad yaml"), "bad yaml"),
+        ],
+        ids=["missing-sdk", "no-extra", "own-module", "other-error"],
+    )
+    def test_names_the_extra_only_for_a_missing_sdk(self, extra, exc, expected):
+        """Only a missing third-party package gets the install hint."""
+        info = BackendInfo("ecmwf", "earthlens.ecmwf", extra, ("ecmwf",))
+        assert load_error(info, exc) == LoadError("ecmwf", expected), "wrong reason"

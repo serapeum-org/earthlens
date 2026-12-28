@@ -14,6 +14,7 @@ from collections.abc import Iterable, Sequence
 from typing import TYPE_CHECKING
 
 from rich.console import Console
+from rich.markup import escape
 from rich.table import Table
 
 from earthlens.cli.table import CatalogRow, LoadError
@@ -188,6 +189,10 @@ def print_load_warnings(
 ) -> None:
     """Print one stderr warning per backend that failed to load.
 
+    The reason is escaped, because Rich would read the `[ecmwf]` in an install
+    command as markup and drop it, and it is not wrapped, so the command stays
+    on one line.
+
     Args:
         errors: The load failures to report.
         console: Target stderr console; a fresh one is used when omitted.
@@ -199,7 +204,8 @@ def print_load_warnings(
     for error in errors:
         console.print(
             f"[yellow]warning:[/yellow] skipped provider "
-            f"{error.provider!r}: {error.error}"
+            f"{error.provider!r}: {escape(error.error)}",
+            soft_wrap=True,
         )
 
 

@@ -52,7 +52,7 @@ from earthlens.cli.render import (
     validate_table,
 )
 from earthlens.cli.stanza import emit_stanza, write_stanza
-from earthlens.cli.table import FACET_NAMES, build_table
+from earthlens.cli.table import FACET_NAMES, CatalogTable, build_table
 from earthlens.cli.validate import validate_one
 
 #: Typer sub-application mounted at `earthlens datasets`.
@@ -97,6 +97,23 @@ def _resolve_providers(values: list[str] | None) -> list[str] | None:
     if unknown:
         raise typer.BadParameter(f"unknown provider(s): {', '.join(unknown)}")
     return tokens
+
+
+def _exit_if_unreadable(catalog: CatalogTable) -> None:
+    """Exit 1 when no catalog could be read, so a miss says nothing about the id.
+
+    Args:
+        catalog: The table the lookup ran against.
+
+    Raises:
+        typer.Exit: With code 1, when the table has load errors and no rows.
+    """
+    if catalog.errors and not catalog.rows:
+        for error in catalog.errors:
+            err_console().print(
+                f"[red]cannot read the {error.provider!r} catalog.[/red]"
+            )
+        raise typer.Exit(code=1)
 
 
 def _emit_rows(rows, *, json_output: bool, ids_only: bool) -> None:
@@ -155,6 +172,7 @@ def where(
     print_load_warnings(catalog.errors)
     _emit_rows(matches, json_output=json_output, ids_only=ids_only)
     if not matches:
+        _exit_if_unreadable(catalog)
         if not (json_output or ids_only):
             # Suggest from curated ids only — the upstream available index
             # can be tens of thousands of ids, too many to fuzzy-rank here.
@@ -324,6 +342,7 @@ def show(
         (row for row in catalog.rows if row.dataset_id.lower() == wanted), None
     )
     if match is None:
+        _exit_if_unreadable(catalog)
         ids = [row.dataset_id for row in catalog.rows]
         close = difflib.get_close_matches(dataset, ids, n=1)
         hint = f" Did you mean {close[0]!r}?" if close else ""

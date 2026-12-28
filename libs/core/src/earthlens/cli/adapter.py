@@ -25,7 +25,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass, field
 from typing import Any
 
-from earthlens.earthlens import EarthLens
+from earthlens.earthlens import EarthLens, _is_missing_dependency
 
 #: Record fields tried, in order, when a backend stores its curated rows
 #: under a field other than `datasets` (openaq/usgs_water expose
@@ -69,7 +69,7 @@ class LoadError:
     Attributes:
         provider: The canonical provider id that failed.
         error: A one-line human-readable reason (typically the missing
-            SDK or a catalog parse error).
+            SDK and the extra that installs it, or a catalog parse error).
     """
 
     provider: str
@@ -189,6 +189,48 @@ def load_catalog(info: BackendInfo) -> Any:
     return catalog_cls()
 
 
+def load_error(info: BackendInfo, exc: Exception) -> LoadError:
+    """Describe why a backend's catalog could not be loaded.
+
+    Args:
+        info: The backend that failed.
+        exc: The error `load_catalog` raised.
+
+    Returns:
+        The failure, with the `pip install` command added when the cause is a
+        missing package that one of earthlens' extras installs.
+
+    Examples:
+        - A missing package names the extra that installs it:
+
+            ```python
+            >>> from earthlens.cli.adapter import BackendInfo, load_error
+            >>> info = BackendInfo("ecmwf", "earthlens.ecmwf", "ecmwf", ("ecmwf",))
+            >>> exc = ModuleNotFoundError("No module named 'cdsapi'", name="cdsapi")
+            >>> load_error(info, exc).error
+            "No module named 'cdsapi'; install it with `pip install earthlens[ecmwf]`"
+
+            ```
+        - Any other failure keeps its own message:
+
+            ```python
+            >>> from earthlens.cli.adapter import BackendInfo, load_error
+            >>> info = BackendInfo("ecmwf", "earthlens.ecmwf", "ecmwf", ("ecmwf",))
+            >>> load_error(info, ValueError("duplicate key 'era5'")).error
+            "duplicate key 'era5'"
+
+            ```
+    """
+    hint = ""
+    if (
+        info.extra
+        and isinstance(exc, ImportError)
+        and _is_missing_dependency(exc, info.module)
+    ):
+        hint = f"; install it with `pip install earthlens[{info.extra}]`"
+    return LoadError(provider=info.provider, error=f"{exc}{hint}")
+
+
 def _row_mapping(catalog: Any) -> dict[str, Any]:
     """Return the curated rows of a catalog, tolerating field-name drift."""
     for attr in _ROW_FIELDS:
@@ -294,7 +336,7 @@ def load_all_rows(
         try:
             catalog = load_catalog(info)
         except Exception as exc:  # noqa: BLE001 — isolate one backend's failure
-            errors.append(LoadError(provider=info.provider, error=str(exc)))
+            errors.append(load_error(info, exc))
             continue
         rows.extend(iter_catalog_rows(info, catalog))
     return rows, errors
