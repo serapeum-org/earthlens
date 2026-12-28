@@ -34,7 +34,7 @@ different in two ways:
   consults `earthlens.chc.Catalog` and substitutes per-date
   placeholders against the templates the catalog declares.
 
-The result: any CHC dataset addressable in the catalog (97 today, of
+The result: any CHC dataset addressable in the catalog (106 today, of
 which only ~40 are CHIRPS-the-product) is one
 `CHIRPS(variables={"<ds-key>": [...]})` away.
 

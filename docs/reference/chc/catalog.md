@@ -60,7 +60,7 @@ available_datasets:
   - wbgt-monthly
   - centennial-trends-v1-monthly
   - chc-cmip6-precip-daily-delta-2030-ssp245
-  # … 97 entries total
+  # … 106 entries total
 
 regions:
   global:
