@@ -65,7 +65,7 @@ class TestGFSLive:
                 path=str(tmp_path),
                 steps=[0],
             )
-            paths = lens.download(progress_bar=False)
+            paths = lens.download(progress_bar=False, errors="raise")
         except Exception as exc:  # noqa: BLE001 - upstream -> skip, else re-raise
             skip_on_upstream(exc)
         assert paths, "expected at least one COG"
@@ -96,7 +96,7 @@ class TestIFSLive:
                 steps=[0],
                 mirror="aws",
             )
-            paths = lens.download(progress_bar=False)
+            paths = lens.download(progress_bar=False, errors="raise")
         except Exception as exc:  # noqa: BLE001 - upstream -> skip, else re-raise
             skip_on_upstream(exc)
         assert paths, "expected at least one COG"
