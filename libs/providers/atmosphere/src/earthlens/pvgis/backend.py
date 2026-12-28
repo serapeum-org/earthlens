@@ -297,6 +297,9 @@ class PVGIS(AbstractDataSource):
         Raises:
             ValueError: If a single explicit point is out of PVGIS coverage,
                 or the grid exceeds `max_points`.
+            UpstreamUnavailableError: If PVGIS is down and answers with a web
+                page instead of data. Retrying later is the fix; the request
+                itself is fine.
         """
         self._limit = self.check_limit(limit)
         assert self._product is not None  # set by _initialize
@@ -353,6 +356,11 @@ class PVGIS(AbstractDataSource):
             list[pd.DataFrame | None]: One frame per in-coverage point (same
                 order); `None` where a multi-point bbox skipped a point.
                 Truncated when `limit=` was passed to `download`.
+
+        Raises:
+            ValueError: When a single explicit point is out of coverage.
+            UpstreamUnavailableError: When PVGIS is down. A bbox sweep stops at
+                the first such reply rather than skipping every point.
         """
         from tqdm import tqdm
 
