@@ -185,6 +185,20 @@ class TestFtpPathMigration:
             f"CHIRPS-GEFS rows not under {self._GEFS_V3_ROOT!r}: {off_tree}"
         )
 
+    def test_spi_rows_are_the_periods_chc_still_publishes(
+        self, bundled_catalog: Catalog
+    ):
+        """Only the five SPI accumulation periods CHC still serves are shipped (#1485)."""
+        shipped = {
+            key: ds.ftp_bases["tif"]
+            for key, ds in bundled_catalog.datasets.items()
+            if key.startswith("spi-chirps3-")
+        }
+        assert shipped == {
+            f"spi-chirps3-{period}-pentad": f"products/SPI/CHIRPS3/{period}_pentad/"
+            for period in ("01", "02", "06", "12", "18")
+        }
+
 
 @pytest.mark.e2e
 def test_all_ftp_bases_resolve_live(bundled_catalog: Catalog):

@@ -51,7 +51,7 @@ The CHC catalog covers 13 product families:
 | **CHIRPS-GEFS v3** | 16 | `precipitation`, `precipitation_anomaly` | daily / 5-/10-/15-day / 16-day / pentadal (lead 0–2) / dekadal forecast | 2001-present, ±50° |
 | **CHPclim v2** | 1 | `precipitation` | 12 static climatological months (no time axis) | 1981–2010 baseline |
 | **WBGT** | 2 | `wbgt` (Wet Bulb Globe Temperature) | monthly / dekadal | 1980-present, ±90° |
-| **SPI / CHIRPS3** | 9 | `spi` (standardised precipitation index) | pentadal at 1 / 2 / 5 / 6 / 9 / 12 / 15 / 18 / 21-month windows | 1981-present, ±50° |
+| **SPI / CHIRPS3** | 5 | `spi` (standardised precipitation index) | pentadal at 1 / 2 / 6 / 12 / 18-pentad windows | 1981-present, ±50° |
 | **SPEI (CHIRPS3)** | 12 | `spei` (precip - PET) | monthly at 1 / 2 / 3 / 6 / 9 / 12-month windows, each with a MERRA-2 and a FLDAS PET variant | MERRA 1981- / FLDAS 1982-present, ±50° |
 | **CHC_CMIP6 deltas** | 16 | `precip_delta`, `tmax_delta`, `tmin_delta`, `rh_delta` | daily climatology delta | SSP245 / SSP585, 2030 / 2050 targets |
 | **CentennialTrends v1** | 2 | `precipitation` | monthly + 4-season | 1900–2014, East Africa |
@@ -104,7 +104,7 @@ src/earthlens/chc/catalog/
 ├── cmip6.yaml           # 16 datasets (CHC_CMIP6 scenario deltas)
 ├── derived.yaml         # 5 datasets (CHPclim + WBGT + CenTrends)
 ├── gefs.yaml            # 16 datasets (CHIRPS-GEFS v3)
-└── indices.yaml         # 21 datasets (SPI + SPEI MERRA/FLDAS)
+└── indices.yaml         # 17 datasets (SPI + SPEI MERRA/FLDAS)
 ```
 
 `_index.yaml` carries an informational walk-order list of every dataset

@@ -25,13 +25,13 @@ the GEE-style layout under `src/earthlens/gee/catalog/`:
 
 ```
 src/earthlens/chc/catalog/
-├── _index.yaml              # 145 lines — available_datasets: + regions:
+├── _index.yaml              # 151 lines — available_datasets: + regions:
 ├── chirps-2.0.yaml          # 27 datasets — CHIRPS-2.0 global/regional/preliminary
 ├── chirps-v3.yaml           # 11 datasets — CHIRPS v3 (final + preliminary)
 ├── chirp.yaml               # 7 datasets — CHIRP + CHIRP v3
 ├── chirts.yaml              # 7 datasets — CHIRTSdaily + CHIRTSmonthly
 ├── gefs.yaml                # 16 datasets — CHIRPS-GEFS v3
-├── indices.yaml             # 21 datasets — SPI/CHIRPS3 + SPEI (MERRA + FLDAS)
+├── indices.yaml             # 17 datasets — SPI/CHIRPS3 + SPEI (MERRA + FLDAS)
 ├── cmip6.yaml               # 16 datasets — CHC_CMIP6 scenario deltas
 └── derived.yaml             # 5 datasets — CHPclim v2, WBGT, CentennialTrends v1
 ```
