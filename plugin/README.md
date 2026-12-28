@@ -4,15 +4,21 @@ Ask for Earth data in plain words and get checked files back. You give an area, 
 data. The plugin tells Claude how to find the dataset and download it with
 [earthlens](https://github.com/serapeum-org/earthlens).
 
-> **Status: in development.** The plugin is not in a marketplace yet. It needs earthlens 0.36.0 or newer.
+## Install
 
-The [documentation page](https://github.com/serapeum-org/earthlens/blob/main/docs/claude-code-plugin.md) has more on
-using it.
+```
+/plugin marketplace add serapeum-org/marketplace
+/plugin install earthlens@serapeum
+```
+
+This works from the first earthlens release after 0.36.0. The
+[documentation page](https://github.com/serapeum-org/earthlens/blob/main/docs/claude-code-plugin.md) has more on using
+and updating it.
 
 ## Requirements
 
 - Claude Code
-- Python 3.11 or newer
+- Python 3.11 or newer, with an earthlens at least as new as the plugin
 - An account with the data provider, for the providers that need one. Many need none.
 
 ## Try it from a local checkout

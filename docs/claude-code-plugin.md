@@ -4,17 +4,29 @@ The earthlens plugin for [Claude Code](https://code.claude.com/docs) lets you as
 area, a time range and a description of the data. Claude finds the dataset, checks what it needs, downloads it with
 earthlens, and checks the files.
 
-!!! note "Not published yet"
-    The plugin is not in a marketplace yet. Until then, load it from a copy of the repository, as shown below.
+!!! note "Available from the next release"
+    The plugin can be installed once the first earthlens release after 0.36.0 is out. Until then, try it from a copy of
+    the repository, as shown below.
 
 ## What you need
 
 - Claude Code
-- Python 3.11 or newer, with earthlens 0.36.0 or newer. If earthlens is missing, Claude offers to install it in your
+- Python 3.11 or newer. If earthlens is missing or older than the plugin, Claude offers to install or upgrade it in your
   project's environment
 - An account with the data provider, for the providers that need one. Many need none
 
-## Try it
+## Install
+
+Run these two commands in Claude Code:
+
+```
+/plugin marketplace add serapeum-org/marketplace
+/plugin install earthlens@serapeum
+```
+
+Then run `/reload-plugins`, or start a new session.
+
+## Try it without installing
 
 Get the repository, then start Claude Code in your own project folder:
 
@@ -71,6 +83,16 @@ period in its report. Two things often surprise people:
   elevation data above. The report says which.
 
 ## Update
+
+Run these two commands in a terminal, then `/reload-plugins` in Claude Code:
+
+```bash
+claude plugin marketplace update serapeum
+claude plugin update earthlens@serapeum
+```
+
+Claude Code can also do this for you, but it is off by default for this marketplace. To turn it on, run `/plugin`, go to
+the **Marketplaces** tab, select `serapeum` and turn auto-update on.
 
 A plugin loaded with `--plugin-dir` is read from your copy of the repository. Run `git pull` there, then restart Claude
 Code.
