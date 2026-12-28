@@ -2255,12 +2255,12 @@ class GEE(LazyClientMixin, AbstractDataSource):
     def _reader_decline_reason(self, var_info: Dataset) -> str | None:
         """Why the EEDAI reader would not serve this read, or `None` if it would.
 
-        Mirrors the router's decision order — `_eedai_eligible`, then the
-        `pyramids-lazy` gate a collection's client-side reduce needs, then the
-        reducer gate the collection verdict applies (`_eedai_verdict`) — so
-        `preview()` routes as `download()` does rather than on eligibility
-        alone. Called only when the engine could use the reader (`engine` in
-        auto / eedai).
+        Mirrors the router's decision order — the reader must be installed
+        (`eedai_available`), then `_eedai_eligible`, then the `pyramids-lazy`
+        gate a collection's client-side reduce needs, then the reducer gate the
+        collection verdict applies (`_eedai_verdict`) — so `preview()` routes as
+        `download()` does rather than on eligibility alone. Called only when the
+        engine could use the reader (`engine` in auto / eedai).
 
         Args:
             var_info: The catalog entry for the single requested dataset.
