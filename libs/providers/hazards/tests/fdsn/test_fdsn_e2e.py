@@ -12,14 +12,16 @@ Run with:
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
+from typing import NoReturn
 
 import pytest
 
 from earthlens.earthlens import EarthLens
 from earthlens.fdsn import FDSN, Catalog
 from earthlens.fdsn.events import ATTRIBUTE_COLUMNS
-from earthlens.testing import skip_on_upstream
+from earthlens.testing import skip_live_unavailable, skip_on_upstream
 
 # A historically very active window + box: the 2011 Tohoku sequence off
 # the Pacific coast of Japan, which has many M5+ events on record.
@@ -27,6 +29,20 @@ _ACTIVE_START = "2011-03-11"
 _ACTIVE_END = "2011-03-18"
 _JAPAN_LAT = [30.0, 45.0]
 _JAPAN_LON = [135.0, 150.0]
+
+#: What obspy raises when a network is down, slow or throttling. `NoService` is
+#: how it reports that it could not reach the service to read its options.
+_OUTAGE = re.compile(
+    r"FDSN(NoService|Timeout|ServiceUnavailable|BadGateway|InternalServer|TooManyRequests)Exception"
+)
+
+
+def _skip_on_outage(exc: Exception) -> NoReturn:
+    """Skip when obspy reports an outage, and raise `exc` otherwise."""
+    outage = _OUTAGE.search(f"{type(exc).__name__}: {exc}")
+    if outage:
+        skip_live_unavailable(outage.group(0))
+    skip_on_upstream(exc)
 
 
 @pytest.mark.e2e
@@ -116,7 +132,7 @@ class TestGeonetLiveQuery:
                 min_magnitude=5.0,
             ).download()
         except RuntimeError as exc:
-            skip_on_upstream(exc)
+            _skip_on_outage(exc)
 
         assert (fc["longitude"] < 0).any(), "expected events west of 0 degrees"
         assert (fc["longitude"] > 0).any(), "expected events east of 0 degrees"
@@ -136,7 +152,7 @@ class TestGeonetLiveQuery:
             every = FDSN(**params).download()
             capped = FDSN(**params, limit=1).download()
         except RuntimeError as exc:
-            skip_on_upstream(exc)
+            _skip_on_outage(exc)
 
         assert len(every) > 1, "the day should have more events than the limit"
         assert list(capped["event_id"]) == list(every["event_id"][:1])
@@ -157,7 +173,7 @@ class TestUnsupportedFiltersLive:
         try:
             declared = Client(row.fdsn_id).services["event"]
         except FDSNException as exc:
-            skip_on_upstream(exc)
+            _skip_on_outage(exc)
 
         optional = {"eventtype", "limit", "magnitudetype"}
         assert set(row.unsupported_filters) == optional - set(declared)
@@ -187,7 +203,7 @@ class TestUnsupportedFiltersLive:
                 **{option: wanted},
             ).download()
         except RuntimeError as exc:
-            skip_on_upstream(exc)
+            _skip_on_outage(exc)
 
         assert len(fc) == 2, f"expected 2 events, got {len(fc)}"
         types = fc[option].dropna().str.lower()
