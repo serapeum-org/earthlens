@@ -286,7 +286,9 @@ class FDSN(AbstractDataSource):
                 this is pushed into the FDSN query itself, so a capped request
                 never transfers the events past the cap; with several networks
                 the totals add up rather than being one overall ceiling.
-                Rejected if zero or negative.
+                GeoNet does not accept a limit, so its events are all
+                downloaded and then cut to the first `limit` in `orderby`
+                order. Rejected if zero or negative.
             earthscope_token: Optional EarthScope access token; falls
                 back to `EARTHSCOPE_TOKEN` / `~/.earthscope_token`.
                 Used only for a provider that requires a token.
@@ -483,6 +485,7 @@ class FDSN(AbstractDataSource):
                         "needs_token": provider.needs_token,
                         "default_min_magnitude": provider.default_min_magnitude,
                         "longitude_0_360": provider.longitude_0_360,
+                        "supports_limit": provider.supports_limit,
                     },
                 )
             )
@@ -600,6 +603,7 @@ class FDSN(AbstractDataSource):
             f"{self.time.start_date}..{self.time.end_date} "
             f"min_magnitude={min_magnitude}"
         )
+        supports_limit = product.metadata.get("supports_limit", True)
         collections: list[FeatureCollection] = []
         for west, east in _helpers.longitude_windows(
             self.space.west,
@@ -621,7 +625,7 @@ class FDSN(AbstractDataSource):
                     magnitudetype=self._magnitude_type,
                     eventtype=self._event_type,
                     orderby=self._orderby,
-                    limit=self._request_limit,
+                    limit=self._request_limit if supports_limit else None,
                 )
                 collections.append(events.catalog_to_fc(catalog, provider_key))
         if not collections:
@@ -632,6 +636,8 @@ class FDSN(AbstractDataSource):
         result = events.concat_fcs(collections)
         if len(collections) > 1:
             result = events.merge_parts(collections, self._orderby)
+        if self._request_limit is not None:
+            result = result.head(self._request_limit)
         return result
 
     def download(
@@ -687,8 +693,8 @@ class FDSN(AbstractDataSource):
                 file damaged after the fact, or for picking up a
                 revised ShakeMap for an event USGS has since updated.
             limit: Maximum events **per network**, overriding the constructor's
-                `limit=` for this call. Same meaning as that one — pushed into
-                the FDSN query itself, so a per-network server-side cap rather
+                `limit=` for this call. Same meaning as that one — a cap for
+                each network, applied by its server except for GeoNet, rather
                 than a total across networks — and accepted here so it can be
                 passed through `EarthLens(...).download(limit=...)` like the
                 other bounded backends. `None` (the default) keeps whatever the

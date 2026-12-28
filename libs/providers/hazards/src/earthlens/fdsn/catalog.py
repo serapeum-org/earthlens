@@ -122,6 +122,9 @@ class Provider(SummarisedLeaf):
             0-360 axis, as GeoNet does. Such a service matches nothing
             for a box that crosses 0 degrees, so the backend sends that
             box as two requests.
+        supports_limit: Whether the service accepts `limit`. GeoNet does
+            not, so the backend leaves it out of the request and keeps
+            the first `limit` events of the result.
         docs_url: Link to the network's FDSN event-service
             documentation.
 
@@ -148,6 +151,7 @@ class Provider(SummarisedLeaf):
     needs_token: bool = False
     default_min_magnitude: float = 4.5
     longitude_0_360: bool = False
+    supports_limit: bool = True
     docs_url: str = ""
 
 

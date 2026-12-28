@@ -82,6 +82,10 @@ INGV uses `2.0`, GeoNet uses `3.0` — so each regional network keeps a
 sensible default. Pass an explicit number to override every network
 with one bound.
 
+`limit` keeps the first events in `orderby` order, so the default keeps
+the newest. GeoNet does not accept a limit: its matching events are all
+downloaded and then cut, so there `limit` does not make a request smaller.
+
 The spatial window comes from `lat_lim` / `lon_lim` and the temporal
 window from `start` / `end`. FDSN issues one query spanning the whole
 `[start, end]` window — it does not chunk by day or month — so

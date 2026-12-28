@@ -375,6 +375,31 @@ class TestFDSNDownload:
         _base_url, kwargs = fake_fdsn.calls[-1]
         assert kwargs["limit"] == 2, f"expected the per-call cap, got {kwargs['limit']}"
 
+    @pytest.mark.parametrize("lon_lim", [[-180.0, 180.0], [0.0, 180.0]])
+    def test_geonet_limit_is_applied_after_the_query(
+        self,
+        tmp_path: Path,
+        fake_fdsn: _FakeFdsn,
+        make_event,
+        make_catalog,
+        lon_lim: list[float],
+    ):
+        """GeoNet never receives `limit`, and the newest events are kept, also across a split box."""
+        west = [make_event(lon=-178.0, time="2024-01-10T00:00:00")]
+        east = [
+            make_event(lon=178.0, time="2024-01-11T00:00:00"),
+            make_event(lon=175.0, time="2024-01-09T00:00:00"),
+            make_event(lon=170.0, time="2024-01-08T00:00:00"),
+        ]
+        crosses_zero = lon_lim[0] < 0
+        replies = [make_catalog(west)] if crosses_zero else []
+        fake_fdsn.set_result("GEONET", [*replies, make_catalog(east)])
+        backend = _make_backend(tmp_path, variables=["GEONET"], lon_lim=lon_lim)
+        got = list(backend.download(limit=2)["longitude"])
+        assert got == [178.0, -178.0 if crosses_zero else 175.0], f"got {got}"
+        sent = [kwargs["limit"] for _, kwargs in fake_fdsn.calls]
+        assert set(sent) == {None}, f"GeoNet should not receive a limit, sent {sent}"
+
     def test_download_limit_none_keeps_constructor(
         self, tmp_path: Path, fake_fdsn: _FakeFdsn
     ):

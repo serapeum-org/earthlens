@@ -121,6 +121,26 @@ class TestGeonetLiveQuery:
         assert (fc["longitude"] < 0).any(), "expected events west of 0 degrees"
         assert (fc["longitude"] > 0).any(), "expected events east of 0 degrees"
 
+    def test_limit_keeps_the_newest_event(self, tmp_path: Path):
+        """A GeoNet query with a limit returns that many events, newest first."""
+        params = dict(
+            start="2023-10-29",
+            end="2023-10-29",
+            variables=["GEONET"],
+            lat_lim=[-90.0, 90.0],
+            lon_lim=[-180.0, 180.0],
+            path=str(tmp_path),
+            min_magnitude=5.0,
+        )
+        try:
+            every = FDSN(**params).download()
+            capped = FDSN(**params, limit=1).download()
+        except RuntimeError as exc:
+            skip_on_upstream(exc)
+
+        assert len(every) > 1, "the day should have more events than the limit"
+        assert list(capped["event_id"]) == list(every["event_id"][:1])
+
 
 @pytest.mark.e2e
 @pytest.mark.fdsn
