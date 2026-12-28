@@ -202,9 +202,8 @@ dev = [
     # 0.14.0 moved `save_animation` again, to `digitalearth.static.render.animation`,
     # which the seismicity and El Nino notebooks import.
     #
-    # Still absent upstream: a globe counterpart to `Map.animate` that takes a raster
-    # stack (Digital-Earth#173), which is why the El Nino notebook drives the globe
-    # animation through its own FuncAnimation loop.
+    # It also gave `TexturedGlobe.animate` a raster stack (Digital-Earth#173). The
+    # El Nino notebook predates that and still runs its own FuncAnimation loop.
     "digitalearth >=0.14.0",
     "pre-commit >=3.7.1",
     "pre-commit-hooks >=4.6.0",
