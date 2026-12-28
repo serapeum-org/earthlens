@@ -74,20 +74,20 @@ Most read commands accept:
 `--json` and `--ids-only` are mutually exclusive (using both is a usage error).
 
 If stdout's encoding cannot represent a character, the character prints as `?`. This happens on Windows when the
-output goes to a file or a pipe, which uses cp1252 by default. `--json` keeps every character, because it escapes
-them.
+output goes to a file or a pipe, where the encoding is often cp1252. `--json` keeps every character, because it
+escapes them.
 
 ### Providers that are not installed
 
-The catalogs of `ecmwf` and `gee` can only be read when their extra is installed. Without it, the `datasets`
-commands skip the provider and print a warning on stderr that names the extra:
+The catalogs of `ecmwf` and `gee` can only be read when their extra is installed. Without it, `where`, `search`,
+`list`, `show` and `facets` skip the provider and print a warning on stderr that names the extra:
 
 ```text
 warning: skipped provider 'ecmwf': No module named 'cdsapi'; install it with `pip install earthlens[ecmwf]`
 ```
 
 If that leaves no catalog to look in, `show` and `where` also print `cannot read the 'ecmwf' catalog.` and exit `1`.
-`search` and `list` print an empty result and exit `0`.
+The other three print an empty result and exit `0`.
 
 ### Provider precedence
 

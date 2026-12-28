@@ -109,9 +109,9 @@ def main() -> None:
     missing import (a core module or a backend SDK) propagates unchanged.
 
     A character that stdout's encoding cannot represent prints as `?` rather
-    than ending the command, e.g. a full-width bracket in redirected output on
-    Windows, which is cp1252. stderr needs no change: Python escapes such
-    characters there.
+    than ending the command, e.g. a full-width bracket when output is
+    redirected on Windows, where the encoding is often cp1252. stderr needs no
+    change: Python escapes such characters there.
     """
     if isinstance(sys.stdout, io.TextIOWrapper):
         sys.stdout.reconfigure(errors="replace")
