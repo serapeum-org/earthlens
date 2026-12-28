@@ -1190,6 +1190,22 @@ class TestCheckInputDates:
         with pytest.raises(ValueError):
             make_gee(start="2020-06-01", end="2020-01-01")
 
+    def test_rejects_a_start_with_a_time_of_day(self, make_gee):
+        """A start carrying a time of day is refused — GEE requests cover whole days."""
+        with pytest.raises(ValueError, match="whole days"):
+            make_gee(start="2022-06-01T06:00:00", end="2022-06-02")
+
+    def test_rejects_an_end_with_a_time_of_day(self, make_gee):
+        """An end carrying a time of day is refused the same way."""
+        with pytest.raises(ValueError, match="whole days"):
+            make_gee(start="2022-06-01", end="2022-06-01T07:00:00")
+
+    def test_accepts_whole_day_start_and_end(self, make_gee):
+        """A midnight (whole-day) start and end is still accepted."""
+        gee = make_gee(start="2022-06-01", end="2022-06-01", temporal_resolution="raw")
+        assert gee.time.start_date == dt.datetime(2022, 6, 1)
+        assert gee.time.end_date == dt.datetime(2022, 6, 1)
+
 
 class TestCreateGrid:
     """Tests for `GEE._create_grid`."""

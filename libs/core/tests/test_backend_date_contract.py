@@ -49,6 +49,15 @@ _CASES = list(_backend_classes())
 _IDS = [backend.__name__ for _key, backend in _CASES]
 
 
+#: Backends that cover whole days only and refuse a sub-daily time of day. They
+#: still parse an ISO string leniently (no raw `strptime`), but reject a
+#: non-midnight time with a clear `ValueError` rather than silently dropping it
+#: (GEE composites by date, so a `"…T06:30:00"` request would otherwise return
+#: the whole day). Pinned by class name; the parametrized check below fails both
+#: when a listed backend stops refusing and when an unlisted one starts.
+_WHOLE_DAY_ONLY = {"GEE"}
+
+
 class TestNoRawDateParsing:
     """No backend parses user dates with `strptime` / `pd.to_datetime`."""
 
@@ -68,8 +77,17 @@ class TestFlexibleDateForms:
 
     @pytest.mark.parametrize("key,backend", _CASES, ids=_IDS)
     def test_iso_datetime_string_accepted(self, key, backend):
-        """A sub-daily `YYYY-MM-DDTHH:MM:SS` string parses despite a date-only fmt."""
-        assert_iso_datetime_string_accepted(backend, key)
+        """A sub-daily `YYYY-MM-DDTHH:MM:SS` string parses, unless the backend takes whole days only.
+
+        A whole-day-only backend (see `_WHOLE_DAY_ONLY`) still parses the string
+        leniently but refuses the time of day with a `ValueError`; every other
+        backend keeps the sub-daily time.
+        """
+        if backend.__name__ in _WHOLE_DAY_ONLY:
+            with pytest.raises(ValueError, match="whole days"):
+                assert_iso_datetime_string_accepted(backend, key)
+        else:
+            assert_iso_datetime_string_accepted(backend, key)
 
     def test_the_shared_forms_are_the_ones_documented(self):
         """The subclassable contract and this sweep agree on what is equivalent."""

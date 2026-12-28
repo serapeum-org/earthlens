@@ -1053,8 +1053,10 @@ class GEE(LazyClientMixin, AbstractDataSource):
     """Google Earth Engine data source.
 
     Args:
-        start: Inclusive start date string (parsed with `fmt`).
-        end: Inclusive end date string.
+        start: Inclusive start date string (parsed with `fmt`). Whole days
+            only — a time of day is rejected, since Earth Engine composites
+            by date.
+        end: Inclusive end date string. Whole days only, like `start`.
         variables: Mapping `{asset_id: [band, ...]}` — each `asset_id`
             must be a key of `Catalog.datasets` and each band a
             band of that dataset (see `src/earthlens/gee/catalog/`).
@@ -1958,10 +1960,22 @@ class GEE(LazyClientMixin, AbstractDataSource):
 
         Raises:
             ValueError: If `temporal_resolution` is not one of `"raw"`,
-                `"daily"`, `"monthly"`, `"yearly"`, or if `start > end`.
+                `"daily"`, `"monthly"`, `"yearly"`, if `start > end`, or if
+                `start` or `end` carries a time of day (requests cover whole
+                days).
         """
         start_dt = to_datetime(start, fmt)
         end_dt = to_datetime(end, fmt)
+        # Earth Engine requests are composited by date — every filter path
+        # formats the window as `%Y-%m-%d`, so a time of day would be dropped
+        # silently and a sub-day request would return the whole day. Refuse it
+        # until times are supported (that also needs the EEDAI reader's dates
+        # and the output file names, or two periods on a day would collide).
+        if start_dt.time() != dt.time.min or end_dt.time() != dt.time.min:
+            raise ValueError(
+                "Earth Engine requests cover whole days: remove the time from "
+                "`start` and `end`."
+            )
         if temporal_resolution == "raw":
             dates = pd.DatetimeIndex([start_dt])
         elif temporal_resolution in _RESOLUTION_FREQ:
