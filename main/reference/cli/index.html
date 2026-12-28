@@ -100,7 +100,7 @@
   
 
   <meta name="panzoom-theme" content="material">
-<meta name="panzoom-data" content='{"selectors": [".d2", ".mermaid"], "initial_zoom_level": 1.0}'> </head>
+<meta name="panzoom-data" content='{"selectors": [".mermaid", ".d2"], "initial_zoom_level": 1.0}'> </head>
   
   
     
@@ -787,6 +787,17 @@
     <span class="md-ellipsis">
       
         Output modes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#providers-that-are-not-installed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Providers that are not installed
       
     </span>
   </a>
@@ -24078,6 +24089,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#providers-that-are-not-installed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Providers that are not installed
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#provider-precedence" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -24411,11 +24433,22 @@ multi-provider verbs) a comma-separated list or the literal <code>all</code>:</p
 <li><code>--ids-only</code> — bare <code>provider&lt;TAB&gt;id</code> lines (for shell pipelines).</li>
 </ul>
 <p><code>--json</code> and <code>--ids-only</code> are mutually exclusive (using both is a usage error).</p>
+<p>If stdout's encoding cannot represent a character, the character prints as <code>?</code>. This happens on Windows when the
+output goes to a file or a pipe, where the encoding is often cp1252. <code>--json</code> and the YAML that
+<code>curate</code> prints lose nothing: they escape such characters instead.</p>
+<h3 id="providers-that-are-not-installed"><a class="toclink" href="#providers-that-are-not-installed">Providers that are not installed</a><a class="headerlink" href="#providers-that-are-not-installed" title="Permanent link">#</a></h3>
+<p>The catalogs of <code>ecmwf</code> and <code>gee</code> can only be read when their extra is installed. Without it, <code>where</code>, <code>search</code>,
+<code>list</code>, <code>show</code> and <code>facets</code> skip the provider and print a warning on stderr that names the extra:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>warning: skipped provider &#39;ecmwf&#39;: No module named &#39;cdsapi&#39;; install it with `pip install earthlens[ecmwf]`
+</code></pre></div>
+<p>If that leaves no catalog to look in, <code>show</code> and <code>where</code> also print <code>cannot read the 'ecmwf' catalog.</code> and exit <code>1</code>.
+When other catalogs were read, <code>where</code> only says that nothing matches <code>in the catalogs that could be read</code>. The other
+three commands print what they found, which can be nothing, and exit <code>0</code>.</p>
 <h3 id="provider-precedence"><a class="toclink" href="#provider-precedence">Provider precedence</a><a class="headerlink" href="#provider-precedence" title="Permanent link">#</a></h3>
 <p>Results are ordered by a configurable provider priority. Override it with the
 <code>EARTHLENS_PROVIDER_PRIORITY</code> environment variable (a comma-separated provider list); providers not
 listed sort after the listed ones:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nv">EARTHLENS_PROVIDER_PRIORITY</span><span class="o">=</span>gee,stac,s3<span class="w"> </span>earthlens<span class="w"> </span>datasets<span class="w"> </span>where<span class="w"> </span>ndvi
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nv">EARTHLENS_PROVIDER_PRIORITY</span><span class="o">=</span>gee,stac,s3<span class="w"> </span>earthlens<span class="w"> </span>datasets<span class="w"> </span>where<span class="w"> </span>ndvi
 </code></pre></div>
 <h3 id="exit-codes"><a class="toclink" href="#exit-codes">Exit codes</a><a class="headerlink" href="#exit-codes" title="Permanent link">#</a></h3>
 <ul>
@@ -24467,9 +24500,9 @@ nothing matches, so it composes in pipelines.</p>
 </tr>
 </tbody>
 </table>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>earthlens<span class="w"> </span>datasets<span class="w"> </span>where<span class="w"> </span>era5<span class="w">                       </span><span class="c1"># across all providers</span>
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>earthlens<span class="w"> </span>datasets<span class="w"> </span>where<span class="w"> </span>era5<span class="w"> </span>-p<span class="w"> </span>s3<span class="w"> </span>--exact<span class="w">         </span><span class="c1"># only the exact id, in s3</span>
-<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>earthlens<span class="w"> </span>datasets<span class="w"> </span>where<span class="w"> </span>buildings<span class="w"> </span>-p<span class="w"> </span>overture<span class="w"> </span>-j<span class="w">   </span><span class="c1"># JSON for piping</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>earthlens<span class="w"> </span>datasets<span class="w"> </span>where<span class="w"> </span>era5<span class="w">                       </span><span class="c1"># across all providers</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>earthlens<span class="w"> </span>datasets<span class="w"> </span>where<span class="w"> </span>era5<span class="w"> </span>-p<span class="w"> </span>s3<span class="w"> </span>--exact<span class="w">         </span><span class="c1"># only the exact id, in s3</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>earthlens<span class="w"> </span>datasets<span class="w"> </span>where<span class="w"> </span>buildings<span class="w"> </span>-p<span class="w"> </span>overture<span class="w"> </span>-j<span class="w">   </span><span class="c1"># JSON for piping</span>
 </code></pre></div>
 <h3 id="search-query-free-text-faceted-search"><a class="toclink" href="#search-query-free-text-faceted-search"><code>search [query]</code> — free-text + faceted search</a><a class="headerlink" href="#search-query-free-text-faceted-search" title="Permanent link">#</a></h3>
 <p>Combines a free-text <code>query</code> (over provider / id / title) with repeatable <code>--filter facet=value</code>
@@ -24512,9 +24545,9 @@ narrowing (logical AND). A blank query matches everything.</p>
 </tr>
 </tbody>
 </table>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>earthlens<span class="w"> </span>datasets<span class="w"> </span>search<span class="w"> </span>precipitation<span class="w"> </span>--filter<span class="w"> </span><span class="nv">cadence</span><span class="o">=</span>daily
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>earthlens<span class="w"> </span>datasets<span class="w"> </span>search<span class="w"> </span>-p<span class="w"> </span>gee<span class="w"> </span>--facets-only<span class="w">        </span><span class="c1"># what facet values exist</span>
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>earthlens<span class="w"> </span>datasets<span class="w"> </span>search<span class="w"> </span>-p<span class="w"> </span>s3<span class="w"> </span>--count<span class="w">               </span><span class="c1"># just a number</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>earthlens<span class="w"> </span>datasets<span class="w"> </span>search<span class="w"> </span>precipitation<span class="w"> </span>--filter<span class="w"> </span><span class="nv">cadence</span><span class="o">=</span>daily
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>earthlens<span class="w"> </span>datasets<span class="w"> </span>search<span class="w"> </span>-p<span class="w"> </span>gee<span class="w"> </span>--facets-only<span class="w">        </span><span class="c1"># what facet values exist</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>earthlens<span class="w"> </span>datasets<span class="w"> </span>search<span class="w"> </span>-p<span class="w"> </span>s3<span class="w"> </span>--count<span class="w">               </span><span class="c1"># just a number</span>
 </code></pre></div>
 <h3 id="list-list-curated-datasets"><a class="toclink" href="#list-list-curated-datasets"><code>list</code> — list curated datasets</a><a class="headerlink" href="#list-list-curated-datasets" title="Permanent link">#</a></h3>
 <p>Lists the curated datasets (optionally widened with <code>--include-available</code>).</p>
@@ -24544,8 +24577,8 @@ narrowing (logical AND). A blank query matches everything.</p>
 </tr>
 </tbody>
 </table>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>earthlens<span class="w"> </span>datasets<span class="w"> </span>list<span class="w"> </span>-p<span class="w"> </span>chc<span class="w"> </span>--full
-<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>earthlens<span class="w"> </span>datasets<span class="w"> </span>list<span class="w"> </span>-p<span class="w"> </span>gee<span class="w"> </span>--include-available<span class="w"> </span>--ids-only<span class="w"> </span><span class="p">|</span><span class="w"> </span>wc<span class="w"> </span>-l
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>earthlens<span class="w"> </span>datasets<span class="w"> </span>list<span class="w"> </span>-p<span class="w"> </span>chc<span class="w"> </span>--full
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>earthlens<span class="w"> </span>datasets<span class="w"> </span>list<span class="w"> </span>-p<span class="w"> </span>gee<span class="w"> </span>--include-available<span class="w"> </span>--ids-only<span class="w"> </span><span class="p">|</span><span class="w"> </span>wc<span class="w"> </span>-l
 </code></pre></div>
 <h3 id="show-provider-dataset-full-record-for-one-dataset"><a class="toclink" href="#show-provider-dataset-full-record-for-one-dataset"><code>show &lt;provider&gt; &lt;dataset&gt;</code> — full record for one dataset</a><a class="headerlink" href="#show-provider-dataset-full-record-for-one-dataset" title="Permanent link">#</a></h3>
 <p>Prints the complete curated record (every field the backend's pydantic model carries).</p>
@@ -24563,8 +24596,8 @@ narrowing (logical AND). A blank query matches everything.</p>
 </tr>
 </tbody>
 </table>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>earthlens<span class="w"> </span>datasets<span class="w"> </span>show<span class="w"> </span>chc<span class="w"> </span>chirps-daily
-<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>earthlens<span class="w"> </span>datasets<span class="w"> </span>show<span class="w"> </span>gee<span class="w"> </span>NASA/GDDP-CMIP6<span class="w"> </span>--json
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>earthlens<span class="w"> </span>datasets<span class="w"> </span>show<span class="w"> </span>chc<span class="w"> </span>chirps-daily
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>earthlens<span class="w"> </span>datasets<span class="w"> </span>show<span class="w"> </span>gee<span class="w"> </span>NASA/GDDP-CMIP6<span class="w"> </span>--json
 </code></pre></div>
 <h3 id="facets-value-distribution-across-facets"><a class="toclink" href="#facets-value-distribution-across-facets"><code>facets</code> — value distribution across facets</a><a class="headerlink" href="#facets-value-distribution-across-facets" title="Permanent link">#</a></h3>
 <p>With no <code>--values</code>, prints each facet and its distinct-value count; with <code>--values &lt;facet&gt;</code>, enumerates
@@ -24591,8 +24624,8 @@ that facet's values and their counts.</p>
 </tr>
 </tbody>
 </table>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>earthlens<span class="w"> </span>datasets<span class="w"> </span>facets<span class="w"> </span>-p<span class="w"> </span>s3<span class="w">                  </span><span class="c1"># facet summary</span>
-<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>earthlens<span class="w"> </span>datasets<span class="w"> </span>facets<span class="w"> </span>--values<span class="w"> </span>cadence<span class="w"> </span>-j<span class="w">    </span><span class="c1"># distinct cadence values</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>earthlens<span class="w"> </span>datasets<span class="w"> </span>facets<span class="w"> </span>-p<span class="w"> </span>s3<span class="w">                  </span><span class="c1"># facet summary</span>
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>earthlens<span class="w"> </span>datasets<span class="w"> </span>facets<span class="w"> </span>--values<span class="w"> </span>cadence<span class="w"> </span>-j<span class="w">    </span><span class="c1"># distinct cadence values</span>
 </code></pre></div>
 <h3 id="refresh-providers-diff-the-bundled-index-against-live-optionally-persist"><a class="toclink" href="#refresh-providers-diff-the-bundled-index-against-live-optionally-persist"><code>refresh &lt;providers&gt;</code> — diff the bundled index against live, optionally persist</a><a class="headerlink" href="#refresh-providers-diff-the-bundled-index-against-live-optionally-persist" title="Permanent link">#</a></h3>
 <p>Goes to the network: fetches each provider's live id universe and diffs it against the bundled
@@ -24627,10 +24660,10 @@ report <code>unsupported</code>.</p>
 </table>
 <p><strong>Safety</strong>: a <code>--write</code> whose live fetch returns <strong>zero ids</strong> (a transient outage / unexpected body) is
 refused rather than blanking a populated index — the skip is reported in the outcome detail.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>earthlens<span class="w"> </span>datasets<span class="w"> </span>refresh<span class="w"> </span>gee<span class="w">                   </span><span class="c1"># show drift counts</span>
-<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>earthlens<span class="w"> </span>datasets<span class="w"> </span>refresh<span class="w"> </span>stac<span class="w"> </span>--show-ids<span class="w">       </span><span class="c1"># which ids changed</span>
-<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>earthlens<span class="w"> </span>datasets<span class="w"> </span>refresh<span class="w"> </span>gee<span class="w"> </span>--write<span class="w">           </span><span class="c1"># regenerate available_datasets</span>
-<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>earthlens<span class="w"> </span>datasets<span class="w"> </span>refresh<span class="w"> </span>ghsl<span class="w"> </span>--tiles<span class="w">          </span><span class="c1"># regenerate the tile grid</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>earthlens<span class="w"> </span>datasets<span class="w"> </span>refresh<span class="w"> </span>gee<span class="w">                   </span><span class="c1"># show drift counts</span>
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>earthlens<span class="w"> </span>datasets<span class="w"> </span>refresh<span class="w"> </span>stac<span class="w"> </span>--show-ids<span class="w">       </span><span class="c1"># which ids changed</span>
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>earthlens<span class="w"> </span>datasets<span class="w"> </span>refresh<span class="w"> </span>gee<span class="w"> </span>--write<span class="w">           </span><span class="c1"># regenerate available_datasets</span>
+<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>earthlens<span class="w"> </span>datasets<span class="w"> </span>refresh<span class="w"> </span>ghsl<span class="w"> </span>--tiles<span class="w">          </span><span class="c1"># regenerate the tile grid</span>
 </code></pre></div>
 <h3 id="audit-providers-curated-vs-live-drift-and-coverage"><a class="toclink" href="#audit-providers-curated-vs-live-drift-and-coverage"><code>audit &lt;providers&gt;</code> — curated-vs-live drift (and coverage)</a><a class="headerlink" href="#audit-providers-curated-vs-live-drift-and-coverage" title="Permanent link">#</a></h3>
 <p>Like <code>refresh</code>, but focused on the <strong>curated</strong> rows: flags <code>broken</code> curated ids the provider no longer
@@ -24668,10 +24701,10 @@ that cannot enumerate variables report <code>unsupported</code> for that dimensi
 <code>--serveable</code> asks whether each row's request is answerable — a row can name a real variable with the
 right unit and still fetch nothing, because the selectors it sends (its stanza's <code>extras</code> merged with
 its own) match no single constraints block. It is unauthenticated and issues no retrieve.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>earthlens<span class="w"> </span>datasets<span class="w"> </span>audit<span class="w"> </span>stac<span class="w"> </span>--strict<span class="w">            </span><span class="c1"># CI drift gate</span>
-<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>earthlens<span class="w"> </span>datasets<span class="w"> </span>audit<span class="w"> </span>gee<span class="w"> </span>--coverage<span class="w">           </span><span class="c1"># what&#39;s worth curating next</span>
-<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>earthlens<span class="w"> </span>datasets<span class="w"> </span>audit<span class="w"> </span>ecmwf<span class="w"> </span>--serveable<span class="w">        </span><span class="c1"># rows whose request answers nothing</span>
-<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>earthlens<span class="w"> </span>datasets<span class="w"> </span>audit<span class="w"> </span>ecmwf<span class="w"> </span>--serveable<span class="w"> </span>--strict<span class="w"> </span>--json<span class="w">   </span><span class="c1"># as a CI gate, piped</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>earthlens<span class="w"> </span>datasets<span class="w"> </span>audit<span class="w"> </span>stac<span class="w"> </span>--strict<span class="w">            </span><span class="c1"># CI drift gate</span>
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>earthlens<span class="w"> </span>datasets<span class="w"> </span>audit<span class="w"> </span>gee<span class="w"> </span>--coverage<span class="w">           </span><span class="c1"># what&#39;s worth curating next</span>
+<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>earthlens<span class="w"> </span>datasets<span class="w"> </span>audit<span class="w"> </span>ecmwf<span class="w"> </span>--serveable<span class="w">        </span><span class="c1"># rows whose request answers nothing</span>
+<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>earthlens<span class="w"> </span>datasets<span class="w"> </span>audit<span class="w"> </span>ecmwf<span class="w"> </span>--serveable<span class="w"> </span>--strict<span class="w"> </span>--json<span class="w">   </span><span class="c1"># as a CI gate, piped</span>
 </code></pre></div>
 <h3 id="validate-providers-per-entry-checks-offline-lint-optional-live"><a class="toclink" href="#validate-providers-per-entry-checks-offline-lint-optional-live"><code>validate &lt;providers&gt;</code> — per-entry checks (offline lint, optional live)</a><a class="headerlink" href="#validate-providers-per-entry-checks-offline-lint-optional-live" title="Permanent link">#</a></h3>
 <p>For curated-enumeration providers (no discoverable upstream index, so <code>refresh</code>/<code>audit</code> do not apply),
@@ -24701,8 +24734,8 @@ is reachable, an ECMWF dataset's minimal request is constraint-valid, the NEXRAD
 </tr>
 </tbody>
 </table>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>earthlens<span class="w"> </span>datasets<span class="w"> </span>validate<span class="w"> </span>nwp<span class="w">                   </span><span class="c1"># offline structural lint</span>
-<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>earthlens<span class="w"> </span>datasets<span class="w"> </span>validate<span class="w"> </span>s3<span class="w"> </span>--live<span class="w"> </span>--strict<span class="w">    </span><span class="c1"># reachability gate for CI</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>earthlens<span class="w"> </span>datasets<span class="w"> </span>validate<span class="w"> </span>nwp<span class="w">                   </span><span class="c1"># offline structural lint</span>
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>earthlens<span class="w"> </span>datasets<span class="w"> </span>validate<span class="w"> </span>s3<span class="w"> </span>--live<span class="w"> </span>--strict<span class="w">    </span><span class="c1"># reachability gate for CI</span>
 </code></pre></div>
 <h3 id="probe-provider-dataset-sample-one-datasets-schema"><a class="toclink" href="#probe-provider-dataset-sample-one-datasets-schema"><code>probe &lt;provider&gt; &lt;dataset&gt;</code> — sample one dataset's schema</a><a class="headerlink" href="#probe-provider-dataset-sample-one-datasets-schema" title="Permanent link">#</a></h3>
 <p>Samples a single dataset to seed its catalog metadata: the per-asset / band / variable / column schema.
@@ -24726,9 +24759,9 @@ on-disk schema (e.g. CMEMS opens the NetCDF, ECMWF retrieves a tiny slice, Earth
 </tr>
 </tbody>
 </table>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>earthlens<span class="w"> </span>datasets<span class="w"> </span>probe<span class="w"> </span>stac<span class="w"> </span>sentinel-2-l2a<span class="w">      </span><span class="c1"># band schema from a sample item</span>
-<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>earthlens<span class="w"> </span>datasets<span class="w"> </span>probe<span class="w"> </span>cmems<span class="w"> </span>cmems_mod_glo_phy<span class="w"> </span>--deep<span class="w">   </span><span class="c1"># real NetCDF variables</span>
-<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>earthlens<span class="w"> </span>datasets<span class="w"> </span>probe<span class="w"> </span>nwp<span class="w"> </span>icon-global<span class="w">          </span><span class="c1"># which band tokens are in the .idx</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>earthlens<span class="w"> </span>datasets<span class="w"> </span>probe<span class="w"> </span>stac<span class="w"> </span>sentinel-2-l2a<span class="w">      </span><span class="c1"># band schema from a sample item</span>
+<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>earthlens<span class="w"> </span>datasets<span class="w"> </span>probe<span class="w"> </span>cmems<span class="w"> </span>cmems_mod_glo_phy<span class="w"> </span>--deep<span class="w">   </span><span class="c1"># real NetCDF variables</span>
+<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a>earthlens<span class="w"> </span>datasets<span class="w"> </span>probe<span class="w"> </span>nwp<span class="w"> </span>icon-global<span class="w">          </span><span class="c1"># which band tokens are in the .idx</span>
 </code></pre></div>
 <h3 id="curate-provider-upstream_id-author-a-curated-row"><a class="toclink" href="#curate-provider-upstream_id-author-a-curated-row"><code>curate &lt;provider&gt; [upstream_id]</code> — author a curated row</a><a class="headerlink" href="#curate-provider-upstream_id-author-a-curated-row" title="Permanent link">#</a></h3>
 <p>The authoring companion to <code>probe</code>: fetches one upstream id's metadata and emits a paste-ready
@@ -24792,14 +24825,14 @@ seed a stanza from. It supports <code>refresh</code> and <code>validate</code>.<
 </tr>
 </tbody>
 </table>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>earthlens<span class="w"> </span>datasets<span class="w"> </span>curate<span class="w"> </span>usgs_water<span class="w"> </span><span class="m">00060</span><span class="w"> </span>--key<span class="w"> </span>discharge<span class="w"> </span>--units<span class="w"> </span>ft3/s
-<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>earthlens<span class="w"> </span>datasets<span class="w"> </span>curate<span class="w"> </span>gee<span class="w"> </span>NASA/GDDP-CMIP6<span class="w"> </span>--write<span class="w">     </span><span class="c1"># auto-categorised file</span>
-<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a>earthlens<span class="w"> </span>datasets<span class="w"> </span>curate<span class="w"> </span>earthdata<span class="w"> </span>GPM_3IMERGHH<span class="w"> </span>--version<span class="w"> </span><span class="m">07</span><span class="w"> </span>--cmr-provider<span class="w"> </span>GES_DISC
-<a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a>earthlens<span class="w"> </span>datasets<span class="w"> </span>curate<span class="w"> </span>gee<span class="w"> </span>--fill-empty<span class="w"> </span>--write<span class="w">       </span><span class="c1"># bulk-hydrate placeholders</span>
-<a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a>earthlens<span class="w"> </span>datasets<span class="w"> </span>curate<span class="w"> </span>jaxa<span class="w"> </span>JAXA.AW3D30.v3.2<span class="w">           </span><span class="c1"># jaxa-earth STAC seed</span>
-<a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a>earthlens<span class="w"> </span>datasets<span class="w"> </span>curate<span class="w"> </span>jaxa<span class="w"> </span><span class="m">11001002</span><span class="w">                   </span><span class="c1"># G-Portal numeric id seed</span>
-<a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a>earthlens<span class="w"> </span>datasets<span class="w"> </span>curate<span class="w"> </span>erddap<span class="w"> </span>erdMBsstd8day<span class="w">            </span><span class="c1"># seed from a server&#39;s /info</span>
-<a id="__codelineno-13-8" name="__codelineno-13-8" href="#__codelineno-13-8"></a>earthlens<span class="w"> </span>datasets<span class="w"> </span>curate<span class="w"> </span>erddap<span class="w"> </span>myDataset<span class="w"> </span>--server<span class="w"> </span>https://my.erddap/erddap<span class="w"> </span>--write<span class="w"> </span>--target<span class="w"> </span>coastwatch
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>earthlens<span class="w"> </span>datasets<span class="w"> </span>curate<span class="w"> </span>usgs_water<span class="w"> </span><span class="m">00060</span><span class="w"> </span>--key<span class="w"> </span>discharge<span class="w"> </span>--units<span class="w"> </span>ft3/s
+<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>earthlens<span class="w"> </span>datasets<span class="w"> </span>curate<span class="w"> </span>gee<span class="w"> </span>NASA/GDDP-CMIP6<span class="w"> </span>--write<span class="w">     </span><span class="c1"># auto-categorised file</span>
+<a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a>earthlens<span class="w"> </span>datasets<span class="w"> </span>curate<span class="w"> </span>earthdata<span class="w"> </span>GPM_3IMERGHH<span class="w"> </span>--version<span class="w"> </span><span class="m">07</span><span class="w"> </span>--cmr-provider<span class="w"> </span>GES_DISC
+<a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a>earthlens<span class="w"> </span>datasets<span class="w"> </span>curate<span class="w"> </span>gee<span class="w"> </span>--fill-empty<span class="w"> </span>--write<span class="w">       </span><span class="c1"># bulk-hydrate placeholders</span>
+<a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a>earthlens<span class="w"> </span>datasets<span class="w"> </span>curate<span class="w"> </span>jaxa<span class="w"> </span>JAXA.AW3D30.v3.2<span class="w">           </span><span class="c1"># jaxa-earth STAC seed</span>
+<a id="__codelineno-14-6" name="__codelineno-14-6" href="#__codelineno-14-6"></a>earthlens<span class="w"> </span>datasets<span class="w"> </span>curate<span class="w"> </span>jaxa<span class="w"> </span><span class="m">11001002</span><span class="w">                   </span><span class="c1"># G-Portal numeric id seed</span>
+<a id="__codelineno-14-7" name="__codelineno-14-7" href="#__codelineno-14-7"></a>earthlens<span class="w"> </span>datasets<span class="w"> </span>curate<span class="w"> </span>erddap<span class="w"> </span>erdMBsstd8day<span class="w">            </span><span class="c1"># seed from a server&#39;s /info</span>
+<a id="__codelineno-14-8" name="__codelineno-14-8" href="#__codelineno-14-8"></a>earthlens<span class="w"> </span>datasets<span class="w"> </span>curate<span class="w"> </span>erddap<span class="w"> </span>myDataset<span class="w"> </span>--server<span class="w"> </span>https://my.erddap/erddap<span class="w"> </span>--write<span class="w"> </span>--target<span class="w"> </span>coastwatch
 </code></pre></div>
 <hr />
 <h2 id="earthlens-providers"><a class="toclink" href="#earthlens-providers"><code>earthlens providers</code></a><a class="headerlink" href="#earthlens-providers" title="Permanent link">#</a></h2>
@@ -24824,16 +24857,16 @@ availability and bundled catalog dataset count.</p>
 </tr>
 </tbody>
 </table>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>earthlens<span class="w"> </span>providers<span class="w"> </span>list
-<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>earthlens<span class="w"> </span>providers<span class="w"> </span>list<span class="w"> </span>--check<span class="w">          </span><span class="c1"># which optional SDKs are installed</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>earthlens<span class="w"> </span>providers<span class="w"> </span>list
+<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>earthlens<span class="w"> </span>providers<span class="w"> </span>list<span class="w"> </span>--check<span class="w">          </span><span class="c1"># which optional SDKs are installed</span>
 </code></pre></div>
 <hr />
 <h2 id="earthlens-download"><a class="toclink" href="#earthlens-download"><code>earthlens download</code></a><a class="headerlink" href="#earthlens-download" title="Permanent link">#</a></h2>
 <p>Fetch one provider's data from the shell — the companion to the read-only catalog verbs above. It parses
 the request, calls the Python <code>download</code> facade, writes any in-memory (vector / tabular) result to <code>--out</code>,
 and prints the written paths.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>earthlens<span class="w"> </span>download<span class="w"> </span>chc<span class="w"> </span>--dataset<span class="w"> </span>global-daily<span class="w"> </span>--variable<span class="w"> </span>precipitation<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a><span class="w">    </span>--start<span class="w"> </span><span class="m">2020</span>-01-01<span class="w"> </span>--end<span class="w"> </span><span class="m">2020</span>-01-02<span class="w"> </span>--aoi<span class="w"> </span>basin.geojson<span class="w"> </span>--out<span class="w"> </span>data/<span class="w"> </span>--json
+<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>earthlens<span class="w"> </span>download<span class="w"> </span>chc<span class="w"> </span>--dataset<span class="w"> </span>global-daily<span class="w"> </span>--variable<span class="w"> </span>precipitation<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a><span class="w">    </span>--start<span class="w"> </span><span class="m">2020</span>-01-01<span class="w"> </span>--end<span class="w"> </span><span class="m">2020</span>-01-02<span class="w"> </span>--aoi<span class="w"> </span>basin.geojson<span class="w"> </span>--out<span class="w"> </span>data/<span class="w"> </span>--json
 </code></pre></div>
 <ul>
 <li><strong><code>source</code></strong> (argument) — a provider id or alias, any id from <code>earthlens providers list</code>. A facade key is
@@ -24871,10 +24904,10 @@ exits <code>1</code>.</p>
 <p><code>--dry-run</code> builds the request, reports what it would fetch, and exits without downloading anything. It is
 how you catch a surprise before the transfer: one day of one ERA5 variable over a small box plans a single
 ~1.1 GB file on <code>amazon-s3</code>, because that source stores a global file per month.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>earthlens<span class="w"> </span>download<span class="w"> </span>amazon-s3<span class="w"> </span>-d<span class="w"> </span>era5<span class="w"> </span>-v<span class="w"> </span>t2m<span class="w"> </span>--start<span class="w"> </span><span class="m">2022</span>-06-01<span class="w"> </span>--end<span class="w"> </span><span class="m">2022</span>-06-01<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a><span class="w">    </span>--aoi<span class="o">=</span>-74.9,4.1,-74.7,4.3<span class="w"> </span>--dry-run<span class="w"> </span>--json
+<div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>earthlens<span class="w"> </span>download<span class="w"> </span>amazon-s3<span class="w"> </span>-d<span class="w"> </span>era5<span class="w"> </span>-v<span class="w"> </span>t2m<span class="w"> </span>--start<span class="w"> </span><span class="m">2022</span>-06-01<span class="w"> </span>--end<span class="w"> </span><span class="m">2022</span>-06-01<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a><span class="w">    </span>--aoi<span class="o">=</span>-74.9,4.1,-74.7,4.3<span class="w"> </span>--dry-run<span class="w"> </span>--json
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a><span class="p">{</span><span class="nt">&quot;source&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;amazon-s3&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;dataset&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;era5&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;bbox&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="mf">-74.9</span><span class="p">,</span><span class="w"> </span><span class="mf">4.1</span><span class="p">,</span><span class="w"> </span><span class="mf">-74.7</span><span class="p">,</span><span class="w"> </span><span class="mf">4.3</span><span class="p">],</span><span class="w"> </span><span class="nt">&quot;products&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;size_bytes&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">1092802192</span><span class="p">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a><span class="p">{</span><span class="nt">&quot;source&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;amazon-s3&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;dataset&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;era5&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;bbox&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="mf">-74.9</span><span class="p">,</span><span class="w"> </span><span class="mf">4.1</span><span class="p">,</span><span class="w"> </span><span class="mf">-74.7</span><span class="p">,</span><span class="w"> </span><span class="mf">4.3</span><span class="p">],</span><span class="w"> </span><span class="nt">&quot;products&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;size_bytes&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">1092802192</span><span class="p">}</span>
 </code></pre></div>
 <ul>
 <li><code>products</code> is the number of items <code>search()</code> finds, or <code>null</code> when the backend keeps no product list
