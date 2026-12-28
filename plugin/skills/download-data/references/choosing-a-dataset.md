@@ -25,8 +25,8 @@ starting points for common requests, not the full catalog. earthlens covers 61 p
 
 Rules:
 
-- Never invent a dataset id or a variable name. If `show` answers `has no dataset`, it does not exist here. If it answers
-  `cannot read the ... catalog`, the provider's extra is missing.
+- Never invent a dataset id or a variable name. If `show` answers `has no dataset`, it does not exist here. If it
+  answers `cannot read the ... catalog`, the provider's extra is missing.
 - The search matches provider, id and title. A dataset can hold a variable its title does not mention.
 - The query is one piece of text, not separate words. Search for `chirps`, not `CHIRPS daily`.
 - Blank `cadence` or `resolution` means the catalog does not record it, not that the dataset has none. Most ECMWF rows
