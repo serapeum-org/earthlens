@@ -75,7 +75,7 @@ class TestApp:
     ):
         """Redirected output survives narrow encodings and preserves UTF-8."""
         buffer = io.BytesIO()
-        stream = io.TextIOWrapper(buffer, encoding=encoding, write_through=True)
+        stream = io.TextIOWrapper(buffer, encoding=encoding, newline="", write_through=True)
         monkeypatch.setattr(sys, "stdout", stream)
         monkeypatch.setattr(_app_module, "app", lambda: print("（"))
 
