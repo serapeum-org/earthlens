@@ -112,11 +112,14 @@ earthlens download gee ... --option engine=pixels --option nodata=-9999
   rainfall and no rainfall data then look the same. For images with whole numbers above zero, such as Sentinel-2, use
   `nodata=0`.
 
-`gee` makes one file per day:
+`gee` makes one file per day. `--cadence monthly` or `yearly` makes one per month or year, and `--cadence raw` makes one
+for the whole period:
 
-- If the dataset has several images a day, the file holds their average, or what `default_reducer` in `datasets show`
-  says. A time of day in `--start` or `--end` does not change that. For IMERG, the file is a mean rate in mm/hr, so
-  multiply it by 24 for the daily total.
+- With `monthly` or `yearly`, start on the first day of a month or year. One that began before `--start` is left out,
+  without a warning.
+- If there are several images for one file, it holds their average, or what `default_reducer` in `datasets show` says. A
+  time of day in `--start` or `--end` does not change that. For IMERG, the file is a mean rate in mm/hr, so multiply a
+  daily file by 24 for the total.
 - It leaves out a day without an image, with a warning on stderr. For images, ask for a few weeks, because a single day
   often has none.
 
