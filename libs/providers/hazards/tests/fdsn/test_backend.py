@@ -293,6 +293,18 @@ class TestFDSNFetch:
         got = list(backend.download()["longitude"])
         assert got == expected, f"{orderby}: expected {expected}, got {got}"
 
+    def test_split_box_returns_an_event_at_180_once(
+        self, tmp_path: Path, fake_fdsn: _FakeFdsn, make_event, make_catalog
+    ):
+        """An event at 180 degrees is in both halves of the globe but is returned once."""
+        shared = make_event(lon=180.0)
+        fake_fdsn.set_result(
+            "GEONET", [make_catalog([shared]), make_catalog([shared, make_event()])]
+        )
+        backend = _make_backend(tmp_path, variables=["GEONET"], lon_lim=[-180.0, 180.0])
+        got = sorted(backend.download()["longitude"])
+        assert got == [139.0, 180.0], f"expected each event once, got {got}"
+
     def test_split_box_keeps_events_when_one_half_is_empty(
         self, tmp_path: Path, fake_fdsn: _FakeFdsn, make_catalog
     ):

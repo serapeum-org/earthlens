@@ -196,46 +196,56 @@ def concat_fcs(collections: list[FeatureCollection]) -> FeatureCollection:
     )
 
 
-def order_events(collection: FeatureCollection, orderby: str) -> FeatureCollection:
-    """Sort events the way an FDSN service does for the same `orderby`.
+def merge_parts(parts: list[FeatureCollection], orderby: str) -> FeatureCollection:
+    """Merge one network's events that were fetched as several requests.
 
-    Needed when one network's result was fetched in parts: each part arrives
-    ordered, but their concatenation is not.
+    The result matches what a single request would return: an event that two
+    requests both matched appears once, and the rows follow `orderby` across
+    all parts.
 
     Args:
-        collection: Events built by `catalog_to_fc`.
+        parts: The events of each request, built by `catalog_to_fc`.
         orderby: `"time"` or `"magnitude"` for descending order, and
             `"time-asc"` or `"magnitude-asc"` for ascending.
 
     Returns:
-        FeatureCollection: The same events, reordered. Events without the
-            sorted value come last.
+        FeatureCollection: The merged events, CRS `EPSG:4326`. Events without
+            the sorted value come last.
 
     Examples:
-        - The strongest event first:
+        - An event found by both requests is kept once, strongest event first:
             ```python
             >>> import geopandas as gpd
             >>> from shapely.geometry import Point
             >>> from pyramids.feature import FeatureCollection
-            >>> from earthlens.fdsn.events import order_events
-            >>> quakes = FeatureCollection(gpd.GeoDataFrame(
-            ...     {"magnitude": [5.1, 7.5, 6.0]},
-            ...     geometry=[Point(0, 0), Point(1, 1), Point(2, 2)],
+            >>> from earthlens.fdsn.events import merge_parts
+            >>> west = FeatureCollection(gpd.GeoDataFrame(
+            ...     {"event_id": ["a"], "magnitude": [5.2]},
+            ...     geometry=[Point(180, -18)],
             ...     crs="EPSG:4326",
             ... ))
-            >>> list(order_events(quakes, "magnitude")["magnitude"])
-            [7.5, 6.0, 5.1]
+            >>> east = FeatureCollection(gpd.GeoDataFrame(
+            ...     {"event_id": ["a", "b"], "magnitude": [5.2, 7.5]},
+            ...     geometry=[Point(180, -18), Point(137, 37)],
+            ...     crs="EPSG:4326",
+            ... ))
+            >>> list(merge_parts([west, east], "magnitude")["event_id"])
+            ['b', 'a']
 
             ```
     """
-    ordered = collection.sort_values(
-        orderby.removesuffix("-asc"),
-        ascending=orderby.endswith("-asc"),
-        kind="stable",
-        ignore_index=True,
+    merged = (
+        concat_fcs(parts)
+        .drop_duplicates(subset="event_id")
+        .sort_values(
+            orderby.removesuffix("-asc"),
+            ascending=orderby.endswith("-asc"),
+            kind="stable",
+            ignore_index=True,
+        )
     )
     return FeatureCollection(
-        gpd.GeoDataFrame(ordered, geometry="geometry", crs=EVENT_CRS)
+        gpd.GeoDataFrame(merged, geometry="geometry", crs=EVENT_CRS)
     )
 
 

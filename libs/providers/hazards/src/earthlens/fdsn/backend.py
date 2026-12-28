@@ -629,7 +629,7 @@ class FDSN(AbstractDataSource):
             )
         result = events.concat_fcs(collections)
         if len(collections) > 1:
-            result = events.order_events(result, self._orderby)
+            result = events.merge_parts(collections, self._orderby)
         return result
 
     def download(
