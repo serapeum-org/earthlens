@@ -96,8 +96,12 @@ def test_retired_wcs_coverages_are_absent():
     cat = Catalog()
     still_curated = [i for i in _RETIRED_DROUGHT_IDS if i in cat.datasets]
     still_indexed = [i for i in _RETIRED_DROUGHT_IDS if i in cat.available_datasets]
-    assert still_curated == [], f"retired ids still curated in datasets: {still_curated}"
-    assert still_indexed == [], f"retired ids still in available_datasets: {still_indexed}"
+    assert still_curated == [], (
+        f"retired ids still curated in datasets: {still_curated}"
+    )
+    assert still_indexed == [], (
+        f"retired ids still in available_datasets: {still_indexed}"
+    )
 
 
 def test_speibase_row_is_raster_netcdf():
