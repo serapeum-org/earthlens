@@ -104,13 +104,12 @@ def _raise_value_error(*args, **kwargs):
     raise ValueError("request does not overlap the granule")
 
 
-def test_post_process_closes_global_raster_before_delete(tmp_path, monkeypatch):
-    """_post_process closes the global raster so the intermediate file is deleted (#1475)."""
+@pytest.fixture
+def post_process_case(tmp_path):
+    """A daily CHIRPS plus a 2x2 global granule staged at the intermediate path _post_process reads."""
     chirps = _build_daily_chirps(tmp_path, start="2024-01-01", end="2024-01-01")
     ds_key = "global-daily"
     dataset = chirps._catalog.datasets[ds_key]
-    var = dataset.variables["precipitation"]
-    date = pd.Timestamp("2024-01-01")
     geo = (-75.0, 0.5, 0.0, 5.0, 0.0, -0.5)
     intermediate = chirps.root_dir / "chirps-v2.0.2024.01.01.tif"
     Dataset.from_array(
@@ -118,40 +117,48 @@ def test_post_process_closes_global_raster_before_delete(tmp_path, monkeypatch):
         no_data_value=-9999.0,
         geo_ref=GeoReference(geo=geo, epsg=4326),
     ).io.to_file(str(intermediate))
+    return SimpleNamespace(
+        chirps=chirps,
+        ds_key=ds_key,
+        dataset=dataset,
+        var=dataset.variables["precipitation"],
+        date=pd.Timestamp("2024-01-01"),
+        intermediate=intermediate,
+    )
 
+
+def test_post_process_closes_global_raster_before_delete(
+    post_process_case, monkeypatch
+):
+    """_post_process closes the global raster so the intermediate file is deleted (#1475)."""
+    case = post_process_case
     opened, closed = _install_raster_close_spy(monkeypatch)
-    out = chirps._post_process(intermediate, ds_key, dataset, var, date)
+    out = case.chirps._post_process(
+        case.intermediate, case.ds_key, case.dataset, case.var, case.date
+    )
 
     assert out.exists()
     assert opened, "_post_process must open the global raster via Dataset.read_file"
     assert opened[0] in closed, (
         "the global raster opened in _post_process must be closed"
     )
-    assert not intermediate.exists(), (
+    assert not case.intermediate.exists(), (
         "the intermediate global file must be deleted, not left behind"
     )
 
 
-def test_post_process_closes_global_raster_when_clip_raises(tmp_path, monkeypatch):
+def test_post_process_closes_global_raster_when_clip_raises(
+    post_process_case, monkeypatch
+):
     """The raster is closed even when _clip_and_normalise raises (non-overlap path, #1475)."""
-    chirps = _build_daily_chirps(tmp_path, start="2024-01-01", end="2024-01-01")
-    ds_key = "global-daily"
-    dataset = chirps._catalog.datasets[ds_key]
-    var = dataset.variables["precipitation"]
-    date = pd.Timestamp("2024-01-01")
-    geo = (-75.0, 0.5, 0.0, 5.0, 0.0, -0.5)
-    intermediate = chirps.root_dir / "chirps-v2.0.2024.01.01.tif"
-    Dataset.from_array(
-        np.full((2, 2), 5.0),
-        no_data_value=-9999.0,
-        geo_ref=GeoReference(geo=geo, epsg=4326),
-    ).io.to_file(str(intermediate))
-
+    case = post_process_case
     opened, closed = _install_raster_close_spy(monkeypatch)
-    monkeypatch.setattr(chirps, "_clip_and_normalise", _raise_value_error)
+    monkeypatch.setattr(case.chirps, "_clip_and_normalise", _raise_value_error)
 
     with pytest.raises(ValueError):
-        chirps._post_process(intermediate, ds_key, dataset, var, date)
+        case.chirps._post_process(
+            case.intermediate, case.ds_key, case.dataset, case.var, case.date
+        )
 
     assert opened, "_post_process must open the global raster via Dataset.read_file"
     assert opened[0] in closed, (
