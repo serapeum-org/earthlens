@@ -27,8 +27,8 @@ Then run `/reload-plugins`, or start a new session.
 
 ## Try it without installing
 
-Get the repository at the version of earthlens that you have installed. `pip show earthlens` prints it. Then start
-Claude Code in your own project folder:
+Get the repository at the version of earthlens that you have installed. `pip show earthlens` prints it. If it prints
+nothing, install earthlens first. Then start Claude Code in your own project folder:
 
 ```bash
 git clone --depth 1 --branch VERSION https://github.com/serapeum-org/earthlens.git
