@@ -102,7 +102,7 @@ class TestDownloadIteration:
         assert attempted == [
             "2m_temperature",
             "total_precipitation",
-            "evaporation",
+            "total_evaporation",
         ]
 
     def test_download_errors_raise_stops_at_the_first_failure(self, ecmwf_stub):

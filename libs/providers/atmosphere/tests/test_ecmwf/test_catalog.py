@@ -44,7 +44,7 @@ class TestCatalog:
             (
                 "reanalysis-era5-single-levels",
                 "evaporation",
-                "evaporation",
+                "total_evaporation",
             ),
             (
                 "reanalysis-era5-pressure-levels",
@@ -1106,6 +1106,25 @@ class TestCopernicusRenames:
         """The renamed CDS variable returns the `avg_dis` band, as historical does."""
         v = Catalog().get_variable(dataset, "river-discharge-in-the-last-24-hours")
         assert v.nc_variable == "avg_dis"
+
+    @pytest.mark.parametrize("dataset", _GLOFAS_RENAMED)
+    def test_glofas_extras_match_v4_constraints(self, dataset):
+        """The extras pin `version_4_0` / `time_mean`, the selectors v4.0 enumerates.
+
+        GloFAS 4.0 retired `system_version: operational` / `hydrological_model`
+        and partitions on `timespan` (and `forcing` on the forecast stream), so
+        the rows carry the enumerated selectors rather than the old defaults.
+        """
+        extras = Catalog().datasets[dataset].extras
+        assert extras["system_version"] == ["version_4_0"]
+        assert extras["timespan"] == ["time_mean"]
+        assert "hydrological_model" not in extras
+
+    def test_glofas_forecast_pins_the_ifs_forcing(self):
+        """Only the forecast stream partitions on `forcing`, pinned to `ecmwf_ifs`."""
+        assert Catalog().datasets["cems-glofas-forecast"].extras["forcing"] == [
+            "ecmwf_ifs"
+        ]
 
     def test_glofas_seasonal_reforecast_keeps_the_old_name(self):
         """`cems-glofas-seasonal-reforecast` still offers the old name upstream."""

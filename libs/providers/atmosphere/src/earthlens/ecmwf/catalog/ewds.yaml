@@ -39,8 +39,9 @@ datasets:
     request_kind: glofas
     product_type: [control_forecast]
     extras:
-      system_version: [operational]
-      hydrological_model: [lisflood]
+      system_version: [version_4_0]
+      forcing: [ecmwf_ifs]
+      timespan: [time_mean]
       leadtime_hour: ["24"]
       download_format: unarchived
     variables:
@@ -143,8 +144,8 @@ datasets:
     request_kind: glofas_hindcast
     product_type: [control_reforecast]
     extras:
-      system_version: [version_2_2]
-      hydrological_model: [htessel_lisflood]
+      system_version: [version_4_0]
+      timespan: [time_mean]
       leadtime_hour: ["24"]
       download_format: unarchived
     variables:
@@ -157,8 +158,8 @@ datasets:
     grid_resolution: 0.05
     request_kind: seasonal
     extras:
-      system_version: [operational]
-      hydrological_model: [lisflood]
+      system_version: [version_4_0]
+      timespan: [time_mean]
       leadtime_hour: ["24"]
       download_format: unarchived
     variables:
