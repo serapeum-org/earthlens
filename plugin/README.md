@@ -24,10 +24,11 @@ and updating it.
 ## Try it from a local checkout
 
 ```bash
-claude --plugin-dir ./plugin
+uv run --locked --extra ecmwf --extra gee claude --plugin-dir ./plugin
 ```
 
-Then ask for data, for example:
+`uv run` gives Claude the earthlens of the same checkout. The guides describe that one, and it can be ahead of the last
+release. Then ask for data, for example:
 
 > Get me daily CHIRPS rainfall for `basin.geojson`, June 2022.
 
