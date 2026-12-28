@@ -162,6 +162,8 @@ class FDSN(AbstractDataSource):
             ['USGS']
             >>> backend.time.resolution
             'all'
+            >>> str(backend.time.end_date)
+            '2024-01-31 23:59:59.999999'
             >>> backend.space.south, backend.space.east
             (30.0, 145.0)
 
@@ -244,7 +246,8 @@ class FDSN(AbstractDataSource):
         Args:
             start: Inclusive start of the event window, as a string
                 parsed with `fmt`.
-            end: Inclusive end of the event window.
+            end: Inclusive end of the event window. A bare date covers
+                that whole day; an end with a time is used as given.
             variables: List of FDSN network keys to query (`["USGS"]`,
                 `["USGS", "EMSC"]`). For this backend `variables`
                 names the seismic *networks*, not data variables (see
@@ -429,7 +432,8 @@ class FDSN(AbstractDataSource):
 
         Args:
             start: Inclusive start date string.
-            end: Inclusive end date string.
+            end: Inclusive end date string. A bare date is moved to the
+                last microsecond of its day; an end with a time is kept.
             temporal_resolution: Ignored beyond being recorded as the
                 resolution label; FDSN always queries the full window.
             fmt: `strptime` format tried first for a string `start` /

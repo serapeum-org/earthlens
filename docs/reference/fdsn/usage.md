@@ -88,6 +88,11 @@ window from `start` / `end`. FDSN issues one query spanning the whole
 `temporal_resolution` is irrelevant here (it carries the sentinel
 `"all"`).
 
+Both bounds are inclusive. An `end` given as a bare date covers that
+whole day, so `start="2024-01-01", end="2024-01-01"` asks for all of
+1 January. An `end` with a time, such as `"2024-01-01T06:30"`, is used
+exactly as given.
+
 ```python
 # shallow Italian earthquakes, smallest first
 EarthLens(
