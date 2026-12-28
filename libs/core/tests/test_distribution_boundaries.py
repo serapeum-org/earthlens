@@ -3312,6 +3312,25 @@ class TestPyramidsCorePinsShareOneFloor:
         assert len(distinct) == 1, f"pyramids-core floors disagree: {pins}"
 
 
+#: Axes methods that draw data. Each has a cleopatra glyph the examples use instead.
+_RAW_RENDER_METHODS = frozenset(
+    {"bar", "barh", "hist", "imshow", "line", "plot", "scatter"}
+)
+
+#: What an axes object is called in the notebooks: `plt`, `ax`, `ax2`, `axes[0]`,
+#: `ax_deaths`, `glyph.ax`. A `.plot()` on anything else is a glyph, a dataset or a
+#: feature collection drawing itself, which is the sanctioned route.
+_AXES_NAME = re.compile(r"(?:.*\.)?(?:plt|ax(?:es|is|s|t)?\d*(?:_\w+)?)(?:\[.*\])?")
+
+#: Notebooks that may draw on a raw axes, and why no glyph can stand in.
+_RAW_RENDER_ALLOWED = {
+    "docs/examples/showcase/earthlens-satellites.ipynb": "3-D axes",
+    "docs/examples/showcase/eclipse/eclipse_geometry_3d.ipynb": "3-D axes",
+    "docs/examples/showcase/eclipse/solar_eclipse_2026_eumetsat_fci.ipynb": "schematic",
+    "docs/examples/showcase/eclipse/solar_eclipse_2026_goes.ipynb": "schematic",
+}
+
+
 def _example_notebooks() -> list[Path]:
     """Every tracked notebook under `docs/examples/`."""
     return sorted(
@@ -3332,6 +3351,21 @@ def _bare_environ_reads(source: str) -> list[int]:
     ]
 
 
+def _raw_renders(source: str) -> list[int]:
+    """Lines drawing data straight onto an axes, or through pandas' `.plot.<kind>`."""
+    return [
+        node.lineno
+        for node in ast.walk(ast.parse(source))
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Attribute)
+        and node.func.attr in _RAW_RENDER_METHODS
+        and (
+            _AXES_NAME.fullmatch(ast.unparse(node.func.value))
+            or ast.unparse(node.func.value).endswith(".plot")
+        )
+    ]
+
+
 class TestExampleNotebookConventions:
     """The conventions `docs/contributing.md` sets for the example notebooks."""
 
@@ -3349,3 +3383,24 @@ class TestExampleNotebookConventions:
             "read a credential with os.environ.get(NAME): the backend then raises its "
             "own AuthenticationError naming the variable and where to get it"
         )
+
+    def test_charts_are_drawn_by_glyphs(self):
+        """Exactly the listed exceptions draw on a raw axes; the rest use cleopatra."""
+        assert set(self._offenders(_raw_renders)) == set(_RAW_RENDER_ALLOWED)
+
+    @pytest.mark.parametrize(
+        ("source", "caught"),
+        [
+            ("ax.plot(x, y)", True),
+            ("axes[0].bar(x, y)", True),
+            ("plt.hist(x)", True),
+            ("glyph.ax.plot(x, y)", True),
+            ("counts.plot.bar(stacked=True)", True),
+            ("LineGlyph(x, y).line(ax=ax)", False),
+            ("dataset.plot(ax=ax)", False),
+            ("ax.axhline(0)", False),
+        ],
+    )
+    def test_the_render_rule_tells_an_axes_from_a_glyph(self, source, caught):
+        """Raw axes calls are caught and the sanctioned routes are not."""
+        assert bool(_raw_renders(source)) is caught
