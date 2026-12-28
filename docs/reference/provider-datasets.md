@@ -27,7 +27,7 @@ or station — not a dataset id), noted as such.
 | `goes` | NOAA GOES-R ABI products — L1b radiances, L2 cloud/moisture imagery, aerosol, fire, SST/LST | `abi-l2-mcmip`, `abi-l2-cmip`, `abi-l1b-rad`, `abi-l2-aod` | 17 curated |
 | `radar` | NOAA NEXRAD WSR-88D Level II radar volumes, keyed by station | `KTLX`, `KFDR`, `KINX`, `KVNX` | 210 stations |
 | `cmip6` | CMIP6 climate projections on the Pangeo cloud, addressed by facet tuple (variable × experiment × model × table) | `tas`, `ssp245`, `CanESM5`, `Amon` | facet vocabulary (~515k store rows) |
-| `drought` | Drought indicators — USDM, Copernicus EDO + GDO, CSIC SPEIbase | `usdm`, `edo-spaST`, `gdo-smand`, `speibase-12` | 39 |
+| `drought` | Drought indicators — USDM, Copernicus EDO + GDO, CSIC SPEIbase | `usdm`, `edo-spaST`, `gdo-smian`, `speibase-12` | 31 |
 | `solar_wind_atlas` | Global Solar Atlas + Global Wind Atlas v3 climatology layers | `ghi`, `dni`, `pvout`, `wind_100m` | 16 layers |
 | `nrel` | NREL point resource archives — NSRDB (solar), WIND Toolkit (wind) | `nsrdb-psm3`, `nsrdb-tmy`, `wtk` | 3 |
 | `pvgis` | PVGIS solar-radiation / PV time-series tools | `seriescalc`, `tmy` | 2 |

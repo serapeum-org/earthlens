@@ -13,7 +13,7 @@ from earthlens.drought import Catalog
 
 cat = Catalog()
 sorted(cat.datasets)[:5]
-# ['edo-cdiad', 'edo-cdirc', 'edo-lfinx-lgs', 'edo-msfTS', 'edo-rdria']
+# ['edo-cdiad', 'edo-cdirc', 'edo-lfinx-lgs', 'edo-msfTS', 'edo-smian']
 
 row = cat.get("usdm")
 row.transport, row.output_kind, row.cadence
@@ -126,7 +126,7 @@ pure YAML edit, no code change and no manual cache cleanup.
 ## EDO / GDO — Copernicus drought indicators (raster)
 
 EDO/GDO catalog rows resolve through the same facade — `dataset="edo-spaST"`
-for SPI ERA5 short-term, `dataset="gdo-smand"` for the ensemble soil-moisture
+for SPI ERA5 short-term, `dataset="gdo-smian"` for the soil-moisture-index
 anomaly, etc. The backend builds the Copernicus `GetCoverage` URL by hand
 (`TIME` + the row's `SELECTED_TIMESCALE` + a `SUBSET=Long/Lat` bbox),
 streams the GeoTIFF, and opens it through `pyramids.dataset.Dataset.read_file`:
