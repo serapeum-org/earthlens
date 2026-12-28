@@ -100,7 +100,7 @@
   
 
   <meta name="panzoom-theme" content="material">
-<meta name="panzoom-data" content='{"selectors": [".mermaid", ".d2"], "initial_zoom_level": 1.0}'> </head>
+<meta name="panzoom-data" content='{"selectors": [".d2", ".mermaid"], "initial_zoom_level": 1.0}'> </head>
   
   
     
@@ -23893,20 +23893,21 @@
 <h1 id="nwp-forecasts-catalog-install"><a class="toclink" href="#nwp-forecasts-catalog-install">NWP forecasts — catalog &amp; install</a><a class="headerlink" href="#nwp-forecasts-catalog-install" title="Permanent link">#</a></h1>
 <h2 id="installation"><a class="toclink" href="#installation">Installation</a><a class="headerlink" href="#installation" title="Permanent link">#</a></h2>
 <p>The NWP backend's SDKs are an optional extra:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>earthlens<span class="o">[</span>nwp<span class="o">]</span><span class="w">      </span><span class="c1"># herbie-data + ecmwf-opendata</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>earthlens<span class="o">[</span>nwp<span class="o">]</span><span class="w">      </span><span class="c1"># herbie-data + ecmwf-opendata + eccodes + scipy</span>
 </code></pre></div>
 <p>That is the whole install — there is nothing to fetch from conda-forge.</p>
 <p>The GRIB <strong>read</strong> path is pyramids': <code>pyramids.grib.open_grib</code> uses the driver
 bundled in the <code>pyramids-core</code> wheel, so nothing has to be installed alongside
 it.</p>
-<p>The <strong>decode</strong> libraries Herbie needs (<code>cfgrib</code>, <code>eccodes</code>) come in as ordinary
-PyPI dependencies of <code>herbie-data</code>. On Windows the ecCodes binary they bind to
+<p>The <strong>decode</strong> libraries (<code>cfgrib</code>, <code>eccodes</code>) come in as ordinary PyPI
+dependencies: Herbie needs both, and earthlens uses <code>eccodes</code> to read the DWD
+ICON files, whose triangular grid the GRIB driver cannot open. On Windows the ecCodes binary they bind to
 arrives with <code>ecmwflibs</code>, which the <code>nwp</code> extra installs for that platform —
 verified on a clean pip environment, where <code>import herbie</code> and
 <code>codes_get_api_version()</code> both succeed with nothing from conda-forge. On Linux
 and macOS the <code>eccodes</code> wheel is expected to carry its own binary; that path was
 not tested here, so if <code>import herbie</code> reports a missing ecCodes library, see the
-note below. earthlens imports neither <code>cfgrib</code> nor <code>eccodes</code> directly.</p>
+note below.</p>
 <div class="admonition note">
 <p class="admonition-title">If <code>import herbie</code> cannot find ecCodes</p>
 <p>Older <code>eccodes</code> wheels did not bundle the binary, and a mixed conda/pip
@@ -23973,7 +23974,7 @@ doesn't carry).</p>
 <td><code>direct-https</code></td>
 <td>00/06/12/18</td>
 <td>180 h</td>
-<td>icosahedral (raw fetch) · MVP</td>
+<td>~13 km global, regridded to 0.125° · MVP</td>
 </tr>
 <tr>
 <td><code>rap</code></td>
@@ -24045,7 +24046,7 @@ doesn't carry).</p>
 <td><code>direct-https</code></td>
 <td>00/06/12/18</td>
 <td>120 h</td>
-<td><strong>regular lat-lon (croppable)</strong> ✓ probed</td>
+<td>~6.5 km Europe, regridded to 0.0625° ✓ probed</td>
 </tr>
 <tr>
 <td><code>icon-d2</code></td>
@@ -24053,7 +24054,7 @@ doesn't carry).</p>
 <td><code>direct-https</code></td>
 <td>every 3 h</td>
 <td>48 h</td>
-<td>icosahedral (raw fetch) ✓ probed</td>
+<td>2.2 km central Europe, regridded to 0.02° ✓ probed</td>
 </tr>
 <tr>
 <td><code>ens</code></td>
@@ -24149,7 +24150,7 @@ doesn't carry).</p>
 <td><code>direct-https</code></td>
 <td>00/06/12/18</td>
 <td>180 h</td>
-<td>ICON-EPS ensemble (all members/file; icosahedral; surface-only)</td>
+<td>ICON-EPS ensemble (40 members, regridded to 0.2°; surface-only)</td>
 </tr>
 <tr>
 <td><code>icon-eu-eps</code></td>
@@ -24157,7 +24158,7 @@ doesn't carry).</p>
 <td><code>direct-https</code></td>
 <td>00/06/12/18</td>
 <td>120 h</td>
-<td>ICON-EU-EPS ensemble (icosahedral; surface-only)</td>
+<td>ICON-EU-EPS ensemble (40 members, regridded to 0.1°; surface-only)</td>
 </tr>
 <tr>
 <td><code>icon-d2-eps</code></td>
@@ -24165,7 +24166,7 @@ doesn't carry).</p>
 <td><code>direct-https</code></td>
 <td>every 3 h</td>
 <td>48 h</td>
-<td>ICON-D2-EPS ensemble (icosahedral; surface-only)</td>
+<td>ICON-D2-EPS ensemble (20 members, regridded to 0.02°; surface-only)</td>
 </tr>
 <tr>
 <td><code>ens-mean</code> / <code>ens-spread</code></td>
@@ -24180,7 +24181,7 @@ doesn't carry).</p>
 <p><strong>32 models, ~2100 band-entries.</strong> Not catalog-curatable (different data model —
 each needs its own backend): <strong>NWM</strong> (hydrology), <strong>MRMS</strong> / <strong>NEXRAD</strong> (radar),
 <strong>CFS</strong> (seasonal axis), <strong>HAFS</strong> (per-storm). The DWD ICON-EPS / ECMWF ENS rows
-above give the ensemble; GEFS/ENS also expose individual members via <code>members=</code>
+above give the ensemble; ICON-EPS, GEFS and ENS expose individual members via <code>members=</code>
 (see <a href="../usage/#ensemble-members">usage</a>).</p>
 <p>³ <strong>Météo-France WCS API.</strong> Served from the authenticated portal
 (<code>portail-api.meteofrance.fr</code>), not the static-only <code>mf-nwp-models</code> S3 bucket.
@@ -24291,14 +24292,14 @@ selector:</p>
 <p>11–12 surface bands per forecast model (analyses <code>rtma</code>/<code>urma</code> carry the 9
 non-flux fields). Not every model publishes every band — a requested band a
 model doesn't carry is skipped under <code>errors="warn"</code> (it is not a hard error).
-The DWD tokens are HEAD-validated live for <code>icon-eu</code>; the ECMWF flux tokens
+The DWD tokens were checked against DWD's folders on 2026-12-27; the ECMWF flux tokens
 (<code>cape</code>/<code>ssrd</code>) may be outside the open-data subset for some runs and skip.</p>
 <h3 id="pressure-level-3-d-fields"><a class="toclink" href="#pressure-level-3-d-fields">Pressure-level (3-D) fields</a><a class="headerlink" href="#pressure-level-3-d-fields" title="Permanent link">#</a></h3>
 <p>Every forecast model (all centres) also exposes 3-D fields —
 geopotential height, temperature, u-/v-wind, and relative humidity at
 <strong>13 isobaric levels: 1000 / 925 / 850 / 700 / 600 / 500 / 400 / 300 / 250 /
 200 / 150 / 100 / 50 hPa</strong> (so ~77 bands each on the global models; the
-ICON-EPS ensembles are surface-only):</p>
+ICON-EPS ensembles are surface-only, and <code>icon-d2</code> lacks 925 / 150 / 100 / 50 hPa):</p>
 <table>
 <thead>
 <tr>
@@ -24338,10 +24339,10 @@ ICON-EPS ensembles are surface-only):</p>
 <li><strong>ECMWF</strong> — <code>param@level</code> (<code>t@850</code>) sets <code>levtype=pl</code> + <code>levelist</code>; the centre
   issues one <code>retrieve</code> per level type/level and concatenates (ecmwf-opendata
   can't mix level types in one request).</li>
-<li><strong>DWD ICON</strong> — pressure-level data is a separate file
-  (<code>…/pressure-level/…_{level}_{VAR}</code>), so each ICON row has a
-  <code>request_options.pl_url_template</code> and <code>VAR@level</code> bands (<code>FI</code> = geopotential).
-  HEAD-validated live for <code>icon-eu</code> (<code>T@850</code> / <code>FI@500</code> / <code>U@250</code> all 200).</li>
+<li><strong>DWD ICON</strong> — each pressure level is a separate file under a folder named in Pa
+  (<code>…/p/T/lvt1/100/lv1/85000/…</code>), so each ICON row has a
+  <code>request_options.pl_url_template</code> and <code>VAR@level</code> bands in hPa (<code>FI</code> = geopotential).
+  Every band was checked against DWD's folders on 2026-12-27.</li>
 <li><strong>Météo-France</strong> — <code>COVERAGE@level</code> selects the <code>…__ISOBARIC_SURFACE</code> coverage</li>
 <li>a WCS <code>subset=pressure(level×100 Pa)</code> (best-effort, key needed to validate).</li>
 </ul>

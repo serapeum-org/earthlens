@@ -100,7 +100,7 @@
   
 
   <meta name="panzoom-theme" content="material">
-<meta name="panzoom-data" content='{"selectors": [".mermaid", ".d2"], "initial_zoom_level": 1.0}'> </head>
+<meta name="panzoom-data" content='{"selectors": [".d2", ".mermaid"], "initial_zoom_level": 1.0}'> </head>
   
   
     
@@ -23864,8 +23864,8 @@ bbox-cropped Cloud-Optimized GeoTIFFs. It is one subpackage with sibling
 </tr>
 <tr>
 <td><strong>DWD Open Data</strong></td>
-<td>ICON-global, ICON-EU, ICON-D2</td>
-<td>plain HTTPS, per-variable <code>.grib2.bz2</code></td>
+<td>ICON-global, ICON-EU, ICON-D2 and their ensembles</td>
+<td>plain HTTPS, per-variable <code>.grib2</code></td>
 <td>free</td>
 </tr>
 <tr>
@@ -23915,11 +23915,13 @@ the NOAA and ECMWF models. earthlens contributes only a <strong>thin adapter</st
 it walks the cycle grid, maps each catalog variable to Herbie's <code>search</code>
 regex, and fans the per-<code>(cycle, step)</code> downloads out. For centres
 Herbie does not cover (DWD ICON), a small <strong>direct module</strong> downloads
-the per-variable <code>.bz2</code> files itself.</p>
+the per-variable GRIB2 files itself.</p>
 <p>GRIB <strong>reading</strong> is owned by <a href="https://github.com/serapeum-org/pyramids">pyramids</a>:
 <code>pyramids.grib.open_grib</code> (the GRIB driver bundled in its wheel) reads the
 downloaded subset, the result is cropped to the request bbox, and
-written as a COG — exactly like the other raster backends.</p>
+written as a COG — exactly like the other raster backends. ICON files are the
+exception: they are on a triangular grid GDAL cannot open, so earthlens regrids
+them (<a href="../usage/#icon-grid">details</a>).</p>
 <p>See <a href="../usage/">Usage</a> for the request shape and <a href="../catalog/">Catalog &amp;
 install</a> for the model list and the <code>[nwp]</code> extra.</p>
 

@@ -100,7 +100,7 @@
   
 
   <meta name="panzoom-theme" content="material">
-<meta name="panzoom-data" content='{"selectors": [".mermaid", ".d2"], "initial_zoom_level": 1.0}'> </head>
+<meta name="panzoom-data" content='{"selectors": [".d2", ".mermaid"], "initial_zoom_level": 1.0}'> </head>
   
   
     
@@ -21419,10 +21419,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#3-and-the-icosahedral-aggregate-guard" class="md-nav__link">
+  <a href="#3-and" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3 — and the icosahedral aggregate guard
+        3 — and
       
     </span>
   </a>
@@ -23846,10 +23846,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#3-and-the-icosahedral-aggregate-guard" class="md-nav__link">
+  <a href="#3-and" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3 — and the icosahedral aggregate guard
+        3 — and
       
     </span>
   </a>
@@ -24635,8 +24635,8 @@ so downstream redistribution honours it.</li>
 providers (DWD ICON ~1 day, Météo-France 14 days, ECCC 30 days) emit a
 warning when the requested <code>start</code> falls outside the window — replacing
 the silent "empty results" failure that confused users on the older release.</li>
-<li><strong><code>grid_kind</code></strong> — the declarative grid-type flag the new <code>_aggregate</code>
-guard uses to refuse icosahedral DWD ICON rows.</li>
+<li><strong><code>grid_kind</code></strong> — the declarative grid-type flag that marks the DWD ICON
+rows, whose triangular grid is regridded instead of cropped.</li>
 </ol>
 <p>All cells run offline — no network, no SDK, no eccodes — so this is the
 fastest way to inspect what the polish work added.</p>
@@ -24951,7 +24951,7 @@ for w in captured:
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h2 id="3-grid_kind-and-the-icosahedral-aggregate-guard">3 — <code>grid_kind</code> and the icosahedral aggregate guard<a class="anchor-link" href="#3-grid_kind-and-the-icosahedral-aggregate-guard">¶</a></h2>
+<h2 id="3-grid_kind-and-cell_size">3 — <code>grid_kind</code> and <code>cell_size</code><a class="anchor-link" href="#3-grid_kind-and-cell_size">¶</a></h2>
 </div>
 </div>
 </div>
@@ -24962,10 +24962,10 @@ for w in captured:
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<p>Five DWD ICON rows ship as <code>grid_kind=icosahedral</code>; everything else
-defaults to <code>regular-latlon</code>. The new icosahedral guard on
-<code>NWP._aggregate</code> reads this declarative field instead of pattern-matching
-the URL, so it stays correct even if DWD renames a directory.</p>
+<p>The six DWD ICON rows ship as <code>grid_kind=icosahedral</code>; everything else
+defaults to <code>regular-latlon</code>. An icosahedral field is a list of triangular
+cells rather than a raster, so earthlens puts it on a regular grid over the
+request bbox.</p>
 </div>
 </div>
 </div>
@@ -25013,8 +25013,8 @@ print('icosahedral rows:', sorted(ico))</div>
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<p>Calling <code>NWP._aggregate(...)</code> on an icosahedral row raises a clean
-<code>NotImplementedError</code> with the griddable alternatives in its body:</p>
+<p><code>cell_size</code> is the pixel size of that raster in degrees, close to the size of
+the model's triangles. An icosahedral row must declare one:</p>
 </div>
 </div>
 </div>
@@ -25037,39 +25037,11 @@ print('icosahedral rows:', sorted(ico))</div>
 </div>
 </clipboard-copy>
 </div>
-<div class="highlight-ipynb hl-python"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
-
-<span class="kn">from</span><span class="w"> </span><span class="nn">earthlens.aggregate</span><span class="w"> </span><span class="kn">import</span> <span class="n">AggregationConfig</span>
-
-<span class="n">b</span> <span class="o">=</span> <span class="n">NWP</span><span class="p">(</span>
-    <span class="n">start</span><span class="o">=</span><span class="s1">'2024-06-01'</span><span class="p">,</span>
-    <span class="n">end</span><span class="o">=</span><span class="s1">'2024-06-01'</span><span class="p">,</span>
-    <span class="n">variables</span><span class="o">=</span><span class="p">{</span><span class="s1">'icon-global'</span><span class="p">:</span> <span class="p">[</span><span class="s1">'temperature_2m'</span><span class="p">]},</span>
-    <span class="n">lat_lim</span><span class="o">=</span><span class="p">[</span><span class="mi">40</span><span class="p">,</span> <span class="mi">50</span><span class="p">],</span>
-    <span class="n">lon_lim</span><span class="o">=</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">10</span><span class="p">],</span>
-    <span class="n">path</span><span class="o">=</span><span class="s1">'out'</span><span class="p">,</span>
-<span class="p">)</span>
-<span class="k">try</span><span class="p">:</span>
-    <span class="n">b</span><span class="o">.</span><span class="n">_aggregate</span><span class="p">([</span><span class="n">Path</span><span class="p">(</span><span class="s1">'placeholder.tif'</span><span class="p">)],</span> <span class="n">AggregationConfig</span><span class="p">(</span><span class="n">freq</span><span class="o">=</span><span class="s1">'1D'</span><span class="p">,</span> <span class="n">op</span><span class="o">=</span><span class="s1">'mean'</span><span class="p">))</span>
-<span class="k">except</span> <span class="ne">NotImplementedError</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
-    <span class="nb">print</span><span class="p">(</span><span class="nb">type</span><span class="p">(</span><span class="n">exc</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="p">,</span> <span class="s1">'-'</span><span class="p">,</span> <span class="n">exc</span><span class="p">)</span>
+<div class="highlight-ipynb hl-python"><pre><span></span><span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">ico</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">key</span><span class="si">:</span><span class="s1">12s</span><span class="si">}</span><span class="s1"> </span><span class="si">{</span><span class="n">cat</span><span class="o">.</span><span class="n">datasets</span><span class="p">[</span><span class="n">key</span><span class="p">]</span><span class="o">.</span><span class="n">cell_size</span><span class="si">}</span><span class="s1"> deg'</span><span class="p">)</span>
 </pre></div>
-<div class="clipboard-copy-txt" id="cell-7">from pathlib import Path
-
-from earthlens.aggregate import AggregationConfig
-
-b = NWP(
-    start='2024-06-01',
-    end='2024-06-01',
-    variables={'icon-global': ['temperature_2m']},
-    lat_lim=[40, 50],
-    lon_lim=[0, 10],
-    path='out',
-)
-try:
-    b._aggregate([Path('placeholder.tif')], AggregationConfig(freq='1D', op='mean'))
-except NotImplementedError as exc:
-    print(type(exc).__name__, '-', exc)</div>
+<div class="clipboard-copy-txt" id="cell-7">for key in sorted(ico):
+    print(f'{key:12s} {cat.datasets[key].cell_size} deg')</div>
 </div>
 </div>
 </div>
@@ -25097,8 +25069,8 @@ except NotImplementedError as exc:
 <li>The catalog now self-describes licence, retention, and grid-type — no
 callers have to infer those from the URL.</li>
 <li>Short-retention providers fail loud (warning) instead of silently empty.</li>
-<li>Icosahedral DWD ICON rows refuse aggregation via the declarative
-<code>grid_kind</code> flag — see <code>eccc_gdps.ipynb</code> for the other half of the
+<li>Icosahedral DWD ICON rows are regridded to their <code>cell_size</code>, so they crop
+and aggregate like any other model — see <code>eccc_gdps.ipynb</code> for the other half of the
 polish work (the new ECCC MSC Datamart centre).</li>
 </ul>
 </div>

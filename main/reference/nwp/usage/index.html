@@ -100,7 +100,7 @@
   
 
   <meta name="panzoom-theme" content="material">
-<meta name="panzoom-data" content='{"selectors": [".mermaid", ".d2"], "initial_zoom_level": 1.0}'> </head>
+<meta name="panzoom-data" content='{"selectors": [".d2", ".mermaid"], "initial_zoom_level": 1.0}'> </head>
   
   
     
@@ -9432,6 +9432,23 @@
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="Output: bbox-cropped COGs">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#icon-grid" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ICON grid
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -23932,6 +23949,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Output: bbox-cropped COGs">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#icon-grid" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ICON grid
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -24071,8 +24105,9 @@ Without <code>members=</code>, only the model's <strong>default member</strong> 
 GEFS, <code>control</code> for ENS) — keeping a plain request bounded. GEFS members map to
 Herbie's <code>member=</code> (<code>"0"</code>–<code>"30"</code>, <code>"mean"</code>); ENS members map to ECMWF
 <code>type=pf</code> + <code>number=</code> (<code>"control"</code> keeps the control forecast). Deterministic
-models ignore <code>members=</code>. DWD/Météo-France ensembles (ICON-EPS, PEARP/PEAROME)
-are a follow-on.</p>
+models ignore <code>members=</code>. The DWD ensembles take <code>"1"</code>–<code>"40"</code> (<code>icon-eps</code>,
+<code>icon-eu-eps</code>) or <code>"1"</code>–<code>"20"</code> (<code>icon-d2-eps</code>), member 1 by default. The
+Météo-France ensembles (PEARP/PEAROME) are a follow-on.</p>
 <h2 id="cloud-mirror-selection"><a class="toclink" href="#cloud-mirror-selection">Cloud mirror selection</a><a class="headerlink" href="#cloud-mirror-selection" title="Permanent link">#</a></h2>
 <p><code>mirror=</code> chooses where the bytes come from:</p>
 <table>
@@ -24158,12 +24193,20 @@ the <strong>variable subset</strong> GRIB2 (the bandwidth win), reads it with
 <code>pyramids.grib.open_grib</code>, crops it to your bbox (global 0–360° grids
 are shifted to −180..180 when the bbox reaches into negative
 longitudes), and writes the COG.</p>
-<div class="admonition note">
-<p class="admonition-title">ICON-global grid</p>
-<p>DWD's native ICON-global files are on an <strong>icosahedral</strong> grid, which
-does not crop as a regular lat/lon raster. The download path is
-correct, but for a croppable COG use a regular-lat/lon ICON product.</p>
-</div>
+<h3 id="icon-grid"><a class="toclink" href="#icon-grid">ICON grid</a><a class="headerlink" href="#icon-grid" title="Permanent link">#</a></h3>
+<p>DWD publishes every ICON model on its native <strong>icosahedral</strong> grid, a list of
+triangular cells rather than a raster. earthlens puts it on a regular EPSG:4326
+raster over the part of your bbox the model covers, at a pixel size close to the
+size of the triangles (see <a href="../catalog/">the model list</a>):</p>
+<ul>
+<li>each pixel takes the value of the nearest cell, with no interpolation;</li>
+<li>pixels outside the model's domain, and cells DWD marks as missing, are nodata
+  (NaN);</li>
+<li>a bbox entirely outside the domain is an error, handled by <code>errors=</code>.</li>
+</ul>
+<p>The steps of one request share a grid, so <code>aggregate=</code> works as for any other
+model. The raw <code>.grib2</code> files stay in <code>path</code> next to the COGs, together with a
+<code>{model}_grid_…</code> file holding the cell centres.</p>
 <div class="admonition note">
 <p class="admonition-title">Antimeridian</p>
 <p>A bounding box must satisfy <code>longitude_min &lt;= longitude_max</code>, so a
@@ -24192,6 +24235,8 @@ composites (by <strong>valid time</strong> = <code>cycle + step</code>):</p>
 <p>Aggregation requires a <strong>single model</strong> per request — different models
 have different native grids and cannot be co-registered into one stack.
 Issue one request per model.</p>
+<p>Ensemble members are reduced separately: <code>members=["1", "2"]</code> writes one file per
+window and member, named <code>…_m1.tif</code> and <code>…_m2.tif</code>.</p>
 <div class="admonition warning">
 <p class="admonition-title">Accumulated fields</p>
 <p><code>precipitation_acc</code> (and other <code>*_acc</code> fields) are <strong>accumulations</strong>
