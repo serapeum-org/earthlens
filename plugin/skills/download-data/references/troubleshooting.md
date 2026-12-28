@@ -10,9 +10,7 @@ dataset or provider without asking.
 | `No module named earthlens`, or the command is not found | Not installed in this environment | Install it in the project's environment, never system-wide |
 | `No such command 'download'` | earthlens is too old | Upgrade: `pip install --upgrade earthlens` |
 | `backend '...' is unavailable`, or `needs an SDK that is not installed` | The provider's extra is missing | Install the extra named in the message, e.g. `pip install "earthlens[ecmwf]"` |
-| `warning: skipped provider '...'` | The search left this source out, because its extra is missing | Install the extra and search again. Do not say that the dataset does not exist |
-| `require the pyramids-lazy backend` from `gee` | Its default engine needs a package that the extra does not install | Add `--option engine=pixels` |
-| `UnicodeEncodeError` from `earthlens datasets`, on Windows | The table has characters that the terminal cannot show | Add `--json` |
+| `warning: skipped provider '...'`, or `cannot read the '...' catalog` | The provider's extra is missing, so its datasets were left out | Install the extra named in the warning and look again. Do not say that the dataset does not exist |
 | `cannot import name 'EarthLens' from 'earthlens'` | Wrong import | Use `from earthlens.core import EarthLens` |
 
 `earthlens providers list --json` gives the extra for each provider. An empty value means none is needed.
@@ -59,10 +57,6 @@ These cut to the exact polygon: `bathymetry`, `chc`, `ecmwf`, `fabdem`, `gee`, `
 Stop after two failures with the same message. Report it instead of trying variations.
 
 ## Harmless messages
-
-`could not delete intermediate ...` from `chc`, mostly on Windows: the download worked, but a 57 MB global file per time
-step is left in the output folder. When the download has finished, delete the files that these messages name, and only
-those.
 
 On Windows, `ERROR 1: Can't load requested DLL: ...ogr_Parquet.dll` can appear before the output. If the command also
 printed its result, ignore it.

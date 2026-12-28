@@ -25,8 +25,8 @@ starting points for common requests, not the full catalog. earthlens covers 61 p
 
 Rules:
 
-- Never invent a dataset id or a variable name. If `show` does not find it, and no `skipped provider` warning was
-  printed, it does not exist here.
+- Never invent a dataset id or a variable name. If `show` answers `has no dataset`, it does not exist here. If it answers
+  `cannot read the ... catalog`, the provider's extra is missing.
 - The search matches provider, id and title. A dataset can hold a variable its title does not mention.
 - The query is one piece of text, not separate words. Search for `chirps`, not `CHIRPS daily`.
 - Blank `cadence` or `resolution` means the catalog does not record it, not that the dataset has none. Most ECMWF rows
@@ -107,10 +107,10 @@ Add two options to every `gee` download:
 earthlens download gee ... --option engine=pixels --option nodata=-9999
 ```
 
-- **`engine=pixels`:** without it, the download can stop with `require the pyramids-lazy backend`.
 - **`nodata=-9999`:** without it, missing cells, such as clouds or the sea, are stored as 0 and not marked. Zero
   rainfall and no rainfall data then look the same. For images with whole numbers above zero, such as Sentinel-2, use
   `nodata=0`.
+- **`engine=pixels`:** without it, `nodata` is ignored.
 
 `gee` makes one file per day. `--cadence monthly` or `yearly` makes one per month or year, and `--cadence raw` makes one
 for the whole period:
@@ -169,9 +169,8 @@ times too large. Count the cells in the area instead, at up to 4 bytes per cell,
 `null` for `size_bytes` means unknown, not zero. `chc` and `ecmwf` never report a size. Then:
 
 - **`chc`:** the finished files are small, but earthlens first fetches the global file for every time step. For daily
-  CHIRPS 2.0 that is about 3 MB to transfer per day, whatever the area. Ten years is about 11 GB. On Windows, each
-  day also leaves a 57 MB file on disk until you delete it, so a month needs about 1.7 GB. Elsewhere earthlens deletes
-  them as it goes.
+  CHIRPS 2.0 that is about 3 MB to transfer per day, whatever the area. Ten years is about 11 GB. earthlens deletes the
+  global files as it goes.
 - **Other datasets with time steps:** download one step, look at its size and multiply.
 - **Datasets without time steps:** use the sizes above or on the provider's page.
 
