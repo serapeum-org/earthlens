@@ -48,7 +48,7 @@ import shutil
 import time
 from contextlib import suppress
 from pathlib import Path
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Any, Literal
 
 import requests
 from loguru import logger
@@ -485,7 +485,7 @@ class FDSN(AbstractDataSource):
                         "needs_token": provider.needs_token,
                         "default_min_magnitude": provider.default_min_magnitude,
                         "longitude_0_360": provider.longitude_0_360,
-                        "supports_limit": provider.supports_limit,
+                        "unsupported_filters": provider.unsupported_filters,
                     },
                 )
             )
@@ -603,7 +603,22 @@ class FDSN(AbstractDataSource):
             f"{self.time.start_date}..{self.time.end_date} "
             f"min_magnitude={min_magnitude}"
         )
-        supports_limit = product.metadata.get("supports_limit", True)
+        query: dict[str, Any] = dict(
+            starttime=UTCDateTime(self.time.start_date),
+            endtime=UTCDateTime(self.time.end_date),
+            minlatitude=self.space.south,
+            maxlatitude=self.space.north,
+            minmagnitude=min_magnitude,
+            maxmagnitude=self._max_magnitude,
+            mindepth=self._min_depth,
+            maxdepth=self._max_depth,
+            magnitudetype=self._magnitude_type,
+            eventtype=self._event_type,
+            orderby=self._orderby,
+            limit=self._request_limit,
+        )
+        # obspy drops a parameter that is None, and raises for one the service lacks.
+        query.update(dict.fromkeys(product.metadata.get("unsupported_filters", ())))
         collections: list[FeatureCollection] = []
         for west, east in _helpers.longitude_windows(
             self.space.west,
@@ -612,20 +627,7 @@ class FDSN(AbstractDataSource):
         ):
             with suppress(FDSNNoDataException):
                 catalog = client.get_events(
-                    starttime=UTCDateTime(self.time.start_date),
-                    endtime=UTCDateTime(self.time.end_date),
-                    minlatitude=self.space.south,
-                    maxlatitude=self.space.north,
-                    minlongitude=west,
-                    maxlongitude=east,
-                    minmagnitude=min_magnitude,
-                    maxmagnitude=self._max_magnitude,
-                    mindepth=self._min_depth,
-                    maxdepth=self._max_depth,
-                    magnitudetype=self._magnitude_type,
-                    eventtype=self._event_type,
-                    orderby=self._orderby,
-                    limit=self._request_limit if supports_limit else None,
+                    **query, minlongitude=west, maxlongitude=east
                 )
                 collections.append(events.catalog_to_fc(catalog, provider_key))
         if not collections:
