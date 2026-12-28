@@ -189,3 +189,52 @@ class TestSpeibaseLive:
             assert 39.0 <= y_max <= 41.0
         finally:
             ds.close()
+
+
+#: Coverages intentionally kept in the catalog although the WCS does not
+#: advertise them: the two Low-Flow Index codes live only in the GDO WMS (see the
+#: note in `gdo.yaml`). Every other `edo-wcs` coverage must be live on the WCS.
+_WMS_ONLY_COVERAGES = frozenset({"lfinx_300_sms", "lfinx_300_mds"})
+
+
+@pytest.mark.e2e
+def test_all_edo_wcs_coverages_are_advertised_live():
+    """Every edo-wcs coverage is advertised by the live WCS GetCapabilities.
+
+    Non-gating guard mirroring CHC's `test_all_ftp_bases_resolve_live`: it catches
+    a catalog row drifting out of sync with the Copernicus service (#1405), with
+    the documented WMS-only `lfinx` pair exempt. `GetCapabilities` needs
+    `VERSION=2.0.0` (the service rejects 2.0.1 for it, while `GetCoverage` uses
+    2.0.1).
+    """
+    import re
+
+    import requests
+
+    from earthlens.drought import Catalog
+
+    caps_url = (
+        "https://drought.emergency.copernicus.eu/api/wcs?map=DO_WCS"
+        "&SERVICE=WCS&VERSION=2.0.0&REQUEST=GetCapabilities"
+    )
+    try:
+        response = requests.get(caps_url, timeout=120)
+    except requests.RequestException as exc:
+        skip_live_unavailable(f"Copernicus drought WCS unreachable: {exc}")
+    if response.status_code >= 400:
+        skip_live_unavailable(
+            f"Copernicus drought WCS GetCapabilities returned {response.status_code}"
+        )
+    advertised = {m.strip() for m in re.findall(r"CoverageId>([^<]+)<", response.text)}
+    if not advertised:
+        skip_live_unavailable("Copernicus drought WCS advertised no coverages")
+    missing = sorted(
+        f"{ds.id} ({ds.coverage})"
+        for ds in Catalog().datasets.values()
+        if ds.transport == "edo-wcs"
+        and ds.coverage not in advertised
+        and ds.coverage not in _WMS_ONLY_COVERAGES
+    )
+    assert missing == [], (
+        f"edo-wcs rows naming coverages the live WCS no longer advertises: {missing}"
+    )
