@@ -25,7 +25,8 @@ environment and a temporary folder of their own, both outside your home folder a
 ```bash
 export UV_PROJECT_ENVIRONMENT=/srv/earthlens-eval/env TMPDIR=/srv/earthlens-eval/tmp
 mkdir -p "$TMPDIR"
-uv run --locked --no-dev --no-editable --extra s3 --extra stac --extra fdsn --extra ecmwf --extra gee \
+uv run --locked --no-dev --no-editable --reinstall \
+    --extra s3 --extra stac --extra fdsn --extra ecmwf --extra gee \
     claude plugin eval plugin --tag live --scaffold --no-publish --max-cost-usd 10 \
     --allow-tools Bash Write \
     "WebFetch(domain:copernicus-dem-90m.s3.eu-central-1.amazonaws.com)" \
@@ -34,10 +35,12 @@ uv run --locked --no-dev --no-editable --extra s3 --extra stac --extra fdsn --ex
     "WebFetch(domain:earthquake.usgs.gov)"
 ```
 
-`uv run` puts the `earthlens` from this checkout on the path. Two parts of the command are easy to leave out:
+`uv run` puts the `earthlens` from this checkout on the path. Three parts of the command are easy to leave out:
 
 - `--no-editable` installs a copy of earthlens. The sandbox hides the checkout, so an earthlens that only links to it
   fails with `No module named 'earthlens.cli'`.
+- `--reinstall` makes that copy again. Without it, uv keeps the old copy after a change in the source, and the cases test
+  the old code.
 - `TMPDIR` must not be under `/tmp`. Claude Code 2.1.358 puts each case there and also forbids writing there, so no
   command can save a file: `Read-only file system`. This is a
   [known bug](https://github.com/anthropics/claude-code/issues/104631).
