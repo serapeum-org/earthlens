@@ -189,7 +189,7 @@ dev = [
     # notebooks stop hand-rolling matplotlib around pyramids' own plot(). Not a
     # runtime dep of earthlens itself.
     #
-    # 0.13.0 is the oldest usable release, not a convenience. It is the one that accepts
+    # 0.14.0 is a hard floor, not a convenience. 0.13.0 was the first release that accepts
     # `Map.animate(kind="rgb_composite", ...)` over a DatasetCollection and freezes
     # one contrast stretch across the whole stack, so a true-colour timelapse does
     # not re-derive its percentiles per frame; the per-channel bounds are `limits=`,
