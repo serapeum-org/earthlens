@@ -11,7 +11,7 @@ bbox-cropped Cloud-Optimized GeoTIFFs. It is one subpackage with sibling
 |--------|--------|----------|------|
 | **NOAA NODD** | GFS, GEFS, HRRR, RAP, NAM, NBM, RRFS, RTMA, URMA, HiResW, HREF | [Herbie](https://herbie.readthedocs.io) `.idx` byte-range subset (S3 / GCS / Azure, unsigned) | free |
 | **ECMWF Open Data** | IFS HRES, ENS, AIFS | `ecmwf-opendata` (`s3://ecmwf-forecasts`, CC-BY-4.0) | free |
-| **DWD Open Data** | ICON-global, ICON-EU, ICON-D2 | plain HTTPS, per-variable `.grib2.bz2` | free |
+| **DWD Open Data** | ICON-global, ICON-EU, ICON-D2 and their ensembles | plain HTTPS, per-variable `.grib2` | free |
 | **ECCC MSC** | GDPS, RDPS, HRDPS | Herbie (MSC datamart) | free |
 | **Météo-France** | ARPEGE (world), AROME (France) | WCS API (`portail-api.meteofrance.fr`, API key) | free w/ key |
 
@@ -55,12 +55,14 @@ the NOAA and ECMWF models. earthlens contributes only a **thin adapter**:
 it walks the cycle grid, maps each catalog variable to Herbie's `search`
 regex, and fans the per-`(cycle, step)` downloads out. For centres
 Herbie does not cover (DWD ICON), a small **direct module** downloads
-the per-variable `.bz2` files itself.
+the per-variable GRIB2 files itself.
 
 GRIB **reading** is owned by [pyramids](https://github.com/serapeum-org/pyramids):
 `pyramids.grib.open_grib` (the GRIB driver bundled in its wheel) reads the
 downloaded subset, the result is cropped to the request bbox, and
-written as a COG — exactly like the other raster backends.
+written as a COG — exactly like the other raster backends. ICON files are the
+exception: they are on a triangular grid GDAL cannot open, so earthlens regrids
+them ([details](usage.md#icon-grid)).
 
 See [Usage](usage.md) for the request shape and [Catalog &
 install](catalog.md) for the model list and the `[nwp]` extra.

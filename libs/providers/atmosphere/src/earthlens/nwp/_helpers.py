@@ -194,33 +194,45 @@ def valid_time(cycle: dt.datetime, step: int) -> dt.datetime:
     return cycle + dt.timedelta(hours=step)
 
 
-def parse_cog_valid_time(path: Path | str) -> dt.datetime:
-    """Recover a forecast's valid time from a `cog_name` filename.
+#: The part of a `cog_name` stem after the model key.
+_COG_STEM = re.compile(r"_(\d{10})_f(\d+)(?:_m(.+))?$")
 
-    Inverts `cog_name`: the trailing `_{cycle}_f{step}` of the stem
-    gives the cycle datetime and lead time, whose sum is the valid time.
-    Model keys may contain hyphens but never underscores, so the last two
-    underscore-separated tokens are always the cycle stamp and the step.
+
+def parse_cog_name(path: Path | str) -> tuple[dt.datetime, str | None]:
+    """Recover a forecast's valid time and member from a `cog_name` filename.
 
     Args:
         path: A COG path or filename produced by `cog_name`.
 
     Returns:
-        datetime.datetime: The instant the forecast is valid for.
+        tuple[datetime.datetime, str | None]: The instant the forecast is
+            valid for, and the ensemble member id (`None` when the name has
+            no member suffix).
+
+    Raises:
+        ValueError: When the name was not produced by `cog_name`.
 
     Examples:
-        - Recover the valid time of a 24 h forecast COG:
+        - A 24 h forecast is valid a day after its cycle:
             ```python
-            >>> from earthlens.nwp._helpers import parse_cog_valid_time
-            >>> parse_cog_valid_time("gfs_2024060112_f024.tif")
-            datetime.datetime(2024, 6, 2, 12, 0)
+            >>> from earthlens.nwp._helpers import parse_cog_name
+            >>> parse_cog_name("gfs_2024060112_f024.tif")
+            (datetime.datetime(2024, 6, 2, 12, 0), None)
+
+            ```
+        - An ensemble file also names its member:
+            ```python
+            >>> from earthlens.nwp._helpers import parse_cog_name
+            >>> parse_cog_name("icon-eps_2024060100_f006_m12.tif")
+            (datetime.datetime(2024, 6, 1, 6, 0), '12')
 
             ```
     """
-    stem = Path(path).stem
-    _, cycle_str, step_str = stem.rsplit("_", 2)
-    cycle = dt.datetime.strptime(cycle_str, "%Y%m%d%H")
-    return valid_time(cycle, int(step_str.lstrip("f")))
+    match = _COG_STEM.search(Path(path).stem)
+    if match is None:
+        raise ValueError(f"{Path(path).name!r} is not an NWP raster name.")
+    cycle, step, member = match.groups()
+    return valid_time(dt.datetime.strptime(cycle, "%Y%m%d%H"), int(step)), member
 
 
 def window_labels(times: list[dt.datetime], freq: str) -> list[str]:

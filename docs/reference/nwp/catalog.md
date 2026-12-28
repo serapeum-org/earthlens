@@ -5,7 +5,7 @@
 The NWP backend's SDKs are an optional extra:
 
 ```bash
-pip install earthlens[nwp]      # herbie-data + ecmwf-opendata
+pip install earthlens[nwp]      # herbie-data + ecmwf-opendata + eccodes + scipy
 ```
 
 That is the whole install — there is nothing to fetch from conda-forge.
@@ -14,14 +14,15 @@ The GRIB **read** path is pyramids': `pyramids.grib.open_grib` uses the driver
 bundled in the `pyramids-core` wheel, so nothing has to be installed alongside
 it.
 
-The **decode** libraries Herbie needs (`cfgrib`, `eccodes`) come in as ordinary
-PyPI dependencies of `herbie-data`. On Windows the ecCodes binary they bind to
+The **decode** libraries (`cfgrib`, `eccodes`) come in as ordinary PyPI
+dependencies: Herbie needs both, and earthlens uses `eccodes` to read the DWD
+ICON files, whose triangular grid the GRIB driver cannot open. On Windows the ecCodes binary they bind to
 arrives with `ecmwflibs`, which the `nwp` extra installs for that platform —
 verified on a clean pip environment, where `import herbie` and
 `codes_get_api_version()` both succeed with nothing from conda-forge. On Linux
 and macOS the `eccodes` wheel is expected to carry its own binary; that path was
 not tested here, so if `import herbie` reports a missing ecCodes library, see the
-note below. earthlens imports neither `cfgrib` nor `eccodes` directly.
+note below.
 
 !!! note "If `import herbie` cannot find ecCodes"
     Older `eccodes` wheels did not bundle the binary, and a mixed conda/pip
@@ -46,7 +47,7 @@ doesn't carry).
 | `gefs` | NOAA NODD | `herbie` | 00/06/12/18 | 384 h | 0.5° ensemble (`atmos.5`) · MVP |
 | `hrrr` | NOAA NODD | `herbie` | hourly | 48 h¹ | 3 km CONUS (`wrfsfcf`) · MVP |
 | `ifs-hres` | ECMWF Open Data | `ecmwf-opendata` | 00/06/12/18 | 240 h | 0.25° global · MVP |
-| `icon-global` | DWD Open Data | `direct-https` | 00/06/12/18 | 180 h | icosahedral (raw fetch) · MVP |
+| `icon-global` | DWD Open Data | `direct-https` | 00/06/12/18 | 180 h | ~13 km global, regridded to 0.125° · MVP |
 | `rap` | NOAA NODD | `herbie` | hourly | 51 h | 13 km CONUS (`awp130pgrb`) |
 | `nam` | NOAA NODD | `herbie` | 00/06/12/18 | 84 h | 12 km CONUS (`awphys`) |
 | `nbm` | NOAA NODD | `herbie` | hourly | 264 h | National Blend (`co`) |
@@ -55,8 +56,8 @@ doesn't carry).
 | `rdps` | ECCC MSC | `eccc-msc` | 00/06/12/18 | 84 h | 10 km regional, direct Datamart (WIS2 tokens, 30 d retention) |
 | `hrdps` | ECCC MSC | `eccc-msc` | 00/06/12/18 | 48 h | 2.5 km continental, direct Datamart (WIS2 tokens, 30 d retention) |
 | `geps` | ECCC MSC | `eccc-msc` | 00/12 | 384 h | 0.5° ensemble (21 members per `_allmbrs` file), 14 d retention |
-| `icon-eu` | DWD Open Data | `direct-https` | 00/06/12/18 | 120 h | **regular lat-lon (croppable)** ✓ probed |
-| `icon-d2` | DWD Open Data | `direct-https` | every 3 h | 48 h | icosahedral (raw fetch) ✓ probed |
+| `icon-eu` | DWD Open Data | `direct-https` | 00/06/12/18 | 120 h | ~6.5 km Europe, regridded to 0.0625° ✓ probed |
+| `icon-d2` | DWD Open Data | `direct-https` | every 3 h | 48 h | 2.2 km central Europe, regridded to 0.02° ✓ probed |
 | `ens` | ECMWF Open Data | `ecmwf-opendata` | 00/06/12/18 | 360 h | IFS ENS control (`enfo`/`cf`) ✓ probed |
 | `aifs` | ECMWF Open Data | `ecmwf-opendata` | 00/06/12/18 | 360 h | data-driven (`aifs-single`) ✓ probed |
 | `rtma` | NOAA NODD | `herbie` | hourly | 0 h² | 2.5 km CONUS analysis (`anl`) |
@@ -68,15 +69,15 @@ doesn't carry).
 | `nam-conusnest` | NOAA NODD | `herbie` | 00/06/12/18 | 60 h | NAM 5 km CONUS nest |
 | `hiresw-fv3` | NOAA NODD | `herbie` | 00/12 | 48 h | HiResW FV3 2.5 km (`domain=conus`) |
 | `nbm-ak` / `nbm-hi` / `nbm-pr` | NOAA NODD | `herbie` | hourly | 264 h | NBM Alaska / Hawaii / Puerto Rico |
-| `icon-eps` | DWD Open Data | `direct-https` | 00/06/12/18 | 180 h | ICON-EPS ensemble (all members/file; icosahedral; surface-only) |
-| `icon-eu-eps` | DWD Open Data | `direct-https` | 00/06/12/18 | 120 h | ICON-EU-EPS ensemble (icosahedral; surface-only) |
-| `icon-d2-eps` | DWD Open Data | `direct-https` | every 3 h | 48 h | ICON-D2-EPS ensemble (icosahedral; surface-only) |
+| `icon-eps` | DWD Open Data | `direct-https` | 00/06/12/18 | 180 h | ICON-EPS ensemble (40 members, regridded to 0.2°; surface-only) |
+| `icon-eu-eps` | DWD Open Data | `direct-https` | 00/06/12/18 | 120 h | ICON-EU-EPS ensemble (40 members, regridded to 0.1°; surface-only) |
+| `icon-d2-eps` | DWD Open Data | `direct-https` | every 3 h | 48 h | ICON-D2-EPS ensemble (20 members, regridded to 0.02°; surface-only) |
 | `ens-mean` / `ens-spread` | ECMWF Open Data | `ecmwf-opendata` | 00/06/12/18 | 360 h | ENS mean (`type=em`) / spread (`type=es`) |
 
 **32 models, ~2100 band-entries.** Not catalog-curatable (different data model —
 each needs its own backend): **NWM** (hydrology), **MRMS** / **NEXRAD** (radar),
 **CFS** (seasonal axis), **HAFS** (per-storm). The DWD ICON-EPS / ECMWF ENS rows
-above give the ensemble; GEFS/ENS also expose individual members via `members=`
+above give the ensemble; ICON-EPS, GEFS and ENS expose individual members via `members=`
 (see [usage](usage.md#ensemble-members)).
 
 ³ **Météo-France WCS API.** Served from the authenticated portal
@@ -124,7 +125,7 @@ selector:
 11–12 surface bands per forecast model (analyses `rtma`/`urma` carry the 9
 non-flux fields). Not every model publishes every band — a requested band a
 model doesn't carry is skipped under `errors="warn"` (it is not a hard error).
-The DWD tokens are HEAD-validated live for `icon-eu`; the ECMWF flux tokens
+The DWD tokens were checked against DWD's folders on 2026-12-27; the ECMWF flux tokens
 (`cape`/`ssrd`) may be outside the open-data subset for some runs and skip.
 
 ### Pressure-level (3-D) fields
@@ -133,7 +134,7 @@ Every forecast model (all centres) also exposes 3-D fields —
 geopotential height, temperature, u-/v-wind, and relative humidity at
 **13 isobaric levels: 1000 / 925 / 850 / 700 / 600 / 500 / 400 / 300 / 250 /
 200 / 150 / 100 / 50 hPa** (so ~77 bands each on the global models; the
-ICON-EPS ensembles are surface-only):
+ICON-EPS ensembles are surface-only, and `icon-d2` lacks 925 / 150 / 100 / 50 hPa):
 
 | Parameter | NOAA / ECCC (Herbie) | ECMWF (`param@level`) |
 |-----------|----------------------|-----------------------|
@@ -150,10 +151,10 @@ All 20 forecast models carry these at eight pressure levels (the analyses
 * **ECMWF** — `param@level` (`t@850`) sets `levtype=pl` + `levelist`; the centre
   issues one `retrieve` per level type/level and concatenates (ecmwf-opendata
   can't mix level types in one request).
-* **DWD ICON** — pressure-level data is a separate file
-  (`…/pressure-level/…_{level}_{VAR}`), so each ICON row has a
-  `request_options.pl_url_template` and `VAR@level` bands (`FI` = geopotential).
-  HEAD-validated live for `icon-eu` (`T@850` / `FI@500` / `U@250` all 200).
+* **DWD ICON** — each pressure level is a separate file under a folder named in Pa
+  (`…/p/T/lvt1/100/lv1/85000/…`), so each ICON row has a
+  `request_options.pl_url_template` and `VAR@level` bands in hPa (`FI` = geopotential).
+  Every band was checked against DWD's folders on 2026-12-27.
 * **Météo-France** — `COVERAGE@level` selects the `…__ISOBARIC_SURFACE` coverage
   + a WCS `subset=pressure(level×100 Pa)` (best-effort, key needed to validate).
 

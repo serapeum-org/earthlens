@@ -10,7 +10,7 @@ output is one bbox-cropped COG per `(cycle, step)`.
 
 Herbie owns the GRIB2 `.idx` byte-range subsetting for the NOAA /
 ECMWF models; earthlens contributes a thin per-centre adapter plus
-direct modules (DWD HTTPS `.bz2`) for what Herbie does not cover. The
+direct modules (DWD HTTPS) for what Herbie does not cover. The
 `[nwp]` extra pulls `herbie-data` + `ecmwf-opendata`; both SDKs (and
 the cfgrib / eccodes stack Herbie's import chain needs) are imported
 lazily, so this package imports without the extra installed.

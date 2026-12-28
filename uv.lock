@@ -2620,10 +2620,13 @@ mswep = [
     { name = "google-auth" },
 ]
 nwp = [
+    { name = "eccodes" },
     { name = "ecmwf-opendata" },
     { name = "ecmwflibs", marker = "sys_platform == 'win32'" },
     { name = "herbie-data" },
     { name = "pyramids-lazy" },
+    { name = "scipy", version = "1.17.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
+    { name = "scipy", version = "1.18.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
 ]
 radar = [
     { name = "earthlens-core", extra = ["s3"] },
@@ -2646,6 +2649,7 @@ requires-dist = [
     { name = "earthlens-core", extras = ["s3"], marker = "extra == 'goes'", editable = "libs/core" },
     { name = "earthlens-core", extras = ["s3"], marker = "extra == 'radar'", editable = "libs/core" },
     { name = "earthlens-core", extras = ["s3"], marker = "extra == 's3'", editable = "libs/core" },
+    { name = "eccodes", marker = "extra == 'nwp'", specifier = ">=2.37" },
     { name = "ecmwf-datastores-client", marker = "extra == 'ecmwf-modern'", specifier = ">=0.5.1" },
     { name = "ecmwf-opendata", marker = "extra == 'nwp'", specifier = ">=0.3" },
     { name = "ecmwflibs", marker = "sys_platform == 'win32' and extra == 'nwp'" },
@@ -2655,6 +2659,7 @@ requires-dist = [
     { name = "isimip-client", marker = "extra == 'isimip'", specifier = ">=2" },
     { name = "nest-asyncio", marker = "extra == 'eea-aq'", specifier = ">=1.5" },
     { name = "pyramids-lazy", marker = "extra == 'nwp'", specifier = ">=0.4.0" },
+    { name = "scipy", marker = "extra == 'nwp'", specifier = ">=1.11" },
     { name = "tropycal", marker = "extra == 'tropycal'", specifier = ">=1.5.2" },
     { name = "utm", marker = "extra == 's3'", specifier = ">=0.8.1" },
 ]

@@ -113,12 +113,12 @@ class TestAvailability:
             provider="dwd-opendata",
             backend="direct-https",
             cycles_utc=[0],
-            url_template="https://x/{var_lc}/f{step:03d}_{var}.bz2",
+            url_template="https://x/{var_lc}/f{step:03d}_{var}.grib2",
             bands={"temperature_2m": "T_2M"},
         )
         result = nwp_cli._nwp_availability(model, dt.datetime(2024, 6, 1, 0), 0)
         assert "HTTP 200" in result
-        assert calls["url"] == "https://x/t_2m/f000_T_2M.bz2"
+        assert calls["url"] == "https://x/t_2m/f000_T_2M.grib2"
 
     def test_herbie_unavailable(self, monkeypatch):
         """_nwp_availability reports herbie missing rather than raising."""

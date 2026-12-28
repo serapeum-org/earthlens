@@ -16,6 +16,7 @@ from typing import Any, cast
 import requests
 
 from earthlens.cli.toolkit import HTTP_TIMEOUT, http_head
+from earthlens.nwp.centres.dwd import DWDCentre
 
 _NWP_NO_IDX_FAMILIES = {"gdps", "rdps", "hrdps"}
 _NWP_NEEDS_EXTRA_ATTRS = {"hiresw", "href", "gefs"}
@@ -182,10 +183,7 @@ def _nwp_probe_direct_https(model: Any, cycle: Any, step: int) -> str:
     bands = getattr(model, "bands", None) or {}
     if not getattr(model, "url_template", None) or not bands:
         return "no url_template/bands"
-    var = next(iter(bands.values()))
-    url = model.url_template.format(
-        cycle=cycle, date=cycle, step=step, var=var, var_lc=var.lower()
-    )
+    url = DWDCentre._band_url(model, next(iter(bands)), cycle, step)
     try:
         code = requests.head(
             url, timeout=HTTP_TIMEOUT, allow_redirects=True
@@ -424,10 +422,7 @@ def live_validator(catalog: Any) -> tuple[int, list[str]]:
         if cycle is None or not url_template or not bands:
             continue
         checked += 1
-        var = next(iter(bands.values()))
-        url = url_template.format(
-            cycle=cycle, date=cycle, step=0, var=var, var_lc=str(var).lower()
-        )
+        url = DWDCentre._band_url(model, next(iter(bands)), cycle, 0)
         try:
             status = http_head(url)
         except Exception as exc:  # noqa: BLE001 — reported as drift

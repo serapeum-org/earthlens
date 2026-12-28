@@ -73,8 +73,9 @@ Without `members=`, only the model's **default member** is fetched (`mean` for
 GEFS, `control` for ENS) — keeping a plain request bounded. GEFS members map to
 Herbie's `member=` (`"0"`–`"30"`, `"mean"`); ENS members map to ECMWF
 `type=pf` + `number=` (`"control"` keeps the control forecast). Deterministic
-models ignore `members=`. DWD/Météo-France ensembles (ICON-EPS, PEARP/PEAROME)
-are a follow-on.
+models ignore `members=`. The DWD ensembles take `"1"`–`"40"` (`icon-eps`,
+`icon-eu-eps`) or `"1"`–`"20"` (`icon-d2-eps`), member 1 by default. The
+Météo-France ensembles (PEARP/PEAROME) are a follow-on.
 
 ## Cloud mirror selection
 
@@ -130,10 +131,21 @@ the **variable subset** GRIB2 (the bandwidth win), reads it with
 are shifted to −180..180 when the bbox reaches into negative
 longitudes), and writes the COG.
 
-!!! note "ICON-global grid"
-    DWD's native ICON-global files are on an **icosahedral** grid, which
-    does not crop as a regular lat/lon raster. The download path is
-    correct, but for a croppable COG use a regular-lat/lon ICON product.
+### ICON grid
+
+DWD publishes every ICON model on its native **icosahedral** grid, a list of
+triangular cells rather than a raster. earthlens puts it on a regular EPSG:4326
+raster over the part of your bbox the model covers, at a pixel size close to the
+size of the triangles (see [the model list](catalog.md)):
+
+* each pixel takes the value of the nearest cell, with no interpolation;
+* pixels outside the model's domain, and cells DWD marks as missing, are nodata
+  (NaN);
+* a bbox entirely outside the domain is an error, handled by `errors=`.
+
+The steps of one request share a grid, so `aggregate=` works as for any other
+model. The raw `.grib2` files stay in `path` next to the COGs, together with a
+`{model}_grid_…` file holding the cell centres.
 
 !!! note "Antimeridian"
     A bounding box must satisfy `longitude_min <= longitude_max`, so a
@@ -166,6 +178,9 @@ paths = lens.download(
 Aggregation requires a **single model** per request — different models
 have different native grids and cannot be co-registered into one stack.
 Issue one request per model.
+
+Ensemble members are reduced separately: `members=["1", "2"]` writes one file per
+window and member, named `…_m1.tif` and `…_m2.tif`.
 
 !!! warning "Accumulated fields"
     `precipitation_acc` (and other `*_acc` fields) are **accumulations**

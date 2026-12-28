@@ -98,7 +98,7 @@ you install the meta-package or a thematic distribution directly:
 | `eea_aq` | [European Environment Agency](https://serapeum-org.github.io/earthlens/reference/eea-aq/introduction/) | `airbase >=1.0`, `nest_asyncio >=1.5` |
 | `hdx` | [Humanitarian Data Exchange (UN OCHA)](https://serapeum-org.github.io/earthlens/reference/hdx/introduction/) | `hdx-python-api >=6,<7` |
 | `eumetsat` | [EUMETSAT](https://serapeum-org.github.io/earthlens/reference/eumetsat/introduction/) | `eumdac >=3.1` |
-| `nwp` | [Herbie (NWP archive access)](https://serapeum-org.github.io/earthlens/reference/nwp/introduction/) | `herbie-data >=2026.3`, `ecmwf-opendata >=0.3`, `ecmwflibs; sys_platform == 'win32'` |
+| `nwp` | [Herbie (NWP archive access)](https://serapeum-org.github.io/earthlens/reference/nwp/introduction/) | `herbie-data >=2026.3`, `ecmwf-opendata >=0.3`, `eccodes >=2.37`, `ecmwflibs; sys_platform == 'win32'`, `scipy >=1.11` |
 | `radar` | [NOAA NEXRAD](https://serapeum-org.github.io/earthlens/reference/radar/introduction/) | `earthlens[s3]` |
 | `dem` | [Copernicus DEM (ESA)](https://serapeum-org.github.io/earthlens/reference/dem/introduction/) | `earthlens[s3]` |
 | `goes` | [NOAA GOES-R](https://serapeum-org.github.io/earthlens/reference/goes/introduction/) | `earthlens[s3]` |

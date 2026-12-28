@@ -11,6 +11,7 @@ from earthlens.nwp._helpers import (
     ensure_dir,
     enumerate_cycles,
     grib_name,
+    parse_cog_name,
     valid_time,
 )
 
@@ -77,6 +78,18 @@ class TestNameHelpers:
         """The GRIB name mirrors the COG name with a .grib2 suffix."""
         name = grib_name("icon", dt.datetime(2024, 6, 1, 0), 3)
         assert name == "icon_2024060100_f003.grib2", name
+
+    @pytest.mark.parametrize("member", [None, "1", "mean", "p01"])
+    @pytest.mark.parametrize("key", ["gfs", "icon-eu-eps"])
+    def test_parse_cog_name_inverts_cog_name(self, key, member):
+        """The valid time and member survive a round trip through the name."""
+        name = cog_name(key, dt.datetime(2024, 6, 1, 12), 24, member)
+        assert parse_cog_name(name) == (dt.datetime(2024, 6, 2, 12), member)
+
+    def test_parse_cog_name_rejects_other_names(self):
+        """A file the backend did not write is refused by name."""
+        with pytest.raises(ValueError, match="placeholder.tif"):
+            parse_cog_name("out/placeholder.tif")
 
     def test_valid_time(self):
         """valid_time adds the step hours to the cycle."""

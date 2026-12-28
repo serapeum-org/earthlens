@@ -56,7 +56,7 @@ class _FakeClient:
 
 
 class _FakeResponse:
-    """Stand-in for a `requests.Response` carrying bz2-compressed bytes."""
+    """Stand-in for a `requests.Response` carrying GRIB2 bytes."""
 
     def __init__(self, content: bytes) -> None:
         self.content = content
@@ -131,9 +131,7 @@ def fake_ecmwf_client(monkeypatch: pytest.MonkeyPatch) -> type[_FakeClient]:
 
 @pytest.fixture
 def fake_requests(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
-    """Inject a fake `requests` whose `get` returns bz2-compressed bytes."""
-    import bz2
-
+    """Inject a fake `requests` whose `get` returns a GRIB2-shaped body."""
     state: dict[str, Any] = {"urls": []}
 
     def fake_get(url: str, timeout: int | None = None, **kwargs: Any) -> _FakeResponse:
@@ -142,7 +140,7 @@ def fake_requests(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
         # `{var_lc}` path segment and once in the filename. Recover it from
         # the path segment (robust to var tokens that contain underscores).
         var = Path(url).parent.name.upper()
-        return _FakeResponse(bz2.compress(b"GRIB<" + var.encode() + b">"))
+        return _FakeResponse(b"GRIB<" + var.encode() + b">7777")
 
     module = types.ModuleType("requests")
     module.get = fake_get
@@ -204,6 +202,7 @@ class _FakeRef:
 
     geotransform = (0.0, 1.0, 0.0, 0.0, 0.0, -1.0)
     epsg = 4326
+    no_data_value = (None,)
 
 
 class _FakeAggDataset:
@@ -275,7 +274,7 @@ def mini_catalog() -> Catalog:
                 mirrors=["origin"],
                 url_template=(
                     "https://example.test/{cycle:%H}/{var_lc}/"
-                    "icon_{date:%Y%m%d%H}_{step:03d}_{var}.grib2.bz2"
+                    "icon_{date:%Y%m%d%H}_{step:03d}_{var}.grib2"
                 ),
                 bands={"temperature_2m": "T_2M", "precipitation_acc": "TOT_PREC"},
             ),
