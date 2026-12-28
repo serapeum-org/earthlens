@@ -54,11 +54,14 @@ Results go to `plugin/evals/results/`, which git ignores.
 
 ## By hand
 
-CHIRPS cannot be a case, so try these two before a release. Start `claude --plugin-dir plugin` in an empty folder that
-holds the location file:
+CHIRPS cannot be a case, so try these two before a release. In an empty folder that holds the location file, start
+Claude Code with the plugin and the earthlens of this checkout:
 
+```bash
+uv run --project path/to/earthlens --locked claude --plugin-dir path/to/earthlens/plugin
+```
 1. With `basin.geojson`: "Get me daily CHIRPS rainfall for basin.geojson, June 2022." Expect 30 files cut to the
-   polygon. On Windows, expect a question first, because the download needs about 1.7 GB on disk.
+   polygon, on every system.
 2. With `basin_utm.shp` and its other parts: "Get me daily CHIRPS rainfall for basin_utm.shp, 1 to 2 June 2022." Expect
    the same box as for the polygon in longitude and latitude.
 
