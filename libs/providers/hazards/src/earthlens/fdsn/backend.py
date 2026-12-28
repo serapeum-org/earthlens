@@ -47,8 +47,9 @@ import os
 import shutil
 import time
 from contextlib import suppress
+from functools import partial
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Literal
 
 import requests
 from loguru import logger
@@ -607,7 +608,8 @@ class FDSN(AbstractDataSource):
             f"{self.time.start_date}..{self.time.end_date} "
             f"min_magnitude={min_magnitude}"
         )
-        query: dict[str, Any] = dict(
+        search = partial(
+            client.get_events,
             starttime=UTCDateTime(self.time.start_date),
             endtime=UTCDateTime(self.time.end_date),
             minlatitude=self.space.south,
@@ -625,12 +627,11 @@ class FDSN(AbstractDataSource):
         # lacks. Those are applied to the result instead, and `limit` with them:
         # the server would count events that a filter still has to remove.
         local = {
-            name: query[name]
+            name: search.keywords[name]
             for name in product.metadata.get("unsupported_filters", ())
-            if query[name] is not None
+            if search.keywords[name] is not None
         }
-        if local:
-            query.update(dict.fromkeys([*local, "limit"]))
+        left_out = dict.fromkeys([*local, "limit"]) if local else {}
         collections: list[FeatureCollection] = []
         for west, east in _helpers.longitude_windows(
             self.space.west,
@@ -638,9 +639,7 @@ class FDSN(AbstractDataSource):
             split_at_zero=product.metadata.get("longitude_0_360", False),
         ):
             with suppress(FDSNNoDataException):
-                catalog = client.get_events(
-                    **query, minlongitude=west, maxlongitude=east
-                )
+                catalog = search(minlongitude=west, maxlongitude=east, **left_out)
                 collections.append(events.catalog_to_fc(catalog, provider_key))
         if not collections:
             logger.info(
