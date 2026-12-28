@@ -196,6 +196,49 @@ def concat_fcs(collections: list[FeatureCollection]) -> FeatureCollection:
     )
 
 
+def order_events(collection: FeatureCollection, orderby: str) -> FeatureCollection:
+    """Sort events the way an FDSN service does for the same `orderby`.
+
+    Needed when one network's result was fetched in parts: each part arrives
+    ordered, but their concatenation is not.
+
+    Args:
+        collection: Events built by `catalog_to_fc`.
+        orderby: `"time"` or `"magnitude"` for descending order, and
+            `"time-asc"` or `"magnitude-asc"` for ascending.
+
+    Returns:
+        FeatureCollection: The same events, reordered. Events without the
+            sorted value come last.
+
+    Examples:
+        - The strongest event first:
+            ```python
+            >>> import geopandas as gpd
+            >>> from shapely.geometry import Point
+            >>> from pyramids.feature import FeatureCollection
+            >>> from earthlens.fdsn.events import order_events
+            >>> quakes = FeatureCollection(gpd.GeoDataFrame(
+            ...     {"magnitude": [5.1, 7.5, 6.0]},
+            ...     geometry=[Point(0, 0), Point(1, 1), Point(2, 2)],
+            ...     crs="EPSG:4326",
+            ... ))
+            >>> list(order_events(quakes, "magnitude")["magnitude"])
+            [7.5, 6.0, 5.1]
+
+            ```
+    """
+    ordered = collection.sort_values(
+        orderby.removesuffix("-asc"),
+        ascending=orderby.endswith("-asc"),
+        kind="stable",
+        ignore_index=True,
+    )
+    return FeatureCollection(
+        gpd.GeoDataFrame(ordered, geometry="geometry", crs=EVENT_CRS)
+    )
+
+
 def _event_to_row(event: Event, provider: str) -> dict[str, object]:
     """Extract one attribute row from an obspy `Event`.
 

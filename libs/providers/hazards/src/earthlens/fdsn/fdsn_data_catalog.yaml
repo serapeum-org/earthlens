@@ -42,4 +42,5 @@ providers:
     title: "GeoNet — New Zealand seismic network"
     needs_token: false
     default_min_magnitude: 3.0
+    longitude_0_360: true
     docs_url: https://www.geonet.org.nz/data/tools/FDSN

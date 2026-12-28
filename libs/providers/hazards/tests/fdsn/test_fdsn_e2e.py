@@ -100,6 +100,30 @@ class TestEarthscopeLiveQuery:
 
 @pytest.mark.e2e
 @pytest.mark.fdsn
+class TestGeonetLiveQuery:
+    """Live GeoNet query (public event service)."""
+
+    def test_whole_globe_returns_both_sides_of_zero(self, tmp_path: Path):
+        """A whole-globe box returns GeoNet events with negative and positive longitudes."""
+        try:
+            fc = FDSN(
+                start="2023-10-29",
+                end="2023-10-29",
+                variables=["GEONET"],
+                lat_lim=[-90.0, 90.0],
+                lon_lim=[-180.0, 180.0],
+                path=str(tmp_path),
+                min_magnitude=5.0,
+            ).download()
+        except RuntimeError as exc:
+            skip_on_upstream(exc)
+
+        assert (fc["longitude"] < 0).any(), "expected events west of the dateline"
+        assert (fc["longitude"] > 0).any(), "expected events east of 0 degrees"
+
+
+@pytest.mark.e2e
+@pytest.mark.fdsn
 class TestShakemapLiveSideOutput:
     """Live ShakeMap side-output against USGS ComCat."""
 

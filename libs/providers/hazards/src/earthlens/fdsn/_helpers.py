@@ -119,6 +119,51 @@ MAX_MEMBER_BYTES = 64 * 1024 * 1024
 _EVENT_ID_PATTERN = re.compile(r"[?&]eventid=([A-Za-z0-9_-]{1,64})(?:&|$)")
 
 
+#: East edge of the part of a split box that lies west of 0 degrees. A 0-360
+#: service reads 0 itself as the start of the axis, so this has to stay negative.
+_JUST_WEST_OF_ZERO = -1e-6
+
+
+def longitude_windows(
+    west: float, east: float, *, split_at_zero: bool
+) -> list[tuple[float, float]]:
+    """Return the longitude ranges to request for one box.
+
+    A service that compares longitudes on a 0-360 axis reads a west edge of
+    `-180` as `180`, so a box that crosses 0 degrees ends before it starts and
+    matches nothing. Asking for each side separately avoids that.
+
+    Args:
+        west: West edge of the box, in degrees.
+        east: East edge of the box, in degrees.
+        split_at_zero: Whether the service uses a 0-360 axis.
+
+    Returns:
+        list[tuple[float, float]]: One `(west, east)` range, or two when the
+            box crosses 0 degrees and `split_at_zero` is set.
+
+    Examples:
+        - The whole globe, for a service on a 0-360 axis:
+            ```python
+            >>> from earthlens.fdsn._helpers import longitude_windows
+            >>> longitude_windows(-180.0, 180.0, split_at_zero=True)
+            [(-180.0, -1e-06), (0.0, 180.0)]
+
+            ```
+        - A box on one side of 0 degrees stays whole:
+            ```python
+            >>> from earthlens.fdsn._helpers import longitude_windows
+            >>> longitude_windows(160.0, 180.0, split_at_zero=True)
+            [(160.0, 180.0)]
+
+            ```
+    """
+    windows = [(west, east)]
+    if split_at_zero and west < 0 <= east:
+        windows = [(west, _JUST_WEST_OF_ZERO), (0.0, east)]
+    return windows
+
+
 def parse_comcat_id(event_id: str | None) -> str | None:
     """Recover a ComCat event id from a QuakeML resource identifier.
 

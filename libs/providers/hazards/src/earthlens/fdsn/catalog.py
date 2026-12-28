@@ -118,6 +118,10 @@ class Provider(SummarisedLeaf):
             magnitude bound (regional networks like INGV report much
             smaller events than the global catalogs). Advisory — the
             backend's own `min_magnitude` kwarg takes precedence.
+        longitude_0_360: Whether the service compares longitudes on a
+            0-360 axis, as GeoNet does. Such a service matches nothing
+            for a box that crosses 0 degrees, so the backend sends that
+            box as two requests.
         docs_url: Link to the network's FDSN event-service
             documentation.
 
@@ -143,6 +147,7 @@ class Provider(SummarisedLeaf):
     title: str = ""
     needs_token: bool = False
     default_min_magnitude: float = 4.5
+    longitude_0_360: bool = False
     docs_url: str = ""
 
 

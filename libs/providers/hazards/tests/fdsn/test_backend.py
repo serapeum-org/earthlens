@@ -238,6 +238,69 @@ class TestFDSNFetch:
         _, query_kwargs = fake_fdsn.calls[0]
         assert query_kwargs["minmagnitude"] == 6.0
 
+    @pytest.mark.parametrize(
+        "provider, lon_lim, expected",
+        [
+            ("GEONET", [-180.0, 180.0], [(-180.0, -1e-06), (0.0, 180.0)]),
+            ("GEONET", [-10.0, 0.0], [(-10.0, -1e-06), (0.0, 0.0)]),
+            ("GEONET", [0.0, 180.0], [(0.0, 180.0)]),
+            ("GEONET", [-180.0, -170.0], [(-180.0, -170.0)]),
+            ("USGS", [-180.0, 180.0], [(-180.0, 180.0)]),
+        ],
+    )
+    def test_box_crossing_zero_is_split_for_geonet_only(
+        self,
+        tmp_path: Path,
+        fake_fdsn: _FakeFdsn,
+        provider: str,
+        lon_lim: list[float],
+        expected: list[tuple[float, float]],
+    ):
+        """A box crossing 0 degrees goes to GeoNet as two requests and to others as one."""
+        backend = _make_backend(tmp_path, variables=[provider], lon_lim=lon_lim)
+        backend._fetch(backend._search())
+        sent = [(kw["minlongitude"], kw["maxlongitude"]) for _, kw in fake_fdsn.calls]
+        assert sent == expected, f"expected {expected}, sent {sent}"
+
+    @pytest.mark.parametrize(
+        "orderby, expected",
+        [
+            ("time", [178.0, -178.0, 170.0]),
+            ("time-asc", [170.0, -178.0, 178.0]),
+            ("magnitude", [-178.0, 170.0, 178.0]),
+            ("magnitude-asc", [178.0, 170.0, -178.0]),
+        ],
+    )
+    def test_split_box_events_follow_orderby(
+        self,
+        tmp_path: Path,
+        fake_fdsn: _FakeFdsn,
+        make_event,
+        make_catalog,
+        orderby: str,
+        expected: list[float],
+    ):
+        """Events from both halves of a split box come back in one `orderby` order."""
+        west = [make_event(lon=-178.0, mag=7.0, time="2024-01-10T00:00:00")]
+        east = [
+            make_event(lon=170.0, mag=6.0, time="2024-01-09T00:00:00"),
+            make_event(lon=178.0, mag=5.0, time="2024-01-11T00:00:00"),
+        ]
+        fake_fdsn.set_result("GEONET", [make_catalog(west), make_catalog(east)])
+        backend = _make_backend(
+            tmp_path, variables=["GEONET"], lon_lim=[-180.0, 180.0], orderby=orderby
+        )
+        got = list(backend.download()["longitude"])
+        assert got == expected, f"{orderby}: expected {expected}, got {got}"
+
+    def test_split_box_keeps_events_when_one_half_is_empty(
+        self, tmp_path: Path, fake_fdsn: _FakeFdsn, make_catalog
+    ):
+        """A no-data reply for one half does not drop the other half's events."""
+        fake_fdsn.set_result("GEONET", [FDSNNoDataException("none"), make_catalog()])
+        backend = _make_backend(tmp_path, variables=["GEONET"], lon_lim=[-180.0, 180.0])
+        assert len(backend.download()) == 1, "the eastern event should be returned"
+
 
 @pytest.mark.fdsn
 class TestFDSNDownload:

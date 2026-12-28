@@ -87,6 +87,8 @@ class _FakeClient:
     def get_events(self, **kwargs: Any) -> Catalog:
         self._state.calls.append((self.base_url, dict(kwargs)))
         result = self._state.result_for.get(self.base_url, self._state.default_result)
+        if isinstance(result, list):
+            result = result.pop(0)
         if isinstance(result, BaseException):
             raise result
         return result
@@ -99,14 +101,20 @@ class _FakeFdsn:
         self.calls: list[tuple[str, dict[str, Any]]] = []
         self.constructions: list[tuple[str, dict[str, Any]]] = []
         self.default_result: Catalog | BaseException = _make_catalog()
-        self.result_for: dict[str, Catalog | BaseException] = {}
+        self.result_for: dict[
+            str, Catalog | BaseException | list[Catalog | BaseException]
+        ] = {}
 
     def __call__(self, base_url: str, **kwargs: Any) -> _FakeClient:
         self.constructions.append((base_url, dict(kwargs)))
         return _FakeClient(self, base_url, **kwargs)
 
-    def set_result(self, fdsn_id: str, result: Catalog | BaseException) -> None:
-        """Pin the `get_events` result (catalog or exception) for one network."""
+    def set_result(
+        self,
+        fdsn_id: str,
+        result: Catalog | BaseException | list[Catalog | BaseException],
+    ) -> None:
+        """Pin one network's `get_events` result, or a list with one per call."""
         self.result_for[fdsn_id] = result
 
 

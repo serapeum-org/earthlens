@@ -480,6 +480,7 @@ class FDSN(AbstractDataSource):
                         "fdsn_id": provider.fdsn_id,
                         "needs_token": provider.needs_token,
                         "default_min_magnitude": provider.default_min_magnitude,
+                        "longitude_0_360": provider.longitude_0_360,
                     },
                 )
             )
@@ -552,6 +553,9 @@ class FDSN(AbstractDataSource):
     def _query_one(self, product: RemoteProduct) -> FeatureCollection:
         """Run one network's `get_events` and map it to a FeatureCollection.
 
+        One request per network, or two for a box that crosses 0 degrees on a
+        network whose catalog row sets `longitude_0_360`.
+
         Args:
             product: One `RemoteProduct` from `_search`;
                 `product.id` is the network key and
@@ -594,30 +598,39 @@ class FDSN(AbstractDataSource):
             f"{self.time.start_date}..{self.time.end_date} "
             f"min_magnitude={min_magnitude}"
         )
-        try:
-            catalog = client.get_events(
-                starttime=UTCDateTime(self.time.start_date),
-                endtime=UTCDateTime(self.time.end_date),
-                minlatitude=self.space.south,
-                maxlatitude=self.space.north,
-                minlongitude=self.space.west,
-                maxlongitude=self.space.east,
-                minmagnitude=min_magnitude,
-                maxmagnitude=self._max_magnitude,
-                mindepth=self._min_depth,
-                maxdepth=self._max_depth,
-                magnitudetype=self._magnitude_type,
-                eventtype=self._event_type,
-                orderby=self._orderby,
-                limit=self._request_limit,
-            )
-        except FDSNNoDataException:
+        collections: list[FeatureCollection] = []
+        for west, east in _helpers.longitude_windows(
+            self.space.west,
+            self.space.east,
+            split_at_zero=product.metadata.get("longitude_0_360", False),
+        ):
+            with suppress(FDSNNoDataException):
+                catalog = client.get_events(
+                    starttime=UTCDateTime(self.time.start_date),
+                    endtime=UTCDateTime(self.time.end_date),
+                    minlatitude=self.space.south,
+                    maxlatitude=self.space.north,
+                    minlongitude=west,
+                    maxlongitude=east,
+                    minmagnitude=min_magnitude,
+                    maxmagnitude=self._max_magnitude,
+                    mindepth=self._min_depth,
+                    maxdepth=self._max_depth,
+                    magnitudetype=self._magnitude_type,
+                    eventtype=self._event_type,
+                    orderby=self._orderby,
+                    limit=self._request_limit,
+                )
+                collections.append(events.catalog_to_fc(catalog, provider_key))
+        if not collections:
             logger.info(
                 f"FDSN provider {provider_key!r} returned no events for the "
                 "requested window — empty result."
             )
-            return events.empty_fc()
-        return events.catalog_to_fc(catalog, provider_key)
+        result = events.concat_fcs(collections)
+        if len(collections) > 1:
+            result = events.order_events(result, self._orderby)
+        return result
 
     def download(
         self,
