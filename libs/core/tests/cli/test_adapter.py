@@ -24,6 +24,11 @@ from earthlens.earthlens import EarthLens
 pytestmark = pytest.mark.cli
 
 
+def _missing_cdsapi(info: BackendInfo):
+    """Stand in for `load_catalog` on an install without `cdsapi`."""
+    raise ModuleNotFoundError("No module named 'cdsapi'", name="cdsapi")
+
+
 class TestListBackends:
     """Tests for list_backends."""
 
@@ -203,6 +208,12 @@ class TestLoadAllRows:
         assert len(errors) == 1, "exactly one backend failed"
         assert isinstance(errors[0], LoadError), "failure recorded as LoadError"
         assert "simulated SDK failure" in errors[0].error, "reason preserved"
+
+    def test_missing_sdk_names_the_extra(self, monkeypatch):
+        """A missing package is reported with the extra that installs it."""
+        monkeypatch.setattr(adapter, "load_catalog", _missing_cdsapi)
+        _, errors = load_all_rows(providers=["ecmwf"])
+        assert "pip install earthlens[ecmwf]" in errors[0].error, errors
 
 
 class TestLoadError:
