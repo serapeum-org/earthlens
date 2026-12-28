@@ -1,4 +1,4 @@
-"""Tests that the plugin only names commands, sources and datasets that earthlens has."""
+"""Tests that the commands and dataset tables on the plugin's pages only name what earthlens has."""
 
 from __future__ import annotations
 
