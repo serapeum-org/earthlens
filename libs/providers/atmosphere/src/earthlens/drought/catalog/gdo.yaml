@@ -1,6 +1,8 @@
 # Global Drought Observatory (GDO) — Copernicus EMS, the global counterpart of
-# EDO. Curates 17 of the 19 GDO WMS indicator codes seen live 2026-07-01 (the
-# discontinued cdinx / fpanv were pruned — see the note further down).
+# EDO. Curates 13 indicator codes — 11 served by the WCS plus the two WMS-only
+# lfinx_300_sms / lfinx_300_mds kept for parity (see below). The discontinued
+# cdinx / fpanv, and the smand / smang / snwvi / rdria rows the WCS no longer
+# serves, were pruned — see the notes further down and #1405.
 #
 # IMPORTANT — the EDO/GDO split is a portal convention, not a data or endpoint
 # difference. The Copernicus drought WCS exposes a SINGLE map, `map=DO_WCS`;
@@ -47,16 +49,17 @@ datasets:
     native_crs: "EPSG:4326"
     timescale: "01"
     license_note: "Copernicus EMS — free reuse with attribution"
-  gdo-smand:
-    source: "Copernicus Global Drought Observatory (GDO)"
-    transport: edo-wcs
-    endpoint: "https://drought.emergency.copernicus.eu/api/wcs?map=DO_WCS"
-    coverage: smand
-    output_kind: raster
-    cadence: 10day
-    native_crs: "EPSG:4326"
-    timescale: "01"
-    license_note: "Copernicus EMS — free reuse with attribution"
+  # gdo-smand / gdo-smang / gdo-snwvi / gdo-rdria removed (#1405): the live
+  # Copernicus WCS (map=DO_WCS) no longer serves these coverages, so an edo-wcs
+  # fetch 404s on every date. `smand` (Ensemble Soil Moisture Anomaly) is retired
+  # everywhere — its series ended 2024-07-01 and it is absent from both the GDO
+  # WMS and the WCS, a permanent discontinuation like fpanv/cdinx below. `smang`,
+  # `snwvi` (Snow Mask) and `rdria` (Risk of Drought Impact for Agriculture)
+  # survive only in the GDO WMS (like the lfinx_300_sms/mds pair) and return
+  # `404 No such coverage` on every WCS GetCoverage date, so none is fetchable via
+  # the edo-wcs transport. Note `smand` is a distinct indicator from the live
+  # `smian` (Soil Moisture Index anomaly) kept above — not a rename. The EDO
+  # twins were dropped from edo.yaml for the same reason.
   # gdo-fpanv / gdo-cdinx removed: same coverages (fpanv/cdinx) as the pruned edo-
   # rows — superseded upstream (fpanv→fpanm; cdinx→cdiad/cdirc), a permanent
   # replacement rather than a bad-day outage; the WCS also 500s on every date.
@@ -96,16 +99,6 @@ datasets:
     transport: edo-wcs
     endpoint: "https://drought.emergency.copernicus.eu/api/wcs?map=DO_WCS"
     coverage: smian
-    output_kind: raster
-    cadence: 10day
-    native_crs: "EPSG:4326"
-    timescale: "01"
-    license_note: "Copernicus EMS — free reuse with attribution"
-  gdo-smang:
-    source: "Copernicus Global Drought Observatory (GDO)"
-    transport: edo-wcs
-    endpoint: "https://drought.emergency.copernicus.eu/api/wcs?map=DO_WCS"
-    coverage: smang
     output_kind: raster
     cadence: 10day
     native_crs: "EPSG:4326"
@@ -166,26 +159,6 @@ datasets:
     transport: edo-wcs
     endpoint: "https://drought.emergency.copernicus.eu/api/wcs?map=DO_WCS"
     coverage: msfTS
-    output_kind: raster
-    cadence: monthly
-    native_crs: "EPSG:4326"
-    timescale: "01"
-    license_note: "Copernicus EMS — free reuse with attribution"
-  gdo-snwvi:
-    source: "Copernicus Global Drought Observatory (GDO)"
-    transport: edo-wcs
-    endpoint: "https://drought.emergency.copernicus.eu/api/wcs?map=DO_WCS"
-    coverage: snwvi
-    output_kind: raster
-    cadence: 10day
-    native_crs: "EPSG:4326"
-    timescale: "01"
-    license_note: "Copernicus EMS — free reuse with attribution"
-  gdo-rdria:
-    source: "Copernicus Global Drought Observatory (GDO)"
-    transport: edo-wcs
-    endpoint: "https://drought.emergency.copernicus.eu/api/wcs?map=DO_WCS"
-    coverage: rdria
     output_kind: raster
     cadence: monthly
     native_crs: "EPSG:4326"

@@ -74,6 +74,36 @@ def test_gdo_rows_use_the_single_do_wcs_map():
     assert bad == [], f"GDO rows still pointing at the invalid GDO_WCS map: {bad}"
 
 
+#: Coverage ids dropped in #1405 because the live Copernicus WCS no longer
+#: serves them: `smand` is retired everywhere (series ended 2024-07-01, gone
+#: from both the WMS and the WCS), while `smang` / `snwvi` / `rdria` survive
+#: only in the GDO WMS and 404 on every WCS GetCoverage date. Both the EDO and
+#: GDO rows that named them were removed.
+_RETIRED_DROUGHT_IDS = (
+    "edo-smand",
+    "edo-smang",
+    "edo-snwvi",
+    "edo-rdria",
+    "gdo-smand",
+    "gdo-smang",
+    "gdo-snwvi",
+    "gdo-rdria",
+)
+
+
+def test_retired_wcs_coverages_are_absent():
+    """The #1405 rows for unserved WCS coverages are gone from both catalog sides."""
+    cat = Catalog()
+    still_curated = [i for i in _RETIRED_DROUGHT_IDS if i in cat.datasets]
+    still_indexed = [i for i in _RETIRED_DROUGHT_IDS if i in cat.available_datasets]
+    assert still_curated == [], (
+        f"retired ids still curated in datasets: {still_curated}"
+    )
+    assert still_indexed == [], (
+        f"retired ids still in available_datasets: {still_indexed}"
+    )
+
+
 def test_speibase_row_is_raster_netcdf():
     """SPEIbase rows route through netcdf-url and ship a literal URL."""
     ds = Catalog().get("speibase-12")

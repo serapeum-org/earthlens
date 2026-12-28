@@ -43,7 +43,7 @@ requested date onto the source's release calendar before fetching:
 |---------|-------|-----------|
 | `weekly` | USDM | Most recent **Tuesday** at or before the requested date, **then walk back one more week if that Tuesday's composite has not yet been released** (its release Thursday is still in the future relative to `today`). USDM releases on Thursday for the prior Tuesday's valid date, and the JSON URL is keyed on the Tuesday valid date. |
 | `10day`  | Most EDO/GDO indicators | Start of the **dekad** containing the date (the 1st, 11th, or 21st of the month). |
-| `monthly` | SPEIbase + some EDO/GDO indicators (`spgTS`, `twsan`, `rdria`) | The **first** of the month. |
+| `monthly` | SPEIbase + some EDO/GDO indicators (`spgTS`, `twsan`, `msfTS`) | The **first** of the month. |
 
 Two dates that snap to the same Tuesday yield one fetch — so a two-week
 window over USDM returns at most two `FeatureCollection`s merged into one.
