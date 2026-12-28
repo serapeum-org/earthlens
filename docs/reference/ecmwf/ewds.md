@@ -29,7 +29,7 @@ If no token can be resolved for a non-CDS endpoint, the backend raises
 ## GloFAS river-discharge forecast
 
 `cems-glofas-forecast` delivers GloFAS river discharge on its native **regular
-0.05° WGS84 grid**, as NetCDF (variable `dis24`). The backend snaps the bbox to
+0.05° WGS84 grid**, as NetCDF (variable `avg_dis`). The backend snaps the bbox to
 that 0.05° grid automatically (regular CDS datasets keep their 0.125° ERA5
 snap). Request it with `temporal_resolution="daily"`:
 
@@ -54,7 +54,7 @@ lens.download()   # retrieves via the EWDS endpoint; writes one NetCDF
 The row ships sensible defaults in its catalog `extras` — `system_version:
 operational`, `hydrological_model: lisflood`, `leadtime_hour: 24`,
 `product_type: control_forecast`, delivered `unarchived` as NetCDF. The output
-lands at `<path>/river_discharge_in_the_last_24_hours_cems-glofas-forecast.nc`.
+lands at `<path>/average_river_discharge_in_the_last_24_hours_cems-glofas-forecast.nc`.
 
 ## Scope and follow-ups
 

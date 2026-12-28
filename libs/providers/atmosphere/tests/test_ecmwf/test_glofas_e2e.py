@@ -12,6 +12,7 @@ from __future__ import annotations
 from functools import partial
 
 import pytest
+from pyramids.netcdf import NetCDF
 
 from earthlens.ecmwf import Catalog
 from earthlens.ecmwf.backend import ECMWF
@@ -43,3 +44,9 @@ class TestGlofasE2E:
 
         assert target.exists(), f"GloFAS NetCDF not created at {target}"
         assert target.stat().st_size > 0, f"GloFAS NetCDF is empty: {target}"
+
+        # The renamed CDS variable returns the band the row's nc_variable names.
+        names = NetCDF.read_file(target).variable_names
+        assert variable.nc_variable in names, (
+            f"expected the {variable.nc_variable!r} band, got {names}"
+        )
