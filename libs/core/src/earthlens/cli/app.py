@@ -9,6 +9,8 @@ friendly install hint (see `_provider_backend_hint`).
 
 from __future__ import annotations
 
+import sys
+
 import typer
 
 from earthlens.cli.datasets import datasets_app
@@ -105,6 +107,11 @@ def main() -> None:
     letting the raw `ModuleNotFoundError` traceback surface. Any other
     missing import (a core module or a backend SDK) propagates unchanged.
     """
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is not None:
+            reconfigure(errors="replace")
+
     try:
         app()
     except ModuleNotFoundError as exc:
