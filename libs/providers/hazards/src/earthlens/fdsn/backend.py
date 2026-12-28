@@ -278,7 +278,9 @@ class FDSN(AbstractDataSource):
             magnitude_type: Restrict to a magnitude type (e.g.
                 `"Mw"`), or `None` for any.
             event_type: Restrict to an event type (e.g.
-                `"earthquake"`, `"volcanic eruption"`), or `None`.
+                `"earthquake"`, `"volcanic eruption"`), or `None`. EMSC
+                leaves the type off most earthquakes, so an EMSC event
+                without one counts as an earthquake here.
             orderby: Result ordering — `"time"`, `"time-asc"`,
                 `"magnitude"`, or `"magnitude-asc"`.
             limit: Maximum number of events **per network**, or `None` for no
@@ -560,7 +562,8 @@ class FDSN(AbstractDataSource):
         """Run one network's `get_events` and map it to a FeatureCollection.
 
         One request per network, or two for a box that crosses 0 degrees on a
-        network whose catalog row sets `longitude_0_360`.
+        network whose catalog row sets `longitude_0_360`. A filter the
+        service lacks is left out and applied to the result.
 
         Args:
             product: One `RemoteProduct` from `_search`;
