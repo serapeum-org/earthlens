@@ -65,7 +65,14 @@ _CASES = [
         ),
         True,
     ),
+    # dataretrieval (usgs_water), GDAL's curl (nwm) and botocore, whose errors
+    # the nwm CLI verbs hand back as text.
+    (Exception("Could not reach the service at https://x: handshake timed out"), True),
+    (RuntimeError("CURL error: Connection timed out after 2034 milliseconds"), True),
+    (RuntimeError('Connect timeout on endpoint URL: "https://x"'), True),
+    (RuntimeError('Could not connect to the endpoint URL: "https://x"'), True),
     # The same SDKs answering, but refusing the request, stay real failures.
+    (RuntimeError("An error occurred (NoSuchBucket) when calling ListObjects"), False),
     (Exception("Binder Error: Referenced column 'x' not found"), False),
     (RuntimeError("all 1 FDSN provider query(ies) failed: 'USGS' (bad query)"), False),
     (ValueError("Request for 'eac4' does not match any constraint entry"), False),

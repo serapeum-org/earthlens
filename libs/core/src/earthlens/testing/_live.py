@@ -57,10 +57,16 @@ _TRANSIENT_SIGNATURES: tuple[str, ...] = (
     "remote end closed connection",
     "read timed out",
     # SDKs whose connection failure is neither a `ConnectionError` nor a
-    # `requests` error: aiohttp, DuckDB's httpfs, and obspy's FDSN client.
+    # `requests` error: aiohttp, DuckDB's httpfs, obspy's FDSN client,
+    # dataretrieval, GDAL's curl, and botocore (connect or read timeout, then
+    # a refused connection or failed lookup).
     "cannot connect to host",
     "could not connect to server",
     "no fdsn services could be discovered",
+    "could not reach the service at",
+    "connection timed out",
+    "timeout on endpoint url",
+    "could not connect to the endpoint url",
 )
 
 try:  # requests is a core dependency; the guard only keeps a bare import working
