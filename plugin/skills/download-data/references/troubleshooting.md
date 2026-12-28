@@ -31,6 +31,7 @@ dataset or provider without asking.
 |---|---|---|
 | `aoi file not found` | Wrong path | Check the path with the user |
 | `temporal_resolution should be either 'daily' or 'monthly'` | `ecmwf` has no hourly option | See the ERA5 section of [choosing-a-dataset.md](choosing-a-dataset.md) |
+| `Earth Engine requests cover whole days` | `gee` does not take a time of day | Remove the time from the dates |
 | `requires buffer=` | A single point has no area | Ask how large an area they need, or state the size you chose, then pass `--buffer` in degrees |
 | `denotes an antimeridian crossing` | The area crosses 180° longitude | Split it into two requests, as the message explains |
 | `PolygonAoiWarning` | This provider cut the data to the polygon's bounding box | Tell the user that cells outside their polygon are included |

@@ -115,11 +115,11 @@ earthlens download gee ... --option engine=pixels --option nodata=-9999
 `gee` makes one file per day. `--cadence monthly` or `yearly` makes one per month or year, and `--cadence raw` makes one
 for the whole period:
 
-- With `monthly` or `yearly`, start on the first day of a month or year. One that began before `--start` is left out,
-  without a warning.
-- If there are several images for one file, it holds their average, or what `default_reducer` in `datasets show` says. A
-  time of day in `--start` or `--end` does not change that. For IMERG, the file is a mean rate in mm/hr, so multiply a
-  daily file by 24 for the total.
+- `--start` and `--end` take whole days. A time of day is refused.
+- With `monthly` or `yearly`, the first and last file hold only the days that were asked for. If one of them is not a
+  whole month or year, tell the user.
+- If there are several images for one file, it holds their average, or what `default_reducer` in `datasets show` says.
+  For IMERG, the file is a mean rate in mm/hr, so multiply a daily file by 24 for the total.
 - It leaves out a day without an image, with a warning on stderr. For images, ask for a few weeks, because a single day
   often has none.
 
