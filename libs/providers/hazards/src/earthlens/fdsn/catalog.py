@@ -125,6 +125,8 @@ class Provider(SummarisedLeaf):
         unsupported_filters: Request parameters the service does not
             have, by their FDSN name. The backend leaves them out of the
             request and applies them to the result.
+        untyped_event_type: The event type this network means by an event
+            without one. Only used to filter on `event_type`.
         docs_url: Link to the network's FDSN event-service
             documentation.
 
@@ -151,7 +153,8 @@ class Provider(SummarisedLeaf):
     needs_token: bool = False
     default_min_magnitude: float = 4.5
     longitude_0_360: bool = False
-    unsupported_filters: tuple[Literal["limit"], ...] = ()
+    unsupported_filters: tuple[Literal["eventtype", "limit", "magnitudetype"], ...] = ()
+    untyped_event_type: str = ""
     docs_url: str = ""
 
 

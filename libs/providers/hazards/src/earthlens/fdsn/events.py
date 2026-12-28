@@ -249,6 +249,54 @@ def merge_parts(parts: list[FeatureCollection], orderby: str) -> FeatureCollecti
     )
 
 
+def filter_by_type(
+    collection: FeatureCollection, column: str, wanted: str, *, untyped: str = ""
+) -> FeatureCollection:
+    """Keep the events whose type is one of the wanted ones, ignoring case.
+
+    Stands in for the `magnitudetype` or `eventtype` filter of a service that
+    does not have it.
+
+    Args:
+        collection: Events built by `catalog_to_fc`.
+        column: The column to test, `"magnitude_type"` or `"event_type"`.
+        wanted: The type to keep, or several separated by commas.
+        untyped: The type that an event without one counts as. By default
+            such an event is dropped.
+
+    Returns:
+        FeatureCollection: The matching events, in the same order.
+
+    Examples:
+        - Keep the earthquakes, counting the event without a type as one:
+            ```python
+            >>> import geopandas as gpd
+            >>> from shapely.geometry import Point
+            >>> from pyramids.feature import FeatureCollection
+            >>> from earthlens.fdsn.events import filter_by_type
+            >>> found = FeatureCollection(gpd.GeoDataFrame(
+            ...     {"event_id": ["a", "b", "c"],
+            ...      "event_type": ["earthquake", "explosion", None]},
+            ...     geometry=[Point(0, 0), Point(1, 1), Point(2, 2)],
+            ...     crs="EPSG:4326",
+            ... ))
+            >>> kept = filter_by_type(found, "event_type", "Earthquake")
+            >>> list(kept["event_id"])
+            ['a']
+            >>> kept = filter_by_type(
+            ...     found, "event_type", "Earthquake", untyped="earthquake"
+            ... )
+            >>> list(kept["event_id"])
+            ['a', 'c']
+
+            ```
+    """
+    accepted = {name.strip().lower() for name in wanted.split(",") if name.strip()}
+    types = collection[column].fillna(untyped).str.lower()
+    kept = collection[types.isin(accepted)].reset_index(drop=True)
+    return FeatureCollection(gpd.GeoDataFrame(kept, geometry="geometry", crs=EVENT_CRS))
+
+
 def _event_to_row(event: Event, provider: str) -> dict[str, object]:
     """Extract one attribute row from an obspy `Event`.
 

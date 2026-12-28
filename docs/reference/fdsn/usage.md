@@ -83,8 +83,17 @@ sensible default. Pass an explicit number to override every network
 with one bound.
 
 `limit` keeps the first events in `orderby` order, so the default keeps
-the newest. GeoNet does not accept a limit: its matching events are all
-downloaded and then cut, so there `limit` does not make a request smaller.
+the newest.
+
+Some networks lack a filter. GeoNet has no `limit` and no
+`magnitude_type`; EMSC, INGV and ISC have no `event_type`. There the
+matching events are all downloaded and the filter is applied afterwards,
+so it does not make the request smaller. A type has to match as a whole,
+ignoring case: `"Mw"` does not select GeoNet's `Mw(mB)`.
+
+EMSC leaves the type off most earthquakes. With `event_type`, an EMSC
+event without a type counts as an earthquake; its `event_type` column
+stays empty.
 
 The spatial window comes from `lat_lim` / `lon_lim` and the temporal
 window from `start` / `end`. FDSN issues one query spanning the whole

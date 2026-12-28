@@ -400,6 +400,77 @@ class TestFDSNDownload:
         sent = [kwargs["limit"] for _, kwargs in fake_fdsn.calls]
         assert set(sent) == {None}, f"GeoNet should not receive a limit, sent {sent}"
 
+    @pytest.mark.parametrize(
+        "provider, option, wanted, expected",
+        [
+            ("GEONET", "magnitude_type", "mww", [1.0]),
+            ("INGV", "event_type", "Earthquake", [1.0]),
+            ("ISC", "event_type", "earthquake,explosion", [1.0, 2.0]),
+            ("EMSC", "event_type", "earthquake", [1.0, 3.0]),
+            ("EMSC", "event_type", "explosion", [2.0]),
+        ],
+    )
+    def test_type_filter_the_service_lacks_is_applied_to_the_result(
+        self,
+        tmp_path: Path,
+        fake_fdsn: _FakeFdsn,
+        make_event,
+        make_catalog,
+        provider: str,
+        option: str,
+        wanted: str,
+        expected: list[float],
+    ):
+        """A type filter the service lacks stays out of the request and selects from the result."""
+        fake_fdsn.set_result(
+            provider,
+            make_catalog(
+                [
+                    make_event(lon=1.0, mag_type="Mww", event_type="earthquake"),
+                    make_event(lon=2.0, mag_type="mb", event_type="explosion"),
+                    make_event(lon=3.0, mag_type="mb", event_type=None),
+                ]
+            ),
+        )
+        backend = _make_backend(
+            tmp_path, variables=[provider], lon_lim=[0.0, 10.0], **{option: wanted}
+        )
+        assert list(backend.download()["longitude"]) == expected
+        _, kwargs = fake_fdsn.calls[0]
+        assert kwargs[option.replace("_", "")] is None, "the service lacks this filter"
+
+    def test_limit_counts_only_events_that_pass_a_filter_applied_here(
+        self, tmp_path: Path, fake_fdsn: _FakeFdsn, make_event, make_catalog
+    ):
+        """The server gets no `limit` when a filter still has to run on its events."""
+        fake_fdsn.set_result(
+            "INGV",
+            make_catalog(
+                [
+                    make_event(lon=1.0, event_type="explosion"),
+                    make_event(lon=2.0, event_type="earthquake"),
+                    make_event(lon=3.0, event_type="earthquake"),
+                ]
+            ),
+        )
+        backend = _make_backend(
+            tmp_path, variables=["INGV"], event_type="earthquake", limit=1
+        )
+        assert list(backend.download()["longitude"]) == [2.0]
+        _, kwargs = fake_fdsn.calls[0]
+        assert kwargs["limit"] is None, "a server cut would count the explosion"
+
+    def test_supported_type_filters_and_limit_are_sent(
+        self, tmp_path: Path, fake_fdsn: _FakeFdsn
+    ):
+        """USGS has both type filters, so they and `limit` go into its request."""
+        _make_backend(
+            tmp_path, magnitude_type="mww", event_type="explosion", limit=3
+        ).download()
+        _, kwargs = fake_fdsn.calls[0]
+        sent = [kwargs[name] for name in ("magnitudetype", "eventtype", "limit")]
+        assert sent == ["mww", "explosion", 3], f"sent {sent}"
+
     def test_download_limit_none_keeps_constructor(
         self, tmp_path: Path, fake_fdsn: _FakeFdsn
     ):

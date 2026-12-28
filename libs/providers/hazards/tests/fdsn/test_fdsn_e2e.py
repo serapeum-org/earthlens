@@ -17,7 +17,7 @@ from pathlib import Path
 import pytest
 
 from earthlens.earthlens import EarthLens
-from earthlens.fdsn import FDSN
+from earthlens.fdsn import FDSN, Catalog
 from earthlens.fdsn.events import ATTRIBUTE_COLUMNS
 from earthlens.testing import skip_on_upstream
 
@@ -140,6 +140,58 @@ class TestGeonetLiveQuery:
 
         assert len(every) > 1, "the day should have more events than the limit"
         assert list(capped["event_id"]) == list(every["event_id"][:1])
+
+
+@pytest.mark.e2e
+@pytest.mark.fdsn
+class TestUnsupportedFiltersLive:
+    """The `unsupported_filters` in the catalog against the live services."""
+
+    @pytest.mark.parametrize("provider", ["USGS", "EMSC", "INGV", "ISC", "GEONET"])
+    def test_catalog_matches_the_service(self, provider: str):
+        """The catalog lists exactly the filters the service does not declare."""
+        from obspy.clients.fdsn import Client
+        from obspy.clients.fdsn.header import FDSNException
+
+        row = Catalog().get_provider(provider)
+        try:
+            declared = Client(row.fdsn_id).services["event"]
+        except FDSNException as exc:
+            skip_on_upstream(exc)
+
+        optional = {"eventtype", "limit", "magnitudetype"}
+        assert set(row.unsupported_filters) == optional - set(declared)
+
+    @pytest.mark.parametrize(
+        "provider, option, wanted",
+        [
+            ("GEONET", "magnitude_type", "mb"),
+            ("EMSC", "event_type", "earthquake"),
+            ("INGV", "event_type", "earthquake"),
+        ],
+    )
+    def test_filter_returns_events(
+        self, tmp_path: Path, provider: str, option: str, wanted: str
+    ):
+        """A type filter the service lacks still returns events."""
+        try:
+            fc = FDSN(
+                start="2023-10-28",
+                end="2023-10-29",
+                variables=[provider],
+                lat_lim=[-90.0, 90.0],
+                lon_lim=[-180.0, 180.0],
+                path=str(tmp_path),
+                min_magnitude=4.5,
+                limit=2,
+                **{option: wanted},
+            ).download()
+        except RuntimeError as exc:
+            skip_on_upstream(exc)
+
+        assert len(fc) == 2, f"expected 2 events, got {len(fc)}"
+        types = fc[option].dropna().str.lower()
+        assert (types == wanted).all(), f"unexpected types {set(types)}"
 
 
 @pytest.mark.e2e

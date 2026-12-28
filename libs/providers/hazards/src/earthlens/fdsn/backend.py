@@ -286,9 +286,9 @@ class FDSN(AbstractDataSource):
                 this is pushed into the FDSN query itself, so a capped request
                 never transfers the events past the cap; with several networks
                 the totals add up rather than being one overall ceiling.
-                GeoNet does not accept a limit, so its events are all
-                downloaded and then cut to the first `limit` in `orderby`
-                order. Rejected if zero or negative.
+                A network that has no `limit`, or lacks a type filter in
+                use, sends all its events and they are then cut to the first
+                `limit` in `orderby` order. Rejected if zero or negative.
             earthscope_token: Optional EarthScope access token; falls
                 back to `EARTHSCOPE_TOKEN` / `~/.earthscope_token`.
                 Used only for a provider that requires a token.
@@ -486,6 +486,7 @@ class FDSN(AbstractDataSource):
                         "default_min_magnitude": provider.default_min_magnitude,
                         "longitude_0_360": provider.longitude_0_360,
                         "unsupported_filters": provider.unsupported_filters,
+                        "untyped_event_type": provider.untyped_event_type,
                     },
                 )
             )
@@ -617,8 +618,16 @@ class FDSN(AbstractDataSource):
             orderby=self._orderby,
             limit=self._request_limit,
         )
-        # obspy drops a parameter that is None, and raises for one the service lacks.
-        query.update(dict.fromkeys(product.metadata.get("unsupported_filters", ())))
+        # obspy drops a parameter that is None, and raises for one the service
+        # lacks. Those are applied to the result instead, and `limit` with them:
+        # the server would count events that a filter still has to remove.
+        local = {
+            name: query[name]
+            for name in product.metadata.get("unsupported_filters", ())
+            if query[name] is not None
+        }
+        if local:
+            query.update(dict.fromkeys([*local, "limit"]))
         collections: list[FeatureCollection] = []
         for west, east in _helpers.longitude_windows(
             self.space.west,
@@ -638,6 +647,17 @@ class FDSN(AbstractDataSource):
         result = events.concat_fcs(collections)
         if len(collections) > 1:
             result = events.merge_parts(collections, self._orderby)
+        if "magnitudetype" in local:
+            result = events.filter_by_type(
+                result, "magnitude_type", local["magnitudetype"]
+            )
+        if "eventtype" in local:
+            result = events.filter_by_type(
+                result,
+                "event_type",
+                local["eventtype"],
+                untyped=product.metadata.get("untyped_event_type", ""),
+            )
         if self._request_limit is not None:
             result = result.head(self._request_limit)
         return result
@@ -696,7 +716,7 @@ class FDSN(AbstractDataSource):
                 revised ShakeMap for an event USGS has since updated.
             limit: Maximum events **per network**, overriding the constructor's
                 `limit=` for this call. Same meaning as that one — a cap for
-                each network, applied by its server except for GeoNet, rather
+                each network, applied by its server where it can be, rather
                 than a total across networks — and accepted here so it can be
                 passed through `EarthLens(...).download(limit=...)` like the
                 other bounded backends. `None` (the default) keeps whatever the
