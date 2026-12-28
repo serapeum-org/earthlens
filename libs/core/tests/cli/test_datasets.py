@@ -12,6 +12,7 @@ from earthlens.cli import curate as curate_mod
 from earthlens.cli import datasets as datasets_mod
 from earthlens.cli import refresh as refresh_mod
 from earthlens.cli import table as table_mod
+from earthlens.cli.adapter import load_catalog
 from earthlens.cli.app import app
 from earthlens.cli.refresh import CoverageOutcome
 from earthlens.cli.table import build_table
@@ -28,9 +29,11 @@ pytestmark = pytest.mark.cli
 runner = CliRunner()
 
 
-def _missing_cdsapi(info):
+def _load_without_cdsapi(info):
     """Stand in for `load_catalog` on an install without the `ecmwf` extra."""
-    raise ModuleNotFoundError("No module named 'cdsapi'", name="cdsapi")
+    if info.provider == "ecmwf":
+        raise ModuleNotFoundError("No module named 'cdsapi'", name="cdsapi")
+    return load_catalog(info)
 
 
 class TestUnreadableCatalog:
@@ -38,8 +41,8 @@ class TestUnreadableCatalog:
 
     @pytest.fixture(autouse=True)
     def _without_cdsapi(self, monkeypatch):
-        """Make every catalog load fail the way a missing `cdsapi` does."""
-        monkeypatch.setattr(table_mod, "load_catalog", _missing_cdsapi)
+        """Make the `ecmwf` catalog fail to load the way a missing `cdsapi` does."""
+        monkeypatch.setattr(table_mod, "load_catalog", _load_without_cdsapi)
 
     @pytest.mark.parametrize(
         "args",
@@ -57,18 +60,22 @@ class TestUnreadableCatalog:
         assert "has no dataset" not in result.output, "claims the id does not exist"
         assert "No dataset matches" not in result.output, "claims the id does not exist"
 
-    @pytest.mark.parametrize(
-        "args",
-        [
-            ["show", "ecmwf", "reanalysis-era5-single-levels"],
-            ["search", "era5", "-p", "ecmwf", "--json"],
-        ],
-        ids=["show", "search"],
-    )
-    def test_warning_names_the_extra(self, args):
-        """The warning keeps the bracketed extra on one line."""
-        result = runner.invoke(app, ["datasets", *args])
-        assert "pip install earthlens[ecmwf]" in result.stderr, result.stderr
+    @pytest.mark.parametrize("command", ["search", "where"])
+    def test_json_stays_an_empty_array(self, command):
+        """--json still prints `[]`, and the warning is one line naming the extra."""
+        result = runner.invoke(app, ["datasets", command, "era5", "-p", "ecmwf", "-j"])
+        assert json.loads(result.stdout) == [], result.stdout
+        assert (
+            "warning: skipped provider 'ecmwf': No module named 'cdsapi'; "
+            "install it with `pip install earthlens[ecmwf]`"
+        ) in result.stderr.splitlines(), result.stderr
+
+    def test_miss_in_the_loaded_catalogs(self):
+        """A miss is still a miss when another provider's catalog was read."""
+        result = runner.invoke(app, ["datasets", "where", "zzz", "-p", "chc,ecmwf"])
+        assert result.exit_code == 1, f"unexpected exit: {result.output}"
+        assert "No dataset matches 'zzz'" in result.stderr, result.stderr
+        assert "cannot read" not in result.stderr, result.stderr
 
 
 class TestWhere:
