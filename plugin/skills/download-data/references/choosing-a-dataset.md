@@ -141,7 +141,8 @@ earthlens download fdsn -v USGS --start 2024-01-01 --end 2024-02-01 --aoi=135,30
 ```
 
 - `fdsn` stops at 00:00 on the end date. To include the last day, give the day after it, as in this example for January.
-- Without `min_magnitude`, it only gives earthquakes of magnitude 4.5 and above.
+- Without `min_magnitude`, it leaves out small earthquakes. The limit is 4.5 for `USGS`. For the others, see
+  `default_min_magnitude` in `earthlens datasets show fdsn <catalog> --json`.
 - `USGS` covers the whole world. `earthlens datasets list --provider fdsn --json` has the others.
 
 ## Size
