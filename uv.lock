@@ -1425,7 +1425,7 @@ wheels = [
 
 [[package]]
 name = "cleopatra"
-version = "0.46.1"
+version = "0.47.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "hpc-utils" },
@@ -1435,9 +1435,9 @@ dependencies = [
     { name = "numpy", version = "2.5.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
     { name = "pillow" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/77/e9/d23e1dc90d8cd6c3784652dd0977dc213ee8671987ae11028d7c2091b950/cleopatra-0.46.1.tar.gz", hash = "sha256:626bc31a6d2cbc46d2380d75539a74574ec3060fad12d0135e5cc8dabcfaba88", size = 5400022, upload-time = "2026-11-15T00:33:32.416Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/28/3a/231c467dbdb116124384a94c20eb8b0190069b0d2f8bd5dbf425b2ed88e1/cleopatra-0.47.0.tar.gz", hash = "sha256:6a54ad9aa090482d44903f63e55259512f17a7069bb6322eeeccb6bb4157dc22", size = 5446376, upload-time = "2026-12-24T19:24:17.091Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/89/04/16ef6183d3ed270524d2452b88855ffb7939ed42e6240e9dc07d4855a6f2/cleopatra-0.46.1-py3-none-any.whl", hash = "sha256:33faf69aff7bc89b0a65a062b28a50c40356407942f0b898280481d8182e8059", size = 496717, upload-time = "2026-11-15T00:33:30.954Z" },
+    { url = "https://files.pythonhosted.org/packages/13/ba/47196cef288721d7cacad0a52f6347c44511fb04b77e684424572f56b5e9/cleopatra-0.47.0-py3-none-any.whl", hash = "sha256:5277c6a19a612ec2e472b6e4f49bde32b6fcecbc5a9122fa7d3ecd6e0584b1fe", size = 517117, upload-time = "2026-12-24T19:24:15.948Z" },
 ]
 
 [package.optional-dependencies]
@@ -2529,10 +2529,10 @@ provides-extras = ["argo", "asf", "cmems", "cmip6", "dem", "earthdata", "ecmwf",
 [package.metadata.requires-dev]
 dev = [
     { name = "build", specifier = ">=1.0.0" },
-    { name = "cleopatra", extras = ["tiles"], specifier = ">=0.46.0" },
+    { name = "cleopatra", extras = ["tiles"], specifier = ">=0.46.2" },
     { name = "commitizen", specifier = ">=4.8.4" },
     { name = "coverage" },
-    { name = "digitalearth", specifier = ">=0.13.0" },
+    { name = "digitalearth", specifier = ">=0.14.0" },
     { name = "hypothesis", specifier = ">=6.100" },
     { name = "jupyter" },
     { name = "jupyterlab", specifier = ">=4.6.2" },
@@ -2555,8 +2555,8 @@ dev = [
     { name = "vcrpy", specifier = ">=6.0.2" },
 ]
 docs = [
-    { name = "cleopatra", extras = ["tiles"], specifier = ">=0.46.0" },
-    { name = "digitalearth", specifier = ">=0.13.0" },
+    { name = "cleopatra", extras = ["tiles"], specifier = ">=0.46.2" },
+    { name = "digitalearth", specifier = ">=0.14.0" },
     { name = "imageio-ffmpeg", specifier = ">=0.5" },
     { name = "matplotlib", specifier = ">=3.5" },
     { name = "mike", specifier = ">=2.1.3" },
@@ -2583,7 +2583,7 @@ notebook = [
     { name = "python-dotenv", specifier = ">=1.0" },
 ]
 notebooks = [
-    { name = "digitalearth", extras = ["interactive", "3d", "web"], specifier = ">=0.13.0" },
+    { name = "digitalearth", extras = ["interactive", "3d", "web"], specifier = ">=0.14.0" },
     { name = "imageio-ffmpeg", specifier = ">=0.5" },
     { name = "pyramids-eo", specifier = ">=0.12.6" },
     { name = "python-dotenv", specifier = ">=1.0" },

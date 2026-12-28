@@ -157,6 +157,18 @@ Notebook examples live under `docs/examples/<pkg>/`. Because a notebook's kernel
 as the working directory, paths inside a notebook must be relative to the notebook itself — a notebook at
 `docs/examples/<pkg>/nb.ipynb` reaches `examples/data/` via `../../../examples/data`.
 
+**Draw charts with cleopatra glyphs, not raw matplotlib.** Rasters go through `Dataset.plot()`; lines, scatters, bars
+and histograms through `LineGlyph`, `ScatterGlyph`, `BarGlyph` and `HistogramGlyph`. Use matplotlib only for layout
+(`plt.subplots`) and annotation. Two defaults to watch: `line_width` is 3, against 1.5 in matplotlib, and bars on a
+numeric or date axis, or with missing values, need `LineGlyph.bar`: `BarGlyph` spaces its bars as categories and
+rejects NaN.
+
+**Read credentials with `os.environ.get("NAME")`** — no subscript and no placeholder default. An unset variable then
+reaches the backend as `None`, and the backend raises its own `AuthenticationError`, which names the variable and says
+where to get the credential. `os.environ["NAME"]` stops the setup cell with a bare `KeyError` instead, and a
+placeholder string is worse: some backends send it to the server and report an unexplained HTTP 400. Name every
+credential a notebook needs in its setup text.
+
 **Notebook outputs are stripped on commit.** The `nbstripout` pre-commit hook clears outputs and execution
 counts from every notebook under `docs/examples/`, with one exception: `docs/examples/showcases/`, whose
 notebooks exist to show a rendered animation or plot and need credentials the docs build does not have, so
