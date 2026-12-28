@@ -43,7 +43,7 @@ class TestC1FacadeGuardAgainstLiveChirps:
         # Confirm the C1 contract before exercising the live FTP:
         assert el.datasource.OUTPUT_KIND == "raster"
 
-        el.download(progress_bar=False)
+        el.download(progress_bar=False, errors="raise")
 
         files = glob.glob(os.path.join(str(tmp_path), "*.tif"))
         assert files, f"no files downloaded into {tmp_path!r}: {os.listdir(tmp_path)!r}"

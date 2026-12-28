@@ -77,7 +77,7 @@ class TestChirpsBackend:
         chirps_data_source_output_dir: str,
         number_downloaded_files: int,
     ):
-        test_chirps_data_source_instantiate_object.download()
+        test_chirps_data_source_instantiate_object.download(errors="raise")
         # Filename scheme is `<dataset-key>_<variable>_<date>.tif`.
         filelist = glob.glob(
             os.path.join(
