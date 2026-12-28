@@ -1070,11 +1070,7 @@ class TestGlofasIntermediate:
 
 
 class TestCopernicusRenames:
-    """Rows whose upstream `cds_variable` Copernicus renamed in Dec 2026.
-
-    The user-facing slug keys stay; only the name sent to the store changes,
-    so existing requests keep working. See serapeum-org/earthlens#1484.
-    """
+    """Rows whose upstream `cds_variable` or selectors Copernicus renamed (#1484)."""
 
     def test_era5_evaporation_sends_total_evaporation(self):
         """ERA5 `evaporation` keeps its slug but sends `total_evaporation`."""
@@ -1109,12 +1105,7 @@ class TestCopernicusRenames:
 
     @pytest.mark.parametrize("dataset", _GLOFAS_RENAMED)
     def test_glofas_extras_match_v4_constraints(self, dataset):
-        """The extras pin `version_4_0` / `time_mean`, the selectors v4.0 enumerates.
-
-        GloFAS 4.0 retired `system_version: operational` / `hydrological_model`
-        and partitions on `timespan` (and `forcing` on the forecast stream), so
-        the rows carry the enumerated selectors rather than the old defaults.
-        """
+        """The extras pin the `version_4_0` / `time_mean` selectors v4.0 enumerates, not the retired defaults."""
         extras = Catalog().datasets[dataset].extras
         assert extras["system_version"] == ["version_4_0"]
         assert extras["timespan"] == ["time_mean"]
