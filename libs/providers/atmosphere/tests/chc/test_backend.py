@@ -73,6 +73,64 @@ def _write_per_date_rasters(chirps, ds_key, values):
     return dataset, var, paths
 
 
+def _call_post_process_recording_closes(
+    monkeypatch, chirps, intermediate, ds_key, dataset, var, date
+):
+    """Run `_post_process`, returning (out_path, opened_ids, closed_ids) for its rasters.
+
+    Patches `Dataset.read_file` / `Dataset.close` to record which raster objects
+    `_post_process` opens and which it closes, so a cross-platform test can assert
+    the opened global raster is closed (the POSIX unlink of an open file succeeds,
+    so the leftover-file symptom alone only fails on Windows).
+    """
+    opened: list[int] = []
+    closed: set[int] = set()
+    real_read = Dataset.read_file
+    real_close = Dataset.close
+
+    def _read(path, *args, **kwargs):
+        ds = real_read(path, *args, **kwargs)
+        opened.append(id(ds))
+        return ds
+
+    def _close(self, *args, **kwargs):
+        closed.add(id(self))
+        return real_close(self, *args, **kwargs)
+
+    monkeypatch.setattr(Dataset, "read_file", _read)
+    monkeypatch.setattr(Dataset, "close", _close)
+    out = chirps._post_process(intermediate, ds_key, dataset, var, date)
+    return out, opened, closed
+
+
+def test_post_process_closes_global_raster_before_delete(tmp_path, monkeypatch):
+    """_post_process closes the global raster so the intermediate file is deleted (#1475)."""
+    chirps = _build_daily_chirps(tmp_path, start="2024-01-01", end="2024-01-01")
+    ds_key = "global-daily"
+    dataset = chirps._catalog.datasets[ds_key]
+    var = dataset.variables["precipitation"]
+    date = pd.Timestamp("2024-01-01")
+    geo = (-75.0, 0.5, 0.0, 5.0, 0.0, -0.5)
+    intermediate = chirps.root_dir / "chirps-v2.0.2024.01.01.tif"
+    Dataset.from_array(
+        np.full((2, 2), 5.0),
+        no_data_value=-9999.0,
+        geo_ref=GeoReference(geo=geo, epsg=4326),
+    ).io.to_file(str(intermediate))
+
+    out, opened, closed = _call_post_process_recording_closes(
+        monkeypatch, chirps, intermediate, ds_key, dataset, var, date
+    )
+
+    assert out.exists()
+    assert opened and opened[0] in closed, (
+        "the global raster opened in _post_process must be closed"
+    )
+    assert not intermediate.exists(), (
+        "the intermediate global file must be deleted, not left behind"
+    )
+
+
 class TestAggregate:
     """CHIRPS re-aggregates its per-date GeoTIFFs when aggregate= is passed."""
 
