@@ -157,6 +157,12 @@ Notebook examples live under `docs/examples/<pkg>/`. Because a notebook's kernel
 as the working directory, paths inside a notebook must be relative to the notebook itself — a notebook at
 `docs/examples/<pkg>/nb.ipynb` reaches `examples/data/` via `../../../examples/data`.
 
+**Read credentials with `os.environ.get("NAME")`** — no subscript and no placeholder default. An unset variable then
+reaches the backend as `None`, and the backend raises its own `AuthenticationError`, which names the variable and says
+where to get the credential. `os.environ["NAME"]` stops the setup cell with a bare `KeyError` instead, and a
+placeholder string is worse: some backends send it to the server and report an unexplained HTTP 400. Name every
+credential a notebook needs in its setup text.
+
 **Notebook outputs are stripped on commit.** The `nbstripout` pre-commit hook clears outputs and execution
 counts from every notebook under `docs/examples/`, with one exception: `docs/examples/showcases/`, whose
 notebooks exist to show a rendered animation or plot and need credentials the docs build does not have, so

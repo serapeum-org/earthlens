@@ -3310,3 +3310,42 @@ class TestPyramidsCorePinsShareOneFloor:
         pins = _pyramids_core_pins()
         distinct = {floor for floors in pins.values() for floor in floors}
         assert len(distinct) == 1, f"pyramids-core floors disagree: {pins}"
+
+
+def _example_notebooks() -> list[Path]:
+    """Every tracked notebook under `docs/examples/`."""
+    return sorted(
+        path
+        for path in (_ROOT / "docs" / "examples").rglob("*.ipynb")
+        if not _EXCLUDED_DIRS.intersection(path.parts)
+    )
+
+
+def _bare_environ_reads(source: str) -> list[int]:
+    """Lines reading `os.environ[...]`, which raises `KeyError` when unset."""
+    return [
+        node.lineno
+        for node in ast.walk(ast.parse(source))
+        if isinstance(node, ast.Subscript)
+        and isinstance(node.ctx, ast.Load)
+        and ast.unparse(node.value) == "os.environ"
+    ]
+
+
+class TestExampleNotebookConventions:
+    """The conventions `docs/contributing.md` sets for the example notebooks."""
+
+    def _offenders(self, find) -> dict[str, list[int]]:
+        """`{notebook: lines}` for every notebook `find` reports something in."""
+        return {
+            path.relative_to(_ROOT).as_posix(): lines
+            for path in _example_notebooks()
+            if (lines := find(_source_text(path)))
+        }
+
+    def test_credentials_are_read_with_get(self):
+        """An unset credential must reach the backend, not raise `KeyError` in setup."""
+        assert self._offenders(_bare_environ_reads) == {}, (
+            "read a credential with os.environ.get(NAME): the backend then raises its "
+            "own AuthenticationError naming the variable and where to get it"
+        )
