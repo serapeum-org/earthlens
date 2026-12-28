@@ -1089,6 +1089,25 @@ class TestCopernicusRenames:
         )
         assert v.cds_variable == "total_evaporation"
 
+    _GLOFAS_RENAMED = (
+        "cems-glofas-forecast",
+        "cems-glofas-reforecast",
+        "cems-glofas-seasonal",
+    )
+
+    @pytest.mark.parametrize("dataset", _GLOFAS_RENAMED)
+    def test_glofas_discharge_sends_average_river_discharge(self, dataset):
+        """forecast/reforecast/seasonal send `average_river_discharge_in_the_last_24_hours`."""
+        v = Catalog().get_variable(dataset, "river-discharge-in-the-last-24-hours")
+        assert v.cds_variable == "average_river_discharge_in_the_last_24_hours"
+
+    def test_glofas_seasonal_reforecast_keeps_the_old_name(self):
+        """`cems-glofas-seasonal-reforecast` still offers the old name upstream."""
+        v = Catalog().get_variable(
+            "cems-glofas-seasonal-reforecast", "river-discharge-in-the-last-24-hours"
+        )
+        assert v.cds_variable == "river_discharge_in_the_last_24_hours"
+
 
 class TestCatalogHealth:
     """Tests for the Catalog.health() self-check."""

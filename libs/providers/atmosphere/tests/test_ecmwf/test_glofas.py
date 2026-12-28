@@ -165,7 +165,7 @@ class TestGlofasRequest:
         assert request["leadtime_hour"] == ["24"]
         assert request["data_format"] == "netcdf"
         assert request["download_format"] == "unarchived"
-        assert request["variable"] == ["river_discharge_in_the_last_24_hours"]
+        assert request["variable"] == ["average_river_discharge_in_the_last_24_hours"]
 
     def test_monthly_glofas_request_is_rejected(self, tmp_path):
         """Requesting GloFAS monthly raises a clear error (the day selector is required)."""
