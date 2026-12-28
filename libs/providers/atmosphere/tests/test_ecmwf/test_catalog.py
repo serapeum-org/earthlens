@@ -1069,6 +1069,27 @@ class TestGlofasIntermediate:
         assert v.dataset_id == v.cds_dataset == "reanalysis-era5-single-levels"
 
 
+class TestCopernicusRenames:
+    """Rows whose upstream `cds_variable` Copernicus renamed in Dec 2026.
+
+    The user-facing slug keys stay; only the name sent to the store changes,
+    so existing requests keep working. See serapeum-org/earthlens#1484.
+    """
+
+    def test_era5_evaporation_sends_total_evaporation(self):
+        """ERA5 `evaporation` keeps its slug but sends `total_evaporation`."""
+        v = Catalog().get_variable("reanalysis-era5-single-levels", "evaporation")
+        assert v.cds_variable == "total_evaporation"
+        assert v.nc_variable == "e"
+
+    def test_era5_monthly_evaporation_shares_the_renamed_row(self):
+        """The monthly-means `evaporation` row sends `total_evaporation` too."""
+        v = Catalog().get_variable(
+            "reanalysis-era5-single-levels-monthly-means", "evaporation"
+        )
+        assert v.cds_variable == "total_evaporation"
+
+
 class TestCatalogHealth:
     """Tests for the Catalog.health() self-check."""
 
