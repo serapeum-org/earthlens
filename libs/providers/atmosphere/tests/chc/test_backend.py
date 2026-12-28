@@ -123,7 +123,8 @@ def test_post_process_closes_global_raster_before_delete(tmp_path, monkeypatch):
     out = chirps._post_process(intermediate, ds_key, dataset, var, date)
 
     assert out.exists()
-    assert opened and opened[0] in closed, (
+    assert opened, "_post_process must open the global raster via Dataset.read_file"
+    assert opened[0] in closed, (
         "the global raster opened in _post_process must be closed"
     )
     assert not intermediate.exists(), (
@@ -152,7 +153,8 @@ def test_post_process_closes_global_raster_when_clip_raises(tmp_path, monkeypatc
     with pytest.raises(ValueError):
         chirps._post_process(intermediate, ds_key, dataset, var, date)
 
-    assert opened and opened[0] in closed, (
+    assert opened, "_post_process must open the global raster via Dataset.read_file"
+    assert opened[0] in closed, (
         "the global raster must be closed even when clipping raises"
     )
 
