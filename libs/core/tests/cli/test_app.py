@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib
+import io
 import subprocess
 import sys
 from functools import partial
@@ -64,6 +65,24 @@ class TestApp:
         with pytest.raises(SystemExit) as exc_info:
             main()
         assert exc_info.value.code == 0, "main() --help exits 0"
+
+    @pytest.mark.parametrize(
+        ("encoding", "expected"),
+        [("cp1252", b"?\\n"), ("utf-8", "（\\n".encode("utf-8"))],
+    )
+    def test_main_replaces_unencodable_output_without_changing_utf8(
+        self, monkeypatch, encoding, expected
+    ):
+        """Redirected output survives narrow encodings and preserves UTF-8."""
+        buffer = io.BytesIO()
+        stream = io.TextIOWrapper(buffer, encoding=encoding, write_through=True)
+        monkeypatch.setattr(sys, "stdout", stream)
+        monkeypatch.setattr(_app_module, "app", lambda: print("（"))
+
+        main()
+
+        stream.flush()
+        assert buffer.getvalue() == expected
 
     def test_python_m_entrypoint(self):
         """`python -m earthlens.cli --help` runs and prints usage."""
