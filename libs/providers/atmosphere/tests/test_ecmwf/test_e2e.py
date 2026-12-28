@@ -15,7 +15,7 @@ import pytest
 from earthlens.earthlens import EarthLens
 from earthlens.ecmwf import ECMWF, Catalog
 
-pytestmark = [pytest.mark.e2e]
+pytestmark = [pytest.mark.e2e, pytest.mark.requires_host("cds.climate.copernicus.eu")]
 
 _BBOX_LAT = [4.0, 5.0]  # ~1° square over Colombia, small footprint
 _BBOX_LON = [-75.0, -74.0]
@@ -125,7 +125,9 @@ class TestFacadeE2E:
             path=tmp_path,
         )
 
-        download_within_budget(partial(earthlens.download, progress_bar=False))
+        download_within_budget(
+            partial(earthlens.download, progress_bar=False, errors="raise")
+        )
 
         # Each variable gets its own
         # <cds_variable>_<cds_dataset>.nc under tmp_path.

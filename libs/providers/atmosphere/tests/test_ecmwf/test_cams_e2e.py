@@ -10,7 +10,10 @@ import pytest
 
 from earthlens.core import EarthLens
 
-pytestmark = [pytest.mark.e2e]
+pytestmark = [
+    pytest.mark.e2e,
+    pytest.mark.requires_host("ads.atmosphere.copernicus.eu"),
+]
 
 
 class TestCamsE2E:

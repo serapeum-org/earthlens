@@ -10,7 +10,7 @@ import pytest
 
 from earthlens.core import EarthLens
 
-pytestmark = [pytest.mark.e2e]
+pytestmark = [pytest.mark.e2e, pytest.mark.requires_host("ewds.climate.copernicus.eu")]
 
 
 class TestEfasE2E:

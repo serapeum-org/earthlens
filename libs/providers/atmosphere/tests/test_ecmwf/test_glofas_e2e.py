@@ -16,7 +16,7 @@ import pytest
 from earthlens.ecmwf import Catalog
 from earthlens.ecmwf.backend import ECMWF
 
-pytestmark = [pytest.mark.e2e]
+pytestmark = [pytest.mark.e2e, pytest.mark.requires_host("ewds.climate.copernicus.eu")]
 
 _GLOFAS = "cems-glofas-forecast"
 _GLOFAS_CODE = "river-discharge-in-the-last-24-hours"

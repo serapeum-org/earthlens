@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import pathlib
 import threading
+from functools import partial
 from pathlib import Path
 from unittest.mock import MagicMock
 
@@ -130,7 +131,13 @@ def download_within_budget():
         # Select on the attribute, not on callability: a Mock is both
         # callable and has `.download`, and calling it would pass the
         # test vacuously without ever running a download.
-        job = work.download if hasattr(work, "download") else work
+        # `errors="raise"`: the default logs a failure and returns `[]`, which
+        # would hide an outage from the shared availability rule.
+        job = (
+            partial(work.download, errors="raise")
+            if hasattr(work, "download")
+            else work
+        )
 
         def _work():
             try:
