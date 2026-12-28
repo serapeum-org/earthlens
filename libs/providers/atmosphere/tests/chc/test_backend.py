@@ -73,15 +73,12 @@ def _write_per_date_rasters(chirps, ds_key, values):
     return dataset, var, paths
 
 
-def _call_post_process_recording_closes(
-    monkeypatch, chirps, intermediate, ds_key, dataset, var, date
-):
-    """Run `_post_process`, returning (out_path, opened_ids, closed_ids) for its rasters.
+def _install_raster_close_spy(monkeypatch):
+    """Patch `Dataset.read_file` / `Dataset.close` to record opened and closed raster ids.
 
-    Patches `Dataset.read_file` / `Dataset.close` to record which raster objects
-    `_post_process` opens and which it closes, so a cross-platform test can assert
-    the opened global raster is closed (the POSIX unlink of an open file succeeds,
-    so the leftover-file symptom alone only fails on Windows).
+    Returns the `(opened_ids, closed_ids)` containers so a cross-platform test can
+    assert the global raster `_post_process` opens is closed (a POSIX unlink of an
+    open file succeeds, so the leftover-file symptom alone only fails on Windows).
     """
     opened: list[int] = []
     closed: set[int] = set()
@@ -99,8 +96,12 @@ def _call_post_process_recording_closes(
 
     monkeypatch.setattr(Dataset, "read_file", _read)
     monkeypatch.setattr(Dataset, "close", _close)
-    out = chirps._post_process(intermediate, ds_key, dataset, var, date)
-    return out, opened, closed
+    return opened, closed
+
+
+def _raise_value_error(*args, **kwargs):
+    """Stand in for `_clip_and_normalise` that always raises (e.g. a non-overlapping bbox)."""
+    raise ValueError("request does not overlap the granule")
 
 
 def test_post_process_closes_global_raster_before_delete(tmp_path, monkeypatch):
@@ -118,9 +119,8 @@ def test_post_process_closes_global_raster_before_delete(tmp_path, monkeypatch):
         geo_ref=GeoReference(geo=geo, epsg=4326),
     ).io.to_file(str(intermediate))
 
-    out, opened, closed = _call_post_process_recording_closes(
-        monkeypatch, chirps, intermediate, ds_key, dataset, var, date
-    )
+    opened, closed = _install_raster_close_spy(monkeypatch)
+    out = chirps._post_process(intermediate, ds_key, dataset, var, date)
 
     assert out.exists()
     assert opened and opened[0] in closed, (
@@ -128,6 +128,32 @@ def test_post_process_closes_global_raster_before_delete(tmp_path, monkeypatch):
     )
     assert not intermediate.exists(), (
         "the intermediate global file must be deleted, not left behind"
+    )
+
+
+def test_post_process_closes_global_raster_when_clip_raises(tmp_path, monkeypatch):
+    """The raster is closed even when _clip_and_normalise raises (non-overlap path, #1475)."""
+    chirps = _build_daily_chirps(tmp_path, start="2024-01-01", end="2024-01-01")
+    ds_key = "global-daily"
+    dataset = chirps._catalog.datasets[ds_key]
+    var = dataset.variables["precipitation"]
+    date = pd.Timestamp("2024-01-01")
+    geo = (-75.0, 0.5, 0.0, 5.0, 0.0, -0.5)
+    intermediate = chirps.root_dir / "chirps-v2.0.2024.01.01.tif"
+    Dataset.from_array(
+        np.full((2, 2), 5.0),
+        no_data_value=-9999.0,
+        geo_ref=GeoReference(geo=geo, epsg=4326),
+    ).io.to_file(str(intermediate))
+
+    opened, closed = _install_raster_close_spy(monkeypatch)
+    monkeypatch.setattr(chirps, "_clip_and_normalise", _raise_value_error)
+
+    with pytest.raises(ValueError):
+        chirps._post_process(intermediate, ds_key, dataset, var, date)
+
+    assert opened and opened[0] in closed, (
+        "the global raster must be closed even when clipping raises"
     )
 
 

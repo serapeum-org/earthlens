@@ -1475,11 +1475,17 @@ class CHIRPS(AbstractDataSource):
 
         raster = Dataset.read_file(str(local_path))
         out_path = self.root_dir / self._output_filename(ds_key, dataset, var, date)
-        self._clip_and_normalise(raster, signed=var.signed).io.to_file(str(out_path))
-        # Release the GDAL handle before unlinking: Windows refuses to delete a
-        # file that is still open (WinError 32), which otherwise leaves the full
-        # global granule behind for every date fetched (#1475).
-        raster.close()
+        try:
+            self._clip_and_normalise(raster, signed=var.signed).io.to_file(
+                str(out_path)
+            )
+        finally:
+            # Release the GDAL handle before unlinking: Windows refuses to delete a
+            # file that is still open (WinError 32), which otherwise leaves the full
+            # global granule behind for every date fetched (#1475). In the `finally`
+            # so the handle is freed even if `_clip_and_normalise` raises (e.g. a
+            # request that does not overlap the granule).
+            raster.close()
 
         try:
             local_path.unlink(missing_ok=True)
