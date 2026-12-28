@@ -42,6 +42,15 @@ def _commands(page: Path) -> list[str]:
 _COMMANDS = sorted({command for page in _PAGES for command in _commands(page)})
 
 
+def _words(command: str) -> list[str]:
+    """Return the words after `earthlens`, with `--flag=value` split in two."""
+    words: list[str] = []
+    for word in shlex.split(command)[1:]:
+        flag, _, value = word.partition("=")
+        words += [flag, value] if word.startswith("--") and value else [word]
+    return words
+
+
 def _values(words: list[str], *flags: str) -> list[str]:
     """Return the values that follow any of the flags, leaving out `<placeholders>`."""
     pairs = zip(words, words[1:], strict=False)
@@ -50,7 +59,7 @@ def _values(words: list[str], *flags: str) -> list[str]:
 
 def _command_names(command: str) -> tuple[set[str], set[tuple[str, str, str | None]]]:
     """Return the sources, and the source, dataset and variable triples, of a command."""
-    words = shlex.split(command)[1:]
+    words = _words(command)
     sources = set(_values(words, "--provider", "-p"))
     datasets: set[tuple[str, str, str | None]] = set()
     names = [word for word in words[1:] if not word.startswith("-") and "<" not in word]
@@ -59,7 +68,7 @@ def _command_names(command: str) -> tuple[set[str], set[tuple[str, str, str | No
         sources.add(source)
         variables = _values(words, "--variable", "-v")
         for dataset in _values(words, "--dataset", "-d"):
-            datasets.add((source, dataset, next(iter(variables), None)))
+            datasets.update((source, dataset, name) for name in variables or [None])
         if variables and not _values(words, "--dataset", "-d"):
             # `fdsn` takes its dataset, a seismic network, as the variable.
             datasets.update((source, variable, None) for variable in variables)
@@ -67,6 +76,11 @@ def _command_names(command: str) -> tuple[set[str], set[tuple[str, str, str | No
         sources.add(names[1])
         datasets.add((names[1], names[2], None))
     return sources, datasets
+
+
+def _option_keys(command: str) -> set[str]:
+    """Return the key of each `--option key=value` in a command."""
+    return {option.partition("=")[0] for option in _values(_words(command), "--option")}
 
 
 def _named_datasets() -> list[tuple[str, str, str | None]]:
@@ -104,6 +118,59 @@ def _unknown_parts(command: str) -> list[str]:
     return unknown
 
 
+def test_commands_are_read_from_a_page(tmp_path):
+    """Commands in a sentence and in a bash block are both read, with split lines joined."""
+    page = tmp_path / "page.md"
+    text = "Run `earthlens providers list`.\n\n```bash\nearthlens download chc \\\n    -d A\n```\n"
+    page.write_text(text, encoding="utf-8")
+    assert _commands(page) == [
+        "earthlens providers list",
+        "earthlens download chc -d A",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("command", "sources", "datasets"),
+    [
+        ("download gee -d A -v B4", {"gee"}, {("gee", "A", "B4")}),
+        (
+            "download gee -d A -v B4 -v B8",
+            {"gee"},
+            {("gee", "A", "B4"), ("gee", "A", "B8")},
+        ),
+        ("download gee --dataset=A --variable=B4", {"gee"}, {("gee", "A", "B4")}),
+        ("download chc -d A", {"chc"}, {("chc", "A", None)}),
+        ("download fdsn -v USGS", {"fdsn"}, {("fdsn", "USGS", None)}),
+        ("datasets show chc A --json", {"chc"}, {("chc", "A", None)}),
+        ("datasets list --provider=chc", {"chc"}, set()),
+        ("download <source> -d <dataset>", set(), set()),
+    ],
+)
+def test_names_are_read_from_a_command(command, sources, datasets):
+    """Every source, dataset and variable is read, in each way that a command can give them."""
+    assert _command_names(f"earthlens {command}") == (sources, datasets)
+
+
+def test_option_keys_are_read_in_both_forms():
+    """An option key is read after a space and after an equals sign."""
+    command = "earthlens download gee --option engine=pixels --option=nodata=-9999"
+    assert _option_keys(command) == {"engine", "nodata"}
+
+
+@pytest.mark.parametrize(
+    ("command", "unknown"),
+    [
+        ("fetch chc", ["fetch", "chc"]),
+        ("datasets find rain", ["find", "rain"]),
+        ("download chc --nope --aoi=-1,0,1,2", ["--nope"]),
+        ("download chc -d A --json", []),
+    ],
+)
+def test_unknown_parts_are_found(command, unknown):
+    """A wrong command, subcommand or option is reported, and a right one is not."""
+    assert _unknown_parts(f"earthlens {command}") == unknown
+
+
 def test_the_pages_were_read():
     """The checks below would pass on empty lists, so make sure they are not empty."""
     assert len(_COMMANDS) >= 8
@@ -121,7 +188,7 @@ def test_command_names_real_sources_and_options(command):
     """The source and each `--option` key in a command are ones that earthlens has."""
     sources = _command_names(command)[0]
     assert sources <= _sources()
-    keys = {o.partition("=")[0] for o in _values(shlex.split(command), "--option")}
+    keys = _option_keys(command)
     for source in sources if keys else ():
         assert keys <= set(EarthLens.options_for(source))
 
