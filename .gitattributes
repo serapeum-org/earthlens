@@ -13,3 +13,6 @@
 # the file is written into the working tree — the stored blobs are already LF
 # and are untouched, so no renormalisation happens and no diff is produced.
 *.ipynb text eol=lf
+
+# Bash reads these on Windows too, where a carriage return breaks them.
+plugin/evals/**/*.sh text eol=lf

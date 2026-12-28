@@ -1,0 +1,83 @@
+# Claude Code plugin
+
+The earthlens plugin for [Claude Code](https://code.claude.com/docs) lets you ask for data in plain words. You give an
+area, a time range and a description of the data. Claude finds the dataset, checks what it needs, downloads it with
+earthlens, and checks the files.
+
+!!! note "Not published yet"
+    The plugin is not in a marketplace yet. Until then, load it from a copy of the repository, as shown below.
+
+## What you need
+
+- Claude Code
+- Python 3.11 or newer, with earthlens 0.36.0 or newer. If earthlens is missing, Claude offers to install it in your
+  project's environment
+- An account with the data provider, for the providers that need one. Many need none
+
+## Try it
+
+Get the repository, then start Claude Code in your own project folder:
+
+```bash
+git clone --depth 1 https://github.com/serapeum-org/earthlens.git
+claude --plugin-dir path/to/earthlens/plugin
+```
+
+The plugin is loaded for that session only. Nothing is installed.
+
+## Your first request
+
+Start with CHIRPS rainfall, because it needs no account. Put a location file in the folder, such as a GeoJSON or a
+shapefile, and ask:
+
+> Get me daily CHIRPS rainfall for basin.geojson, 1 to 2 June 2022.
+
+Claude tells you the area it read from the file, downloads one file per day, and reports the range of values. It also
+saves a short Python script, so that you can repeat the download without Claude.
+
+You can be less exact. These also work:
+
+> I need rainfall data for basin.geojson, June 2022.
+
+> Get me the Copernicus 90 m elevation data for basin.geojson.
+
+> Get me the earthquakes of magnitude 5 or more in the box 135,30,146,42 for January 2024.
+
+For the first one, Claude offers you a choice of datasets. You can also start the skill yourself with
+`/earthlens:download-data`.
+
+## When Claude asks first
+
+- **The request is not complete**, for example a single point with no size for the area.
+- **Several datasets fit.** Claude shows the differences and says which one it would pick.
+- **The download is large**, over about 1 GB to transfer or on disk.
+- **A login is missing.** Claude links the setup page and waits.
+
+## Logins
+
+Set up a login yourself, by following the provider's page. The [Climate Data Store](examples/authentication.md) and
+[Google Earth Engine](reference/gee/service-account-setup.md) are the most common ones.
+
+**Never paste a key, token or password into the chat.** Claude is told not to ask for one, and not to open your
+credential files. earthlens reads them itself.
+
+## Check the result
+
+Claude can choose a dataset that does not fit your purpose. Before you use the data, check the dataset, the unit and the
+period in its report. Two things often surprise people:
+
+- A normal ERA5 download holds 00:00, 06:00, 12:00 and 18:00 UTC, not every hour. Do not add up its rainfall.
+- Some sources cut the data to your polygon, others to its bounding box, and a few give whole tiles, such as the
+  elevation data above. The report says which.
+
+## Update
+
+A plugin loaded with `--plugin-dir` is read from your copy of the repository. Run `git pull` there, then restart Claude
+Code.
+
+Keep earthlens up to date as well. The plugin has the same version number as the earthlens release it was written for.
+
+## Problems
+
+If a download fails, see [Troubleshooting](troubleshooting.md). For a wrong answer from the plugin itself,
+[open an issue](https://github.com/serapeum-org/earthlens/issues) with your request and Claude's reply.

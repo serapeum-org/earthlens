@@ -5,7 +5,8 @@ Check credentials before the first download, not after it fails.
 ## Rules
 
 - **Never ask the user to paste a key, token or password into the chat.** Point them to the setup page and wait.
-- **Never print, open or copy a credential file or variable.** Only check that it exists.
+- **Never print or open a credential file or variable.** Only check that it exists. Copy one to another variable only
+  when the user asks for that, and never show its value.
 - Never put a credential in a command, in `--option`, or in a script you write. earthlens reads them itself.
 - If a login is missing, say so, link the setup page, and offer a dataset that needs no login if one fits.
 

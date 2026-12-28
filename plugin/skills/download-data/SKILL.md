@@ -13,7 +13,12 @@ Follow the steps in order. Do not start a download before steps 1 to 5 are settl
 - Take dataset ids, variable names and options from the `earthlens` command, never from memory.
 - Do not switch to another dataset, area or period without asking.
 - Get a yes before a download that needs over about 1 GB, to transfer or on disk, or whose size you cannot estimate.
+- When something still needs the user's answer, end the reply with that question. Do not give them a command or a script
+  to run instead, even if you cannot run commands yourself.
 - When a provider is down, say so. Do not work around it.
+- Work with the `earthlens` command, the script and the guides here. Do not read earthlens' source code, and do not call
+  a provider's service yourself.
+- Stop at the checked files. Do not plot or analyse the data unless the user asked for that.
 
 ## 1. Settle the request
 
@@ -60,8 +65,11 @@ Read [choosing-a-dataset.md](references/choosing-a-dataset.md) first.
 
 - **The user named one:** find its exact id with `earthlens datasets search <word> --json`. Search for one distinctive
   word, such as `chirps` or `sentinel`. The query is matched as one piece of text, so `ERA5 Land` finds nothing but
-  `era5-land` does. Try other spellings, and `earthlens datasets list --provider <source>`, before you say that
+  `era5-land` does. Try other spellings, and `earthlens datasets list --provider <source> --json`, before you say that
   earthlens does not have it. Do not invent an id.
+- **A source was skipped:** without its extra, `ecmwf` or `gee` is left out of every search, and `datasets show` says
+  that it has no such dataset. The only sign is `warning: skipped provider` on stderr. The dataset may well exist, so
+  install the extra as in step 5, then look again.
 - **The user only described the data**, such as "rainfall" or "a satellite image": offer two or three datasets with
   their differences, say which one you would pick, and stop there until they answer. Go on without asking only if they
   told you to choose, or if a single dataset meets what they asked for.
@@ -78,8 +86,10 @@ If the request is outside them, say what is covered and ask how to go on.
 3. Run the download command from step 6 with `--dry-run`. It fetches nothing.
 
 If `size_bytes` is `null`, the size is unknown. Work it out as the guide's Size section says. Often that means
-downloading one time step and multiplying. Tell the user the estimate. If it is over about 1 GB to transfer or on
-disk, stop and get a yes.
+downloading one time step and multiplying. Tell the user the estimate.
+
+If it is over about 1 GB to transfer or on disk, stop here. Give the size, suggest something smaller, such as a shorter
+period or monthly data, and ask.
 
 ## 6. Download
 
@@ -106,8 +116,7 @@ Compare the result with the request:
 - **Values:** is `cells_with_data` above zero, and are `min` and `max` believable for the unit? Cells without data are
   normal over the sea, or outside a polygon.
 - **`nodata` is `null`:** the file cannot tell missing cells from real values, so `cells_with_data` counts them all. In
-  `gee` files, missing cells are then 0. Treat zeros with suspicion, and see the Earth Engine section of the dataset
-  guide.
+  `gee` files, missing cells are then 0. The Earth Engine section of the dataset guide has the options that prevent it.
 - **Tables and points:** are `rows` or `features` above zero?
 
 Report anything that does not match. Do not hide it or fix it silently.
