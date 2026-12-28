@@ -1,7 +1,8 @@
 # Global Drought Observatory (GDO) — Copernicus EMS, the global counterpart of
-# EDO. Curates 13 WCS-serveable indicator codes (the discontinued cdinx / fpanv,
-# and the smand / smang / snwvi / rdria rows the WCS no longer serves, were
-# pruned — see the notes further down and #1405).
+# EDO. Curates 13 indicator codes — 11 served by the WCS plus the two WMS-only
+# lfinx_300_sms / lfinx_300_mds kept for parity (see below). The discontinued
+# cdinx / fpanv, and the smand / smang / snwvi / rdria rows the WCS no longer
+# serves, were pruned — see the notes further down and #1405.
 #
 # IMPORTANT — the EDO/GDO split is a portal convention, not a data or endpoint
 # difference. The Copernicus drought WCS exposes a SINGLE map, `map=DO_WCS`;
