@@ -74,8 +74,8 @@ Most read commands accept:
 `--json` and `--ids-only` are mutually exclusive (using both is a usage error).
 
 If stdout's encoding cannot represent a character, the character prints as `?`. This happens on Windows when the
-output goes to a file or a pipe, where the encoding is often cp1252. `--json` keeps every character, because it
-escapes them.
+output goes to a file or a pipe, where the encoding is often cp1252. `--json` and the YAML that
+`curate` prints lose nothing: they escape such characters instead.
 
 ### Providers that are not installed
 
