@@ -23910,7 +23910,7 @@ licence</strong> once, on its dataset page.</p>
 <code>AuthenticationError</code> naming the <code>EWDS_KEY</code> env var and the EWDS profile page.</p>
 <h2 id="glofas-river-discharge-forecast"><a class="toclink" href="#glofas-river-discharge-forecast">GloFAS river-discharge forecast</a><a class="headerlink" href="#glofas-river-discharge-forecast" title="Permanent link">#</a></h2>
 <p><code>cems-glofas-forecast</code> delivers GloFAS river discharge on its native <strong>regular
-0.05° WGS84 grid</strong>, as NetCDF (variable <code>dis24</code>). The backend snaps the bbox to
+0.05° WGS84 grid</strong>, as NetCDF (variable <code>avg_dis</code>). The backend snaps the bbox to
 that 0.05° grid automatically (regular CDS datasets keep their 0.125° ERA5
 snap). Request it with <code>temporal_resolution="daily"</code>:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">earthlens.core</span><span class="w"> </span><span class="kn">import</span> <span class="n">EarthLens</span>
@@ -23932,7 +23932,7 @@ snap). Request it with <code>temporal_resolution="daily"</code>:</p>
 <p>The row ships sensible defaults in its catalog <code>extras</code> — <code>system_version:
 operational</code>, <code>hydrological_model: lisflood</code>, <code>leadtime_hour: 24</code>,
 <code>product_type: control_forecast</code>, delivered <code>unarchived</code> as NetCDF. The output
-lands at <code>&lt;path&gt;/river_discharge_in_the_last_24_hours_cems-glofas-forecast.nc</code>.</p>
+lands at <code>&lt;path&gt;/average_river_discharge_in_the_last_24_hours_cems-glofas-forecast.nc</code>.</p>
 <h2 id="scope-and-follow-ups"><a class="toclink" href="#scope-and-follow-ups">Scope and follow-ups</a><a class="headerlink" href="#scope-and-follow-ups" title="Permanent link">#</a></h2>
 <p>The GloFAS, CEMS-fire, and EFAS families on EWDS are curated (added across the
 three-store work and #1039). Discharge on <code>cems-glofas-forecast</code> /

@@ -25012,8 +25012,8 @@ print(f"~/.cdsapirc found: {rc.is_file()} ({rc})")</div>
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h2 id="step-3-request-a-glofas-forecast">Step 3 — request a GloFAS forecast<a class="anchor-link" href="#step-3-request-a-glofas-forecast">¶</a></h2><p>We ask for one day of <code>river_discharge_in_the_last_24_hours</code> over a small window
-of the Ganges–Brahmaputra delta. GloFAS is requested with
+<h2 id="step-3-request-a-glofas-forecast">Step 3 — request a GloFAS forecast<a class="anchor-link" href="#step-3-request-a-glofas-forecast">¶</a></h2><p>We ask for one day of <code>average_river_discharge_in_the_last_24_hours</code> over a small
+window of the Ganges–Brahmaputra delta. GloFAS is requested with
 <code>temporal_resolution="daily"</code> — the forecast is keyed to a reference date, so
 the monthly path (which drops the <code>day</code> selector) is rejected with a clear error.</p>
 </div>
@@ -25080,7 +25080,7 @@ request</div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
 <p>The catalog row already carries GloFAS's request defaults (<code>system_version</code>,
-<code>hydrological_model</code>, <code>leadtime_hour</code>), so the call stays short. <code>download()</code>
+<code>forcing</code>, <code>timespan</code>, <code>leadtime_hour</code>), so the call stays short. <code>download()</code>
 blocks while the EWDS queue processes the request (usually under a minute for a
 window this small) and returns the written NetCDF path(s).</p>
 </div>
@@ -25124,7 +25124,7 @@ out_paths</div>
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h2 id="step-4-read-the-result-and-confirm-the-native-grid">Step 4 — read the result and confirm the native grid<a class="anchor-link" href="#step-4-read-the-result-and-confirm-the-native-grid">¶</a></h2><p>The file is a plain NetCDF (<code>dis24</code> = river discharge in the last 24 h, m³/s).
+<h2 id="step-4-read-the-result-and-confirm-the-native-grid">Step 4 — read the result and confirm the native grid<a class="anchor-link" href="#step-4-read-the-result-and-confirm-the-native-grid">¶</a></h2><p>The file is a plain NetCDF (<code>avg_dis</code> = river discharge in the last 24 h, m³/s).
 <code>get_variable</code> hands back a <code>pyramids</code> raster whose geotransform confirms
 GloFAS's native <strong>0.05°</strong> grid — the backend snapped the requested bbox to it
 rather than to ERA5's 0.125°.</p>
@@ -25152,7 +25152,7 @@ rather than to ERA5's 0.125°.</p>
 </div>
 <div class="highlight-ipynb hl-python"><pre><span></span><span class="n">nc_path</span> <span class="o">=</span> <span class="n">out_paths</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
 <span class="n">nc</span> <span class="o">=</span> <span class="n">NetCDF</span><span class="o">.</span><span class="n">read_file</span><span class="p">(</span><span class="n">nc_path</span><span class="p">)</span>
-<span class="n">discharge_var</span> <span class="o">=</span> <span class="n">nc</span><span class="o">.</span><span class="n">get_variable</span><span class="p">(</span><span class="s2">"dis24"</span><span class="p">)</span>
+<span class="n">discharge_var</span> <span class="o">=</span> <span class="n">nc</span><span class="o">.</span><span class="n">get_variable</span><span class="p">(</span><span class="s2">"avg_dis"</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"file:       </span><span class="si">{</span><span class="n">Path</span><span class="p">(</span><span class="n">nc_path</span><span class="p">)</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"variables:  </span><span class="si">{</span><span class="n">nc</span><span class="o">.</span><span class="n">variable_names</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span>
@@ -25162,7 +25162,7 @@ rather than to ERA5's 0.125°.</p>
 </pre></div>
 <div class="clipboard-copy-txt" id="cell-7">nc_path = out_paths[0]
 nc = NetCDF.read_file(nc_path)
-discharge_var = nc.get_variable("dis24")
+discharge_var = nc.get_variable("avg_dis")
 print(f"file:       {Path(nc_path).name}")
 print(f"variables:  {nc.variable_names}")
 print(
@@ -25256,7 +25256,7 @@ A log-scaled colour ramp keeps the big rivers from washing out the tributaries.<
     <span class="n">extent</span><span class="o">=</span><span class="n">extent</span><span class="p">,</span>
     <span class="n">norm</span><span class="o">=</span><span class="n">LogNorm</span><span class="p">(</span><span class="n">vmin</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">vmax</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="n">field</span><span class="o">.</span><span class="n">max</span><span class="p">())),</span>
 <span class="p">)</span>
-<span class="n">ax</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="s2">"GloFAS river discharge (dis24) — Ganges-Brahmaputra delta"</span><span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="s2">"GloFAS river discharge (avg_dis) — Ganges-Brahmaputra delta"</span><span class="p">)</span>
 <span class="n">ax</span><span class="o">.</span><span class="n">set_xlabel</span><span class="p">(</span><span class="s2">"longitude (deg E)"</span><span class="p">)</span>
 <span class="n">ax</span><span class="o">.</span><span class="n">set_ylabel</span><span class="p">(</span><span class="s2">"latitude (deg N)"</span><span class="p">)</span>
 <span class="n">fig</span><span class="o">.</span><span class="n">colorbar</span><span class="p">(</span><span class="n">im</span><span class="p">,</span> <span class="n">ax</span><span class="o">=</span><span class="n">ax</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s2">"discharge (m3/s, log scale)"</span><span class="p">)</span>
@@ -25277,7 +25277,7 @@ im = ax.imshow(
     extent=extent,
     norm=LogNorm(vmin=1, vmax=float(field.max())),
 )
-ax.set_title("GloFAS river discharge (dis24) — Ganges-Brahmaputra delta")
+ax.set_title("GloFAS river discharge (avg_dis) — Ganges-Brahmaputra delta")
 ax.set_xlabel("longitude (deg E)")
 ax.set_ylabel("latitude (deg N)")
 fig.colorbar(im, ax=ax, label="discharge (m3/s, log scale)")
