@@ -44,7 +44,7 @@ class TestCatalog:
             (
                 "reanalysis-era5-single-levels",
                 "evaporation",
-                "evaporation",
+                "total_evaporation",
             ),
             (
                 "reanalysis-era5-pressure-levels",
@@ -1067,6 +1067,62 @@ class TestGlofasIntermediate:
         """A row without an override has dataset_id == cds_dataset."""
         v = Catalog().get_variable("reanalysis-era5-single-levels", "2m-temperature")
         assert v.dataset_id == v.cds_dataset == "reanalysis-era5-single-levels"
+
+
+class TestCopernicusRenames:
+    """Rows whose upstream `cds_variable` or selectors Copernicus renamed (#1484)."""
+
+    def test_era5_evaporation_sends_total_evaporation(self):
+        """ERA5 `evaporation` keeps its slug but sends `total_evaporation`."""
+        v = Catalog().get_variable("reanalysis-era5-single-levels", "evaporation")
+        assert v.cds_variable == "total_evaporation"
+        assert v.nc_variable == "e"
+
+    def test_era5_monthly_evaporation_shares_the_renamed_row(self):
+        """The monthly-means `evaporation` row sends `total_evaporation` too."""
+        v = Catalog().get_variable(
+            "reanalysis-era5-single-levels-monthly-means", "evaporation"
+        )
+        assert v.cds_variable == "total_evaporation"
+
+    _GLOFAS_RENAMED = (
+        "cems-glofas-forecast",
+        "cems-glofas-reforecast",
+        "cems-glofas-seasonal",
+    )
+
+    @pytest.mark.parametrize("dataset", _GLOFAS_RENAMED)
+    def test_glofas_discharge_sends_average_river_discharge(self, dataset):
+        """forecast/reforecast/seasonal send `average_river_discharge_in_the_last_24_hours`."""
+        v = Catalog().get_variable(dataset, "river-discharge-in-the-last-24-hours")
+        assert v.cds_variable == "average_river_discharge_in_the_last_24_hours"
+
+    @pytest.mark.parametrize("dataset", _GLOFAS_RENAMED)
+    def test_glofas_discharge_reads_avg_dis(self, dataset):
+        """The renamed CDS variable returns the `avg_dis` band, as historical does."""
+        v = Catalog().get_variable(dataset, "river-discharge-in-the-last-24-hours")
+        assert v.nc_variable == "avg_dis"
+
+    @pytest.mark.parametrize("dataset", _GLOFAS_RENAMED)
+    def test_glofas_extras_match_v4_constraints(self, dataset):
+        """The extras pin the `version_4_0` / `time_mean` selectors v4.0 enumerates, not the retired defaults."""
+        extras = Catalog().datasets[dataset].extras
+        assert extras["system_version"] == ["version_4_0"]
+        assert extras["timespan"] == ["time_mean"]
+        assert "hydrological_model" not in extras
+
+    def test_glofas_forecast_pins_the_ifs_forcing(self):
+        """Only the forecast stream partitions on `forcing`, pinned to `ecmwf_ifs`."""
+        assert Catalog().datasets["cems-glofas-forecast"].extras["forcing"] == [
+            "ecmwf_ifs"
+        ]
+
+    def test_glofas_seasonal_reforecast_keeps_the_old_name(self):
+        """`cems-glofas-seasonal-reforecast` still offers the old name upstream."""
+        v = Catalog().get_variable(
+            "cems-glofas-seasonal-reforecast", "river-discharge-in-the-last-24-hours"
+        )
+        assert v.cds_variable == "river_discharge_in_the_last_24_hours"
 
 
 class TestCatalogHealth:

@@ -27,6 +27,9 @@ datasets:
         types: flux
         units: m
       evaporation:
+        # CDS renamed this to `total_evaporation` on 2026-12-15; the slug key
+        # stays so existing requests keep working. serapeum-org/earthlens#1484.
+        cds_variable: total_evaporation
         nc_variable: e
         types: flux
         units: m of water equivalent

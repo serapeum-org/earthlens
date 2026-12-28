@@ -114,7 +114,7 @@ class TestGlofasCatalog:
         var = Catalog().get_variable(_GLOFAS, _GLOFAS_CODE)
         assert var.endpoint == "ewds"
         assert var.grid_resolution == 0.05
-        assert var.nc_variable == "dis24"
+        assert var.nc_variable == "avg_dis"
 
 
 class TestCatalogFieldValidation:
@@ -160,12 +160,14 @@ class TestGlofasRequest:
         backend = _glofas_backend(tmp_path)
         request = backend._build_request(Catalog().get_variable(_GLOFAS, _GLOFAS_CODE))
         assert request["product_type"] == ["control_forecast"]
-        assert request["system_version"] == ["operational"]
-        assert request["hydrological_model"] == ["lisflood"]
+        assert request["system_version"] == ["version_4_0"]
+        assert request["forcing"] == ["ecmwf_ifs"]
+        assert request["timespan"] == ["time_mean"]
+        assert "hydrological_model" not in request
         assert request["leadtime_hour"] == ["24"]
         assert request["data_format"] == "netcdf"
         assert request["download_format"] == "unarchived"
-        assert request["variable"] == ["river_discharge_in_the_last_24_hours"]
+        assert request["variable"] == ["average_river_discharge_in_the_last_24_hours"]
 
     def test_monthly_glofas_request_is_rejected(self, tmp_path):
         """Requesting GloFAS monthly raises a clear error (the day selector is required)."""
