@@ -3314,8 +3314,11 @@ class TestPyramidsCorePinsShareOneFloor:
 
 #: Axes methods that draw data. Each has a cleopatra glyph the examples use instead.
 _RAW_RENDER_METHODS = frozenset(
-    {"bar", "barh", "hist", "imshow", "line", "plot", "scatter"}
+    "bar barh hexbin hist imshow line loglog plot scatter semilogx semilogy".split()
 )
+
+#: `kind=` values only pandas takes; `Dataset.plot` has a `kind=` of its own.
+_PANDAS_KINDS = frozenset("area bar barh box density hexbin hist kde line pie".split())
 
 #: What an axes object is called in the notebooks: `plt`, `ax`, `ax2`, `axes[0]`,
 #: `ax_deaths`, `glyph.ax`. A `.plot()` on anything else is a glyph, a dataset or a
@@ -3351,8 +3354,21 @@ def _bare_environ_reads(source: str) -> list[int]:
     ]
 
 
+def _is_pandas_plot(call: ast.Call) -> bool:
+    """Whether a `.plot(...)` call carries arguments only a pandas object takes."""
+    keywords = {keyword.arg: keyword.value for keyword in call.keywords}
+    kind = keywords.get("kind")
+    return {"x", "y"} <= keywords.keys() or (
+        isinstance(kind, ast.Constant) and kind.value in _PANDAS_KINDS
+    )
+
+
 def _raw_renders(source: str) -> list[int]:
-    """Lines drawing data straight onto an axes, or through pandas' `.plot.<kind>`."""
+    """Lines drawing data straight onto an axes, or through pandas.
+
+    A bare `series.plot(ax=ax)` is not caught: nothing in the call tells it apart
+    from the sanctioned `dataset.plot(ax=ax)`.
+    """
     return [
         node.lineno
         for node in ast.walk(ast.parse(source))
@@ -3362,6 +3378,7 @@ def _raw_renders(source: str) -> list[int]:
         and (
             _AXES_NAME.fullmatch(ast.unparse(node.func.value))
             or ast.unparse(node.func.value).endswith(".plot")
+            or (node.func.attr == "plot" and _is_pandas_plot(node))
         )
     ]
 
@@ -3395,9 +3412,12 @@ class TestExampleNotebookConventions:
             ("axes[0].bar(x, y)", True),
             ("plt.hist(x)", True),
             ("glyph.ax.plot(x, y)", True),
+            ("ax.semilogy(x, y)", True),
             ("counts.plot.bar(stacked=True)", True),
+            ("counts.plot(kind='bar')", True),
+            ("frame.plot(x='stage', y='discharge')", True),
             ("LineGlyph(x, y).line(ax=ax)", False),
-            ("dataset.plot(ax=ax)", False),
+            ("dataset.plot(ax=ax, kind='contourf')", False),
             ("ax.axhline(0)", False),
         ],
     )
