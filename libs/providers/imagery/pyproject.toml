@@ -77,7 +77,7 @@ dependencies = [
     # `[gee]` install stays lean). Floor 0.90.0: it dropped the deprecated
     # top-level `Dataset.read_array`; this code reads through `ds.io`, so it is
     # unaffected and tracks the current release and the lock.
-    "pyramids-core >=0.90.0",
+    "pyramids-core >=0.91.0",
 ]
 
 [project.optional-dependencies]
@@ -109,7 +109,7 @@ gee = ["earthengine-api >=1.7.26", "google-api-python-client >=2.0", "google-clo
 jaxa = ["jaxa.earth >=0.1.6,<0.2", "gportal >=0.4,<0.5", "paramiko >=3.1,<4"]
 openeo = ["openeo >=0.54"]
 sentinel-hub = ["sentinelhub >=3.11.5"]
-stac = ["pyramids-core[stac] >=0.87.0"]
+stac = ["pyramids-core[stac] >=0.91.0"]
 # digitalearth is the visualization ORCHESTRATOR for the whole stack: it reads
 # pyramids objects and composes the render across its four backend tiers
 # (matplotlib / HoloViz / PyVista / MapLibre), delegating the drawing itself to
