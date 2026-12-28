@@ -20,8 +20,8 @@ claude plugin eval plugin --tag chat --scaffold --no-publish --max-cost-usd 3
 ```
 
 **Live cases** (tag `live`). These run commands and download data. They need no login. Give them an
-environment and a temporary folder of their own. The sandbox blocks your home folder, `/tmp`, `/var/tmp` and `/dev/shm`,
-so make a folder somewhere else, for example:
+environment and a temporary folder of their own. The sandbox blocks your home folder, `/tmp`, `/var/tmp` and
+`/dev/shm`, so make a folder somewhere else, for example:
 
 ```bash
 sudo install -d -o "$USER" /srv/earthlens-eval
@@ -41,8 +41,8 @@ uv run --locked --no-dev --no-editable --reinstall \
 
 - `--no-editable` installs a copy of earthlens. The sandbox hides the checkout, so an earthlens that only links to it
   fails with `No module named 'earthlens.cli'`.
-- `--reinstall` makes that copy again. Without it, uv keeps the old copy after a change in the source, and the cases test
-  the old code.
+- `--reinstall` makes that copy again. Without it, uv keeps the old copy after a change in the source, and the cases
+  test the old code.
 - `TMPDIR` must not be `/tmp`, the usual folder. Claude Code 2.1.358 puts each case there and also forbids writing
   there, so no command can save a file: `Read-only file system`. This is a
   [known bug](https://github.com/anthropics/claude-code/issues/104631).
@@ -101,7 +101,8 @@ login unless you give it one, which is what the "no key" case needs.
 
 - **Earth Engine:** only variables that start with `EVAL_` reach a case, and the sandbox hides those that are named like
   a key. So `EVAL_GEE_SERVICE_ACCOUNT` arrives and `EVAL_GEE_SERVICE_KEY` does not, and `gee-sentinel2` stops before its
-  download. Try its request by hand, see above, with `GEE_SERVICE_ACCOUNT` and `GEE_SERVICE_KEY` set.
+  download. Try its request by hand, see above: set `GEE_SERVICE_ACCOUNT` and `GEE_SERVICE_KEY`, and leave
+  out what the prompt says about the login.
 
 Never put a key in a case file.
 
