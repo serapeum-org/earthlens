@@ -24974,8 +24974,8 @@ glyph.cbar.set_label("SPI (ERA5, short-term)")</div>
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
 <h2 id="gdo-is-the-same-route-on-global-data">GDO is the same route, on global data<a class="anchor-link" href="#gdo-is-the-same-route-on-global-data">¶</a></h2><p>The European (EDO) and Global (GDO) observatories share a <strong>single</strong> Copernicus
 WCS map (<code>map=DO_WCS</code>); the coverages carry global data, so the "European vs
-global" split is purely the bounding box you pass. <code>gdo-smand</code> is the ensemble
-soil-moisture anomaly. Here we request it over the Horn of Africa — same call
+global" split is purely the bounding box you pass. <code>gdo-twsan</code> is the GRACE
+total-water-storage anomaly. Here we request it over the Horn of Africa — same call
 shape, same <code>list[Path]</code> result, a different corner of the same global grid.</p>
 </div>
 </div>
@@ -25001,10 +25001,10 @@ shape, same <code>list[Path]</code> result, a different corner of the same globa
 </div>
 <div class="highlight-ipynb hl-python"><pre><span></span><span class="n">gdo_paths</span> <span class="o">=</span> <span class="n">EarthLens</span><span class="p">(</span>
     <span class="n">data_source</span><span class="o">=</span><span class="s2">"drought"</span><span class="p">,</span>
-    <span class="n">dataset</span><span class="o">=</span><span class="s2">"gdo-smand"</span><span class="p">,</span>
+    <span class="n">dataset</span><span class="o">=</span><span class="s2">"gdo-twsan"</span><span class="p">,</span>
     <span class="n">variables</span><span class="o">=</span><span class="p">[],</span>
-    <span class="n">start</span><span class="o">=</span><span class="s2">"2024-06-21"</span><span class="p">,</span>
-    <span class="n">end</span><span class="o">=</span><span class="s2">"2024-06-21"</span><span class="p">,</span>
+    <span class="n">start</span><span class="o">=</span><span class="s2">"2024-06-01"</span><span class="p">,</span>
+    <span class="n">end</span><span class="o">=</span><span class="s2">"2024-06-01"</span><span class="p">,</span>
     <span class="n">lat_lim</span><span class="o">=</span><span class="p">[</span><span class="o">-</span><span class="mf">5.0</span><span class="p">,</span> <span class="mf">15.0</span><span class="p">],</span>
     <span class="n">lon_lim</span><span class="o">=</span><span class="p">[</span><span class="mf">30.0</span><span class="p">,</span> <span class="mf">52.0</span><span class="p">],</span>
     <span class="n">path</span><span class="o">=</span><span class="n">OUT</span><span class="p">,</span>
@@ -25014,16 +25014,16 @@ shape, same <code>list[Path]</code> result, a different corner of the same globa
 
 <span class="n">glyph</span> <span class="o">=</span> <span class="n">gdo</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span>
     <span class="n">cmap</span><span class="o">=</span><span class="s2">"BrBG"</span><span class="p">,</span>
-    <span class="n">title</span><span class="o">=</span><span class="s2">"GDO ensemble soil-moisture anomaly — Horn of Africa, 2024-06-21"</span><span class="p">,</span>
+    <span class="n">title</span><span class="o">=</span><span class="s2">"GDO GRACE total-water-storage anomaly — Horn of Africa, 2024-06"</span><span class="p">,</span>
 <span class="p">)</span>
-<span class="n">glyph</span><span class="o">.</span><span class="n">cbar</span><span class="o">.</span><span class="n">set_label</span><span class="p">(</span><span class="s2">"soil-moisture anomaly"</span><span class="p">)</span>
+<span class="n">glyph</span><span class="o">.</span><span class="n">cbar</span><span class="o">.</span><span class="n">set_label</span><span class="p">(</span><span class="s2">"total-water-storage anomaly"</span><span class="p">)</span>
 </pre></div>
 <div class="clipboard-copy-txt" id="cell-5">gdo_paths = EarthLens(
     data_source="drought",
-    dataset="gdo-smand",
+    dataset="gdo-twsan",
     variables=[],
-    start="2024-06-21",
-    end="2024-06-21",
+    start="2024-06-01",
+    end="2024-06-01",
     lat_lim=[-5.0, 15.0],
     lon_lim=[30.0, 52.0],
     path=OUT,
@@ -25033,9 +25033,9 @@ gdo = Dataset.read_file(gdo_paths[0])
 
 glyph = gdo.plot(
     cmap="BrBG",
-    title="GDO ensemble soil-moisture anomaly — Horn of Africa, 2024-06-21",
+    title="GDO GRACE total-water-storage anomaly — Horn of Africa, 2024-06",
 )
-glyph.cbar.set_label("soil-moisture anomaly")</div>
+glyph.cbar.set_label("total-water-storage anomaly")</div>
 </div>
 </div>
 </div>
