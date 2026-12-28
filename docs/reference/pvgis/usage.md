@@ -113,8 +113,9 @@ in-coverage points are kept.
 
 ## When PVGIS is down
 
-During an outage PVGIS sends every request to a web page instead of returning data. earthlens then raises
-`UpstreamUnavailableError`, for a single point and a bbox alike. Your request is fine, so try it again later:
+During an outage PVGIS answers with a server error (HTTP 5xx) or sends every request to a web page instead of
+returning data. earthlens then raises `UpstreamUnavailableError`, for a single point and a bbox alike. Your request is
+fine, so try it again later:
 
 ```python
 from earthlens.base import UpstreamUnavailableError

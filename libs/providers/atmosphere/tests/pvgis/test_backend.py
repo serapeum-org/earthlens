@@ -201,7 +201,7 @@ def _outage_page() -> requests.Response:
 
 
 class TestServiceOutage:
-    """Tests for a PVGIS outage served as an HTML page with status 200."""
+    """Tests for a PVGIS outage, served as an HTML page or as a 5xx status."""
 
     @pytest.mark.parametrize("tool", ["seriescalc", "tmy"])
     def test_html_page_raises_the_shared_outage_error(
@@ -219,9 +219,26 @@ class TestServiceOutage:
             excinfo.value.__cause__, requests.exceptions.JSONDecodeError
         ), "the original JSON error should stay chained"
 
-    def test_bbox_stops_at_the_first_outage_page(self, tmp_path, bind_session):
+    @pytest.mark.parametrize("status", [500, 503])
+    def test_server_error_raises_the_shared_outage_error(
+        self, tmp_path, bind_session, status
+    ):
+        """A 5xx is an outage that carries its status, not a coverage problem."""
+        bind_session(FakeResponse(json={"message": "try later"}, status_code=status))
+        backend = _backend(tmp_path)
+        with pytest.raises(UpstreamUnavailableError, match="try later") as excinfo:
+            backend.download(progress_bar=False)
+        assert excinfo.value.status_code == status
+        assert "coverage" not in str(excinfo.value)
+
+    @pytest.mark.parametrize(
+        "reply",
+        [_outage_page(), FakeResponse(text="Bad Gateway", status_code=502)],
+        ids=["html-page", "http-502"],
+    )
+    def test_bbox_stops_at_the_first_outage_reply(self, tmp_path, bind_session, reply):
         """A bbox sweep raises on an outage instead of skipping every point."""
-        session = bind_session(_outage_page())
+        session = bind_session(reply)
         backend = _backend(
             tmp_path,
             point=None,

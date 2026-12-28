@@ -26,9 +26,9 @@ out-of-coverage point returns an HTTP 4xx with a JSON `message`. For a
 multi-point bbox the point is skipped with a warning; for a single explicit
 point a `ValueError` naming the coordinate is raised.
 
-During an outage PVGIS redirects every request to an HTML page served with
-status 200. That raises the shared `UpstreamUnavailableError`, for a single
-point and a bbox alike.
+An outage raises the shared `UpstreamUnavailableError`, for a single point and
+a bbox alike. It shows up either as an HTTP 5xx, or as a redirect to an HTML
+page served with status 200.
 """
 
 from __future__ import annotations
@@ -297,9 +297,9 @@ class PVGIS(AbstractDataSource):
         Raises:
             ValueError: If a single explicit point is out of PVGIS coverage,
                 or the grid exceeds `max_points`.
-            UpstreamUnavailableError: If PVGIS is down and answers with a web
-                page instead of data. Retrying later is the fix; the request
-                itself is fine.
+            UpstreamUnavailableError: If PVGIS is down, so it answers with an
+                HTTP 5xx or a web page instead of data. Retrying later is the
+                fix; the request itself is fine.
         """
         self._limit = self.check_limit(limit)
         assert self._product is not None  # set by _initialize
@@ -413,8 +413,8 @@ class PVGIS(AbstractDataSource):
         Raises:
             ValueError: When a single explicit point is out of coverage; the
                 message names the coordinate and the PVGIS error.
-            UpstreamUnavailableError: When PVGIS answers below status 400 with
-                a body that is not JSON, as it does during an outage.
+            UpstreamUnavailableError: When PVGIS answers with an HTTP 5xx, or
+                below status 400 with a body that is not JSON.
         """
         assert self._product is not None  # set by _initialize
         lat = product.metadata["lat"]
@@ -422,6 +422,13 @@ class PVGIS(AbstractDataSource):
         params = product.metadata["params"]
         url = _helpers.build_url(self._product.endpoint, lat, lon, params)
         resp = _helpers.throttled_get(session, url, last_call=last_call)
+        if resp.status_code >= 500:
+            raise UpstreamUnavailableError(
+                f"PVGIS answered with HTTP {resp.status_code}; the service is likely "
+                "down. Retry later rather than changing the request. Response: "
+                f"{self._error_message(resp)!r}",
+                status_code=resp.status_code,
+            )
         if resp.status_code >= 400:
             message = self._error_message(resp)
             if single:
