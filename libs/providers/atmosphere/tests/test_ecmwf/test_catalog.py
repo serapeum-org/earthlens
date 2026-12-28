@@ -1101,6 +1101,12 @@ class TestCopernicusRenames:
         v = Catalog().get_variable(dataset, "river-discharge-in-the-last-24-hours")
         assert v.cds_variable == "average_river_discharge_in_the_last_24_hours"
 
+    @pytest.mark.parametrize("dataset", _GLOFAS_RENAMED)
+    def test_glofas_discharge_reads_avg_dis(self, dataset):
+        """The renamed CDS variable returns the `avg_dis` band, as historical does."""
+        v = Catalog().get_variable(dataset, "river-discharge-in-the-last-24-hours")
+        assert v.nc_variable == "avg_dis"
+
     def test_glofas_seasonal_reforecast_keeps_the_old_name(self):
         """`cems-glofas-seasonal-reforecast` still offers the old name upstream."""
         v = Catalog().get_variable(

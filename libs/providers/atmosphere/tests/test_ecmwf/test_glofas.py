@@ -114,7 +114,7 @@ class TestGlofasCatalog:
         var = Catalog().get_variable(_GLOFAS, _GLOFAS_CODE)
         assert var.endpoint == "ewds"
         assert var.grid_resolution == 0.05
-        assert var.nc_variable == "dis24"
+        assert var.nc_variable == "avg_dis"
 
 
 class TestCatalogFieldValidation:

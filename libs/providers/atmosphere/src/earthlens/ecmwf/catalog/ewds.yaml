@@ -46,7 +46,7 @@ datasets:
     variables:
       river-discharge-in-the-last-24-hours:
         cds_variable: average_river_discharge_in_the_last_24_hours
-        nc_variable: dis24
+        nc_variable: avg_dis
         units: m3 s-1
   cems-glofas-historical:
     endpoint: ewds
@@ -150,7 +150,7 @@ datasets:
     variables:
       river-discharge-in-the-last-24-hours:
         cds_variable: average_river_discharge_in_the_last_24_hours
-        nc_variable: dis24
+        nc_variable: avg_dis
         units: m**3 s**-1
   cems-glofas-seasonal:
     endpoint: ewds
@@ -164,7 +164,7 @@ datasets:
     variables:
       river-discharge-in-the-last-24-hours:
         cds_variable: average_river_discharge_in_the_last_24_hours
-        nc_variable: dis24
+        nc_variable: avg_dis
         units: m**3 s**-1
       runoff-water-equivalent:
         cds_variable: runoff_water_equivalent
