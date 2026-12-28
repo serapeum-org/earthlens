@@ -227,9 +227,15 @@ the scene stack directly — no spill to disk — and runs end to end
 The reduce reads the stack through `DatasetCollection.data`, which needs
 pyramids-core's `lazy` extra (dask). Install it with the `eedai` extra —
 `pip install earthlens[gee,eedai]` pulls `pyramids-core[lazy]` — so the full
-client-side-composite capability is present. A bare `earthlens[gee]` stays
-lean; a client-side reduce there raises pyramids-core's
-`OptionalPackageDoesNotExist` naming `pyramids-core[lazy]`.
+client-side-composite capability is present. A bare `earthlens[gee]` stays lean.
+
+On a bare `earthlens[gee]` install (no `pyramids-lazy`), the default
+`engine="auto"` cannot run the client-side reduce for an *image collection*, so
+it **falls back to Earth Engine** and composites the collection server-side — the
+download succeeds, no extra required. A single image needs no reduce and is still
+read through the fast EEDAI path. Only a **forced** `engine="eedai"` collection
+reduce raises pyramids-core's `OptionalPackageDoesNotExist` naming
+`pyramids-core[lazy]` there; install the `eedai` extra to run the reduce locally.
 
 What you gain: no 32768-px synchronous cap and no HTTP/zip round-trip,
 so `auto_split` is unnecessary. What to know before switching:
