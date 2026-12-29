@@ -86,7 +86,7 @@ class Dataset(SummarisedLeaf):
             `wcs`. A trailing slash is tolerated.
         dataset_id: The coverage / dataset id on that server
             (`"GEBCO_2020"`, `"etopo1_ice"`, or the WCS coverage
-            `"emodnet:mean"`).
+            `"emodnet__mean"`).
         variable: The single elevation band name in the grid (`"elevation"`
             for GEBCO / EMODnet, `"z"` for ETOPO1).
         native_resolution: Human-readable native cell size
