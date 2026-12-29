@@ -24265,13 +24265,13 @@ the tooling that supports catalog work.</p>
 <p>The catalog is a <strong>directory of per-family YAML files</strong>, mirroring
 the GEE-style layout under <code>src/earthlens/gee/catalog/</code>:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>src/earthlens/chc/catalog/
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>├── _index.yaml              # 145 lines — available_datasets: + regions:
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>├── _index.yaml              # 151 lines — available_datasets: + regions:
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>├── chirps-2.0.yaml          # 27 datasets — CHIRPS-2.0 global/regional/preliminary
 <a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>├── chirps-v3.yaml           # 11 datasets — CHIRPS v3 (final + preliminary)
 <a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>├── chirp.yaml               # 7 datasets — CHIRP + CHIRP v3
 <a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>├── chirts.yaml              # 7 datasets — CHIRTSdaily + CHIRTSmonthly
 <a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>├── gefs.yaml                # 16 datasets — CHIRPS-GEFS v3
-<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>├── indices.yaml             # 21 datasets — SPI/CHIRPS3 + SPEI (MERRA + FLDAS)
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>├── indices.yaml             # 17 datasets — SPI/CHIRPS3 + SPEI (MERRA + FLDAS)
 <a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>├── cmip6.yaml               # 16 datasets — CHC_CMIP6 scenario deltas
 <a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>└── derived.yaml             # 5 datasets — CHPclim v2, WBGT, CentennialTrends v1
 </code></pre></div>
@@ -24294,7 +24294,7 @@ loader dispatches on <code>path.is_dir()</code>.</p>
 <a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">wbgt-monthly</span>
 <a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">centennial-trends-v1-monthly</span>
 <a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">chc-cmip6-precip-daily-delta-2030-ssp245</span>
-<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="w">  </span><span class="c1"># … 97 entries total</span>
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="w">  </span><span class="c1"># … 106 entries total</span>
 <a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>
 <a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="nt">regions</span><span class="p">:</span>
 <a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="w">  </span><span class="nt">global</span><span class="p">:</span>

@@ -5820,6 +5820,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#when-pvgis-is-down" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When PVGIS is down
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -23917,6 +23928,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#when-pvgis-is-down" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When PVGIS is down
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -24086,6 +24108,25 @@ in pandas (<code>df.set_index("time").resample("1D").mean()</code>) for a coarse
 single out-of-coverage <code>point=</code> raises a <code>ValueError</code> naming the coordinate; an
 out-of-coverage point inside a bbox grid is skipped with a warning while the
 in-coverage points are kept.</p>
+<h2 id="when-pvgis-is-down"><a class="toclink" href="#when-pvgis-is-down">When PVGIS is down</a><a class="headerlink" href="#when-pvgis-is-down" title="Permanent link">#</a></h2>
+<p>During an outage PVGIS answers with a server error (HTTP 5xx) or sends every request to a web page instead of
+returning data. earthlens then raises <code>UpstreamUnavailableError</code>, for a single point and a bbox alike. Your request is
+fine, so try it again later:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">earthlens.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">UpstreamUnavailableError</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">earthlens.core</span><span class="w"> </span><span class="kn">import</span> <span class="n">EarthLens</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="k">try</span><span class="p">:</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>    <span class="n">series</span> <span class="o">=</span> <span class="n">EarthLens</span><span class="p">(</span>
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>        <span class="n">data_source</span><span class="o">=</span><span class="s2">&quot;pvgis&quot;</span><span class="p">,</span>
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>        <span class="n">start</span><span class="o">=</span><span class="s2">&quot;2020-01-01&quot;</span><span class="p">,</span>
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>        <span class="n">end</span><span class="o">=</span><span class="s2">&quot;2020-12-31&quot;</span><span class="p">,</span>
+<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>        <span class="n">variables</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;seriescalc&quot;</span><span class="p">],</span>
+<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>        <span class="n">point</span><span class="o">=</span><span class="p">(</span><span class="mf">45.0</span><span class="p">,</span> <span class="mf">8.0</span><span class="p">),</span>
+<a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a>        <span class="n">path</span><span class="o">=</span><span class="s2">&quot;pvgis_out&quot;</span><span class="p">,</span>
+<a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a>    <span class="p">)</span><span class="o">.</span><span class="n">download</span><span class="p">()</span>
+<a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a><span class="k">except</span> <span class="n">UpstreamUnavailableError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+<a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a>    <span class="nb">print</span><span class="p">(</span><span class="n">error</span><span class="p">)</span>
+</code></pre></div>
 
 
 

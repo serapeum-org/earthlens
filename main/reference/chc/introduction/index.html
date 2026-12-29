@@ -24003,7 +24003,7 @@ different in two ways:</p>
   consults <code>earthlens.chc.Catalog</code> and substitutes per-date
   placeholders against the templates the catalog declares.</li>
 </ul>
-<p>The result: any CHC dataset addressable in the catalog (97 today, of
+<p>The result: any CHC dataset addressable in the catalog (106 today, of
 which only ~40 are CHIRPS-the-product) is one
 <code>CHIRPS(variables={"&lt;ds-key&gt;": [...]})</code> away.</p>
 <h2 id="the-product-line"><a class="toclink" href="#the-product-line">The product line</a><a class="headerlink" href="#the-product-line" title="Permanent link">#</a></h2>
@@ -24070,9 +24070,9 @@ which only ~40 are CHIRPS-the-product) is one
 </tr>
 <tr>
 <td><strong>SPI / CHIRPS3</strong></td>
-<td>9</td>
+<td>5</td>
 <td><code>spi</code> (standardised precipitation index)</td>
-<td>pentadal at 1 / 2 / 5 / 6 / 9 / 12 / 15 / 18 / 21-month windows</td>
+<td>pentadal at 1 / 2 / 6 / 12 / 18-pentad windows</td>
 <td>1981-present, ±50°</td>
 </tr>
 <tr>
@@ -24139,7 +24139,7 @@ never has to think about it.</p>
 <a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>├── cmip6.yaml           # 16 datasets (CHC_CMIP6 scenario deltas)
 <a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>├── derived.yaml         # 5 datasets (CHPclim + WBGT + CenTrends)
 <a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>├── gefs.yaml            # 16 datasets (CHIRPS-GEFS v3)
-<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>└── indices.yaml         # 21 datasets (SPI + SPEI MERRA/FLDAS)
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>└── indices.yaml         # 17 datasets (SPI + SPEI MERRA/FLDAS)
 </code></pre></div>
 <p><code>_index.yaml</code> carries an informational walk-order list of every dataset
 key and the <code>regions:</code> block (9 named geographic-coverage profiles —
