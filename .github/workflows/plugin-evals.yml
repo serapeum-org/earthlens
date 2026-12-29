@@ -57,12 +57,15 @@ jobs:
           "$HOME/.local/bin/claude" --version
 
       - name: Install earthlens
+        # Only earthlens is built here. `--no-build` stops every other package from running a setup script.
         run: |
           sudo install -d -o "$(id -un)" "$FOLDER"
           mkdir "$FOLDER/tmp"
           cp -r "$GITHUB_WORKSPACE" "$FOLDER/repo"
-          uv sync --project "$FOLDER/repo" --locked --no-dev --no-editable \
+          uv sync --locked --no-dev --no-install-workspace --no-build \
             --extra s3 --extra stac --extra fdsn --extra ecmwf --extra gee
+          uv build --all-packages --wheel --out-dir "$FOLDER/wheels"
+          uv pip install --python "$UV_PROJECT_ENVIRONMENT" --no-deps --no-build "$FOLDER"/wheels/*.whl
 
       - name: Set up the sandbox
         # Ubuntu does not let bubblewrap start without this profile. It is the one from Claude Code's docs.
