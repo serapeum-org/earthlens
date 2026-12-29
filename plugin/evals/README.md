@@ -74,8 +74,9 @@ Results go to `plugin/evals/results/`, which git ignores.
 
 ## On GitHub
 
-The workflow [`Plugin - Evals`](../../.github/workflows/plugin-evals.yml) runs the `chat` and `live` cases when you start
-it. Choose a branch in the Actions tab, or use a terminal:
+The workflow [`Plugin - Evals`](../../.github/workflows/plugin-evals.yml) runs the `chat` and `live` cases when you
+start it. Choose a branch in the Actions tab, or use a terminal. One run can wait for another, and a third start cancels
+the waiting one.
 
 ```bash
 gh workflow run plugin-evals.yml

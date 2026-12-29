@@ -22,7 +22,8 @@ on:
     paths:
       - ".github/workflows/plugin-evals.yml"
 
-# Manual runs wait for each other, because they share the limits of one subscription.
+# One manual run at a time, because they share the limits of one subscription. One more can wait: GitHub
+# cancels it when a third is started.
 concurrency:
   group: >-
     ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || 'manual' }}
