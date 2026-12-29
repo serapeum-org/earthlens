@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import re
 import shutil
 from pathlib import Path
 
@@ -29,6 +30,13 @@ def _write_raster(path: Path, values: np.ndarray) -> Path:
     )
     dataset.io.to_file(str(path))
     return path
+
+
+def _is_seen(case: str, output: str) -> bool:
+    """Return whether an eval case finds the script's output in the record of a session."""
+    grader = _PLUGIN / "evals" / case / "graders" / "checked-after-download.md"
+    pattern = re.search(r"pattern: '(.+)'", grader.read_text(encoding="utf-8"))
+    return re.search(pattern[1], json.dumps({"content": output})) is not None
 
 
 class _Era5File:
@@ -156,3 +164,35 @@ class TestMain:
         assert inspect_file.main([str(_SAMPLES / "station.geojson")]) == 0
         assert inspect_file.main([]) == 1
         assert "usage:" in capsys.readouterr().err
+
+
+class TestEvalChecks:
+    """The eval cases recognise what the script prints for a downloaded file."""
+
+    @pytest.mark.parametrize(
+        "case", ["elevation-polygon", "gee-sentinel2", "sentinel2-no-login"]
+    )
+    @pytest.mark.parametrize(("value", "seen"), [(7.0, True), (-9999.0, False)])
+    def test_raster_needs_data(self, case, value, seen, tmp_path, capsys):
+        """A GeoTIFF counts as checked only when it holds data."""
+        values = np.full((2, 2), value, dtype="float32")
+        inspect_file.main([str(_write_raster(tmp_path / "tile.tif", values))])
+        assert _is_seen(case, capsys.readouterr().out) is seen
+
+    def test_netcdf(self, tmp_path, monkeypatch, capsys):
+        """The counts of a NetCDF file sit one level deeper, and are still found."""
+        raster = _write_raster(tmp_path / "t.tif", np.ones((2, 2), dtype="float32"))
+        path = tmp_path / "era5.nc"
+        path.touch()
+        monkeypatch.setattr(
+            inspect_file.NetCDF, "read_file", lambda _path: _Era5File(raster)
+        )
+        inspect_file.main([str(path)])
+        assert _is_seen("era5-temperature", capsys.readouterr().out)
+
+    def test_vector_and_guide(self, capsys):
+        """Features are found, and the words of the guide alone are not enough."""
+        inspect_file.main([str(_SAMPLES / "station.geojson")])
+        assert _is_seen("earthquakes-japan", capsys.readouterr().out)
+        guide = _SCRIPT.parents[1] / "SKILL.md"
+        assert not _is_seen("elevation-polygon", guide.read_text(encoding="utf-8"))

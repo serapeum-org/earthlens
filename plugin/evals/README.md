@@ -19,10 +19,16 @@ downloads anything:
 claude plugin eval plugin --tag chat --scaffold --no-publish --max-cost-usd 3
 ```
 
-**Live cases** (tag `live`). These run commands and download data. They need no login:
+**Live cases** (tag `live`). These run commands and download data. They need no login. Give them an
+environment and a temporary folder of their own. The sandbox blocks your home folder, `/tmp`, `/var/tmp` and
+`/dev/shm`, so make a folder somewhere else, for example:
 
 ```bash
-uv run --locked --no-dev --extra s3 --extra stac --extra fdsn --extra ecmwf --extra gee \
+sudo install -d -o "$USER" /srv/earthlens-eval
+export UV_PROJECT_ENVIRONMENT=/srv/earthlens-eval/env TMPDIR=/srv/earthlens-eval/tmp
+mkdir -p "$TMPDIR"
+uv run --locked --no-dev --no-editable --reinstall \
+    --extra s3 --extra stac --extra fdsn --extra ecmwf --extra gee \
     claude plugin eval plugin --tag live --scaffold --no-publish --max-cost-usd 10 \
     --allow-tools Bash Write \
     "WebFetch(domain:copernicus-dem-90m.s3.eu-central-1.amazonaws.com)" \
@@ -31,7 +37,19 @@ uv run --locked --no-dev --extra s3 --extra stac --extra fdsn --extra ecmwf --ex
     "WebFetch(domain:earthquake.usgs.gov)"
 ```
 
-`uv run` puts the `earthlens` from this checkout on the path.
+`uv run` puts the `earthlens` from this checkout on the path. Three parts of the command are easy to leave out:
+
+- `--no-editable` installs a copy of earthlens. The sandbox hides the checkout, so an earthlens that only links to it
+  fails with `No module named 'earthlens.cli'`.
+- `--reinstall` makes that copy again. Without it, uv keeps the old copy after a change in the source, and the cases
+  test the old code.
+- `TMPDIR` must not be `/tmp`, the usual folder. Claude Code 2.1.358 puts each case there and also forbids writing
+  there, so no command can save a file: `Read-only file system`. This is a
+  [known bug](https://github.com/anthropics/claude-code/issues/104631).
+
+In WSL, also leave the Windows folders out of `PATH`, for example with
+`export PATH="$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin"`. With them, a case can stop with "examining the PATH
+directories took longer than 5s".
 
 **Live cases with a login** (tag `live-key`). Use the same command with `--tag live-key`, and allow these domains:
 
@@ -45,10 +63,12 @@ Live cases run in a sandbox, which has three effects:
 - They need Linux, macOS or WSL2. Claude Code refuses to run a shell in a test on native Windows.
 - They only reach the domains in `--allow-tools`, and only over HTTPS. **`chc` cannot work there**, because earthlens
   fetches it over FTP. See "By hand" below.
-- They cannot read your home folder. Keep the checkout, its environment and its Python somewhere else.
+- They cannot read your home folder. Keep the checkout, its environment and its Python somewhere else
+  (`UV_PYTHON_INSTALL_DIR` sets the folder for a Python that uv installs).
 
-> The live cases have not run in the sandbox yet. Their requests were tried by hand outside it, except ERA5 with a
-> login.
+> With 0.37.0, the five `live` cases score 1.0 in three of three runs, in Ubuntu 24.04 on WSL2. The two `live-key` cases
+> have not passed in the sandbox: `gee-sentinel2` cannot get its key there, see "Logins", and `era5-temperature` has not
+> run.
 
 Results go to `plugin/evals/results/`, which git ignores.
 
@@ -79,9 +99,10 @@ login unless you give it one, which is what the "no key" case needs.
   cp "$real_home/.cdsapirc" "$HOME/.cdsapirc"
   ```
 
-- **Earth Engine:** only variables that start with `EVAL_` reach a case. Export `EVAL_GEE_SERVICE_ACCOUNT` and
-  `EVAL_GEE_SERVICE_KEY`, and ask in the case's prompt to give them to earthlens as `GEE_SERVICE_ACCOUNT` and
-  `GEE_SERVICE_KEY`. Keep the key file outside your home folder, because the sandbox cannot read it there.
+- **Earth Engine:** only variables that start with `EVAL_` reach a case, and the sandbox hides those that are named like
+  a key. So `EVAL_GEE_SERVICE_ACCOUNT` arrives and `EVAL_GEE_SERVICE_KEY` does not, and `gee-sentinel2` stops before its
+  download. Try its request by hand, see above: set `GEE_SERVICE_ACCOUNT` and `GEE_SERVICE_KEY`, and leave
+  out what the prompt says about the login.
 
 Never put a key in a case file.
 
@@ -92,3 +113,5 @@ Never put a key in a case file.
    (`basin_utm.shp`), and a single point (`station.geojson`).
 3. Tag it `chat`, `live` or `live-key`. A `chat` case must not list `Bash` in `allowed_tools`.
 4. Add one file per check in `graders/`. Prefer checks on files and commands. Use an `llm` check only for wording.
+   Claude often does several steps in one command, and `tool_order` only accepts separate ones. To check a step, look
+   for its output with a `regex` check on the `trace`, as `checked-after-download.md` does.
