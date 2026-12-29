@@ -93,8 +93,9 @@ gh workflow run plugin-evals.yml -f branch='fix/my-change' -f model=claude-opus-
 Claude Haiku 5.5 always judges the checks of the wording. In the Actions tab, an empty `branch` tests the branch that is
 selected in the menu above it.
 
-It leaves out the comparison without the plugin, and has the cost limits of the commands above. The job fails when a
-case scores below 1.0. The log shows the result of every check, and the answer that failed a check of the wording.
+The workflow leaves out the comparison without the plugin, and has the cost limits of the commands above. The job fails
+when a case scores below 1.0. The log shows the result of every check, and the answer that failed a check of the
+wording.
 
 The workflow needs a login for Claude, once a year:
 
