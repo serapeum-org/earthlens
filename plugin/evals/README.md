@@ -4,8 +4,8 @@ Each folder here is one request to Claude, with checks on what it does. They are
 [`claude plugin eval`](https://code.claude.com/docs/en/plugin-evals), which also runs every case without the plugin, to
 show whether the plugin helps.
 
-The cases cost tokens, and the live ones use real data services. Run them by hand before a release. They are not part
-of CI.
+The cases cost tokens, and the live ones use real data services. Run them before a release, on your computer or on
+GitHub. No pull request runs them.
 
 ## Run them
 
@@ -71,6 +71,27 @@ Live cases run in a sandbox, which has three effects:
 > run.
 
 Results go to `plugin/evals/results/`, which git ignores.
+
+## On GitHub
+
+The workflow [`Plugin - Evals`](../../.github/workflows/plugin-evals.yml) runs the `chat` and `live` cases when you start
+it. Choose a branch in the Actions tab, or use a terminal:
+
+```bash
+gh workflow run plugin-evals.yml
+gh workflow run plugin-evals.yml -f case='earthquakes-japan' -f runs=1
+```
+
+It leaves out the comparison without the plugin, and has the cost limits of the commands above. The log shows the result
+of every check. The job fails when a case scores below 1.0.
+
+The workflow needs a login for Claude, once a year:
+
+1. Run `claude setup-token` in your own terminal. It prints a token for your Claude subscription.
+2. Run `gh secret set CLAUDE_CODE_OAUTH_TOKEN` and paste the token.
+
+The runs count against the limits of that subscription. At a limit, the cases score 0. Everyone who can push to this
+repository can use the token in a workflow.
 
 ## By hand
 

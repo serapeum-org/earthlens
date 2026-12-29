@@ -11,6 +11,7 @@ from typing import Any
 
 import pytest
 import typer
+import yaml
 from typer.testing import CliRunner
 
 from earthlens.cli.app import app
@@ -210,6 +211,22 @@ def test_the_earthquake_example_passes_its_eval():
     expected = re.findall(r"input_match: '(.+)'", grader)
     assert len(expected) == 1
     assert any(re.search(expected[0], command) for command in _COMMANDS)
+
+
+def test_the_evals_workflow_runs_the_documented_command():
+    """The workflow installs and allows what the README does, and a pull request gets no token."""
+    readme = (_PLUGIN / "evals" / "README.md").read_text(encoding="utf-8")
+    blocks = re.findall(r"```bash\n(.*?)```", readme, re.DOTALL)
+    documented = next(block for block in blocks if "--tag live " in block)
+    path = _PLUGIN.parent / ".github" / "workflows" / "plugin-evals.yml"
+    workflow = path.read_text(encoding="utf-8")
+    for option in (r"--extra (\w+)", r"WebFetch\(domain:(.+?)\)"):
+        assert re.findall(option, workflow) == re.findall(option, documented) != []
+    steps = yaml.safe_load(workflow)["jobs"]["evals"]["steps"]
+    with_secret = [step for step in steps if "secrets." in str(step)]
+    assert [step["if"] for step in with_secret] == [
+        "github.event_name == 'workflow_dispatch'"
+    ]
 
 
 def test_credential_sources_exist():
