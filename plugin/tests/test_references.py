@@ -229,6 +229,26 @@ def test_the_evals_workflow_runs_the_documented_command():
     ]
 
 
+def test_the_evals_workflow_has_the_documented_options():
+    """The README lists the options of the workflow with their defaults, and every model."""
+    readme = (_PLUGIN / "evals" / "README.md").read_text(encoding="utf-8")
+    section = readme.split("\n## On GitHub\n")[1].split("\n## ")[0]
+    documented = dict(re.findall(r"(?m)^\| `(\w+)` \| `?([^`|]+?)`? \|", section))
+    path = _PLUGIN.parent / ".github" / "workflows" / "plugin-evals.yml"
+    workflow = path.read_text(encoding="utf-8")
+    # YAML reads the key `on` as `True`.
+    options = yaml.safe_load(workflow)[True]["workflow_dispatch"]["inputs"]
+    defaults = {
+        name: str(option.get("default", "main")) for name, option in options.items()
+    }
+    assert defaults == documented
+    assert all(f"`{model}`" in section for model in options["model"]["options"])
+    assert '--model "$MODEL"' in workflow
+    assert (
+        "ref: ${{ inputs.branch && format('refs/heads/{0}', inputs.branch)" in workflow
+    )
+
+
 def test_credential_sources_exist():
     """Every source in the credentials guide is a real one."""
     guide = (_GUIDES / "credentials.md").read_text(encoding="utf-8")
