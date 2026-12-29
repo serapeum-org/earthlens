@@ -451,7 +451,7 @@ def test_download(
     chirps_base_dir: str,
     number_downloaded_files: int,
 ):
-    test_create_chirps_object.download()
+    test_create_chirps_object.download(errors="raise")
 
     # New filename scheme is `<dataset-key>_<variable>_<date>.tif`.
     filelist = glob.glob(

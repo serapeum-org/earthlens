@@ -25,6 +25,10 @@ PVGIS is **not global** (high latitudes / open sea are excluded): an
 out-of-coverage point returns an HTTP 4xx with a JSON `message`. For a
 multi-point bbox the point is skipped with a warning; for a single explicit
 point a `ValueError` naming the coordinate is raised.
+
+An outage raises the shared `UpstreamUnavailableError`, for a single point and
+a bbox alike. It shows up either as an HTTP 5xx, or as a redirect to an HTML
+page served with status 200.
 """
 
 from __future__ import annotations
@@ -41,6 +45,7 @@ from earthlens.base import (
     OutputKind,
     RemoteProduct,
     TemporalExtent,
+    UpstreamUnavailableError,
 )
 from earthlens.pvgis import _helpers
 from earthlens.pvgis.catalog import Catalog, Product
@@ -292,6 +297,9 @@ class PVGIS(AbstractDataSource):
         Raises:
             ValueError: If a single explicit point is out of PVGIS coverage,
                 or the grid exceeds `max_points`.
+            UpstreamUnavailableError: If PVGIS is down, so it answers with an
+                HTTP 5xx or a web page instead of data. Retrying later is the
+                fix; the request itself is fine.
         """
         self._limit = self.check_limit(limit)
         assert self._product is not None  # set by _initialize
@@ -348,6 +356,11 @@ class PVGIS(AbstractDataSource):
             list[pd.DataFrame | None]: One frame per in-coverage point (same
                 order); `None` where a multi-point bbox skipped a point.
                 Truncated when `limit=` was passed to `download`.
+
+        Raises:
+            ValueError: When a single explicit point is out of coverage.
+            UpstreamUnavailableError: When PVGIS is down. A bbox sweep stops at
+                the first such reply rather than skipping every point.
         """
         from tqdm import tqdm
 
@@ -400,6 +413,8 @@ class PVGIS(AbstractDataSource):
         Raises:
             ValueError: When a single explicit point is out of coverage; the
                 message names the coordinate and the PVGIS error.
+            UpstreamUnavailableError: When PVGIS answers with an HTTP 5xx, or
+                below status 400 with a body that is not JSON.
         """
         assert self._product is not None  # set by _initialize
         lat = product.metadata["lat"]
@@ -407,6 +422,13 @@ class PVGIS(AbstractDataSource):
         params = product.metadata["params"]
         url = _helpers.build_url(self._product.endpoint, lat, lon, params)
         resp = _helpers.throttled_get(session, url, last_call=last_call)
+        if resp.status_code >= 500:
+            raise UpstreamUnavailableError(
+                f"PVGIS answered with HTTP {resp.status_code}; the service is likely "
+                "down. Retry later rather than changing the request. Response: "
+                f"{self._error_message(resp)!r}",
+                status_code=resp.status_code,
+            )
         if resp.status_code >= 400:
             message = self._error_message(resp)
             if single:
@@ -416,7 +438,15 @@ class PVGIS(AbstractDataSource):
                 )
             logger.warning(f"PVGIS skipped point (lat={lat}, lon={lon}): {message}")
             return None
-        payload = resp.json()
+        try:
+            payload = resp.json()
+        except requests.exceptions.JSONDecodeError as exc:
+            raise UpstreamUnavailableError(
+                f"PVGIS answered with something other than JSON ({resp.url}); the "
+                "service is likely down. Retry later rather than changing the "
+                "request.",
+                status_code=resp.status_code,
+            ) from exc
         if self._product.tool == "tmy":
             df = _helpers.parse_tmy(payload)
         else:

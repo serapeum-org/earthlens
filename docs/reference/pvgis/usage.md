@@ -110,3 +110,26 @@ PVGIS is **not global** — high latitudes and open sea are excluded. A
 single out-of-coverage `point=` raises a `ValueError` naming the coordinate; an
 out-of-coverage point inside a bbox grid is skipped with a warning while the
 in-coverage points are kept.
+
+## When PVGIS is down
+
+During an outage PVGIS answers with a server error (HTTP 5xx) or sends every request to a web page instead of
+returning data. earthlens then raises `UpstreamUnavailableError`, for a single point and a bbox alike. Your request is
+fine, so try it again later:
+
+```python
+from earthlens.base import UpstreamUnavailableError
+from earthlens.core import EarthLens
+
+try:
+    series = EarthLens(
+        data_source="pvgis",
+        start="2020-01-01",
+        end="2020-12-31",
+        variables=["seriescalc"],
+        point=(45.0, 8.0),
+        path="pvgis_out",
+    ).download()
+except UpstreamUnavailableError as error:
+    print(error)
+```

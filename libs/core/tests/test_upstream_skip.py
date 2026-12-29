@@ -54,6 +54,27 @@ _CASES = [
     (RuntimeError("AccessDenied: Access Denied"), False),
     (Exception("CURL error: Empty reply from server"), True),
     (Exception("429 Client Error: Too Many Requests"), True),
+    # Connection failures from SDKs whose errors are not a ConnectionError:
+    # aiohttp (eea_aq), DuckDB (overture) and obspy (fdsn, wrapped by the backend).
+    (OSError("Cannot connect to host x.net:443 ssl:default [timed out]"), True),
+    (Exception("IO Error: Could not connect to server error for HTTP GET"), True),
+    (
+        RuntimeError(
+            "all 1 FDSN provider query(ies) failed: 'USGS' (FDSNNoServiceException: "
+            "No FDSN services could be discovered at 'https://x')"
+        ),
+        True,
+    ),
+    # dataretrieval (usgs_water), GDAL's curl (nwm) and botocore, whose errors
+    # the nwm CLI verbs hand back as text.
+    (Exception("Could not reach the service at https://x: handshake timed out"), True),
+    (RuntimeError("CURL error: Connection timed out after 2034 milliseconds"), True),
+    (RuntimeError('Connect timeout on endpoint URL: "https://x"'), True),
+    (RuntimeError('Could not connect to the endpoint URL: "https://x"'), True),
+    # The same SDKs answering, but refusing the request, stay real failures.
+    (RuntimeError("An error occurred (NoSuchBucket) when calling ListObjects"), False),
+    (Exception("Binder Error: Referenced column 'x' not found"), False),
+    (RuntimeError("all 1 FDSN provider query(ies) failed: 'USGS' (bad query)"), False),
     (ValueError("Request for 'eac4' does not match any constraint entry"), False),
     (AssertionError("expected at least one feature"), False),
     (Exception("400 Client Error: Bad Request for url: https://x"), False),

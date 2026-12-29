@@ -23,7 +23,7 @@ metadata. Browse it from Python:
 from earthlens.chc import Catalog
 
 cat = Catalog()
-len(cat.datasets)                       # 97 curated entries
+len(cat.datasets)                       # 106 curated entries
 "global-daily" in cat.datasets          # True (CHIRPS-2.0 global daily)
 "wbgt-monthly" in cat.datasets          # True (WBGT)
 

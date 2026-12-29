@@ -103,6 +103,7 @@ def _fetch(dataset, variable, start, end, resolution, tmp_path, runner, budget_s
     return out[0]
 
 
+@pytest.mark.requires_host("ecds.ecmwf.int")
 class TestEcdsE2E:
     """Live retrieves on the ECDS endpoint."""
 
@@ -175,6 +176,7 @@ class TestEcdsE2E:
         )
 
 
+@pytest.mark.requires_host("xds.ecmwf.int")
 class TestXdsE2E:
     """Live retrieves on the XDS endpoint."""
 
