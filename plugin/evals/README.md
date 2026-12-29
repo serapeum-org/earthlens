@@ -75,13 +75,23 @@ Results go to `plugin/evals/results/`, which git ignores.
 ## On GitHub
 
 The workflow [`Plugin - Evals`](../../.github/workflows/plugin-evals.yml) runs the `chat` and `live` cases when you
-start it. Choose a branch in the Actions tab, or use a terminal. One run can wait for another, and a third start cancels
-the waiting one.
+start it, in the Actions tab or in a terminal. One run can wait for another, and a third start cancels the waiting one.
 
 ```bash
 gh workflow run plugin-evals.yml
 gh workflow run plugin-evals.yml -f case='earthquakes-japan' -f runs=1
+gh workflow run plugin-evals.yml -f branch='fix/my-change' -f model=claude-opus-5-6
 ```
+
+| Option | Default | Meaning |
+|---|---|---|
+| `branch` | `main` | The branch of this repository to test: its plugin, its cases and its earthlens |
+| `case` | `*` | One case, or a pattern such as `era5*` |
+| `model` | `claude-sonnet-5-6` | The model that does the work, also `claude-opus-5-6` or `claude-haiku-5-5` |
+| `runs` | 3 | Runs per case |
+
+Claude Haiku 5.5 always judges the checks of the wording. In the Actions tab, an empty `branch` tests the branch that is
+selected in the menu above it.
 
 It leaves out the comparison without the plugin, and has the cost limits of the commands above. The job fails when a
 case scores below 1.0. The log shows the result of every check, and the answer that failed a check of the wording.

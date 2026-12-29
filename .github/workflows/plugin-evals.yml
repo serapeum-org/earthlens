@@ -11,9 +11,16 @@ permissions:
 on:
   workflow_dispatch:
     inputs:
+      branch:
+        description: Branch to test. Empty tests the one selected above.
       case:
         description: One case, or a pattern such as `era5*`. `*` runs all of them.
         default: "*"
+      model:
+        description: Model that does the work
+        type: choice
+        default: claude-sonnet-5-6
+        options: [claude-sonnet-5-6, claude-opus-5-6, claude-haiku-5-5]
       runs:
         description: Runs per case
         type: number
@@ -42,6 +49,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # `refs/heads/` keeps this to the branches of this repository, because the code runs with the token.
+          ref: ${{ inputs.branch && format('refs/heads/{0}', inputs.branch) }}
           persist-credentials: false
 
       - uses: astral-sh/setup-uv@11f9893b081a58869d3b5fccaea48c9e9e46f990 # v8.3.2
@@ -93,6 +102,7 @@ jobs:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           DISABLE_AUTOUPDATER: "1"
           CASE: ${{ inputs.case }}
+          MODEL: ${{ inputs.model }}
           RUNS: ${{ inputs.runs }}
         run: |
           if [ -z "$CLAUDE_CODE_OAUTH_TOKEN" ]; then
@@ -119,8 +129,10 @@ jobs:
                 "WebFetch(domain:earthquake.usgs.gov)"
               )
             fi
+            # Both models are fixed, so that a new default of Claude Code does not change the scores.
             uv run --no-sync claude plugin eval plugin --tag "$TAG" --case "$CASE" --runs "$RUNS" \
-              --ablation none --trust-plugin --scaffold --no-publish "${LIMITS[@]}" || RESULT=failed
+              --model "$MODEL" --judge-model claude-haiku-5-5 --ablation none --trust-plugin --scaffold \
+              --no-publish "${LIMITS[@]}" || RESULT=failed
           done
           if [ "$RESULT" = failed ]; then
             # The results are lost with the runner. `| ` keeps a line of an answer from being a command to GitHub.
