@@ -1,4 +1,8 @@
 name: Plugin - Evals
+# An empty name lets GitHub use the title of the pull request.
+run-name: >-
+  ${{ github.event_name == 'workflow_dispatch'
+  && format('Plugin - Evals: {0}, {1}, {2}', inputs.branch || github.ref_name, inputs.model, inputs.case) || '' }}
 
 # Runs the cases in `plugin/evals/` that need no login to a data service (tags `chat` and `live`).
 # It is started by hand, because a run counts against the limits of a Claude subscription and
