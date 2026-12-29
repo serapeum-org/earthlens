@@ -1,10 +1,10 @@
 """FDSN seismic-event backend.
 
-Thin wrapper over `obspy.clients.fdsn` that queries the IRIS
-FDSN-event web service across six seismological networks — USGS
+Thin wrapper over `obspy.clients.fdsn` that queries the
+FDSN-event web service across five seismological networks — USGS
 (ComCat), EMSC (seismicportal), INGV (Italian seismic + volcano),
-EarthScope (ex-IRIS DMC), ISC (global reviewed bulletin), and GeoNet
-(New Zealand) — and returns the matched events as a pyramids
+ISC (global reviewed bulletin), and GeoNet (New Zealand) — and returns
+the matched events as a pyramids
 `pyramids.feature.collection.FeatureCollection` of point
 features (CRS `EPSG:4326`).
 
@@ -46,7 +46,7 @@ Examples:
         ```python
         >>> from earthlens.fdsn import Catalog
         >>> sorted(Catalog().providers)
-        ['EARTHSCOPE', 'EMSC', 'GEONET', 'INGV', 'ISC', 'USGS']
+        ['EMSC', 'GEONET', 'INGV', 'ISC', 'USGS']
 
         ```
 """

@@ -1,9 +1,9 @@
 """Provider dispatch table for the FDSN seismic-event backend.
 
 FDSN is a fixed query protocol, not a curated dataset catalogue, so
-this "catalog" is deliberately tiny: a six-row map from a user-facing
-network name (`"USGS"`, `"EMSC"`, `"INGV"`, `"EARTHSCOPE"`, `"ISC"`,
-`"GEONET"`) to the obspy `URL_MAPPINGS` key plus a little metadata.
+this "catalog" is deliberately tiny: a five-row map from a user-facing
+network name (`"USGS"`, `"EMSC"`, `"INGV"`, `"ISC"`, `"GEONET"`) to
+the obspy `URL_MAPPINGS` key plus a little metadata.
 Adding another network later (ORFEUS, GFZ, …) is a hand-edit of one
 YAML row. There is no `probe` handler and no `tools/fdsn/` directory,
 but the backend does ship `refresh` and `validate` handlers in
@@ -186,7 +186,7 @@ class Catalog(AbstractCatalog[Provider]):
             >>> from earthlens.fdsn import Catalog
             >>> cat = Catalog()
             >>> len(cat)
-            6
+            5
             >>> "USGS" in cat
             True
             >>> cat["USGS"].fdsn_id
@@ -212,7 +212,7 @@ class Catalog(AbstractCatalog[Provider]):
             >>> Catalog().get_provider("USG")
             Traceback (most recent call last):
                 ...
-            ValueError: 'USG' is not a registered provider. Known providers: ['EARTHSCOPE', 'EMSC', 'GEONET', 'INGV', 'ISC', 'USGS']. Did you mean 'USGS'?
+            ValueError: 'USG' is not a registered provider. Known providers: ['EMSC', 'GEONET', 'INGV', 'ISC', 'USGS']. Did you mean 'USGS'?
 
             ```
     """

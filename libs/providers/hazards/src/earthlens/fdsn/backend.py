@@ -1,11 +1,10 @@
 """Backend that queries FDSN-event seismological networks via obspy.
 
 `FDSN(AbstractDataSource)` fetches earthquake / seismic-event catalogs
-from the six IRIS-FDSN-event networks earthlens ships with — USGS
+from the five FDSN-event networks earthlens ships with — USGS
 (ComCat), EMSC (seismicportal), INGV (Italian seismic + volcano),
-EarthScope (ex-IRIS DMC), ISC (global reviewed bulletin), and GeoNet
-(New Zealand) — through one `obspy.clients.fdsn.Client` per network,
-because they all speak the identical FDSN-event web-service
+ISC (global reviewed bulletin), and GeoNet (New Zealand) — through one
+`obspy.clients.fdsn.Client` per network, because they all speak the identical FDSN-event web-service
 standard. Each provider key in `variables` becomes one server-side
 `get_events` call, or two for GeoNet when the box crosses 0 degrees
 longitude; the per-network `obspy.core.event.Catalog` is mapped
@@ -269,10 +268,9 @@ class FDSN(AbstractDataSource):
             min_magnitude: Lower magnitude bound. `None` (the default)
                 falls back per network to that provider's
                 `default_min_magnitude` catalog value (USGS / EMSC /
-                EarthScope / ISC = 4.5, INGV = 2.0, GeoNet = 3.0), so
-                each regional network keeps a sensible floor. Pass an
-                explicit number to override every network with one
-                bound.
+                ISC = 4.5, INGV = 2.0, GeoNet = 3.0), so each regional
+                network keeps a sensible floor. Pass an explicit number
+                to override every network with one bound.
             max_magnitude: Upper magnitude bound, or `None`.
             min_depth: Lower depth bound in kilometres, or `None`.
             max_depth: Upper depth bound in kilometres, or `None`.

@@ -6,7 +6,7 @@ The [FDSN](https://www.fdsn.org/) (International Federation of Digital
 Seismograph Networks) **event web service** is the common standard that
 seismological data centres expose for querying earthquake (and other
 seismic-event) catalogs. earthlens ships a single `fdsn` backend that
-speaks this standard to six networks through one
+speaks this standard to five networks through one
 [`obspy`](https://docs.obspy.org/) client — because they all answer the
 identical FDSN-event protocol, one code path covers them all.
 
@@ -40,7 +40,7 @@ imagery). FDSN is different in two ways that shape the backend:
 
 - **There is no dataset catalog to curate.** FDSN is a *fixed query
   protocol*, not a 600-dataset archive. The entire "catalog" is a
-  six-row provider-dispatch table mapping a user-facing network name
+  five-row provider-dispatch table mapping a user-facing network name
   to an `obspy` URL mapping. There is no growth task — adding another
   network later (ORFEUS, GFZ, …) is a hand-edit of one YAML row. The
   backend still ships `refresh` and `validate` handlers
@@ -57,7 +57,6 @@ imagery). FDSN is different in two ways that shape the backend:
 | `USGS` | USGS ComCat (United States Geological Survey) | the canonical **global** earthquake catalog; the default |
 | `EMSC` | EMSC seismicportal | **European-Mediterranean** events; fast preliminary solutions |
 | `INGV` | Istituto Nazionale di Geofisica e Vulcanologia | **Italy** + volcano monitoring; reports much smaller magnitudes |
-| `EARTHSCOPE` | EarthScope (ex-IRIS DMC) | the global archive; `IRIS` is the legacy alias and still resolves |
 | `ISC` | International Seismological Centre | the global **reviewed** bulletin (definitive, but lags real time) |
 | `GEONET` | GeoNet | **New Zealand** seismic network |
 
@@ -101,7 +100,7 @@ to the output directory (GeoPackage by default, or GeoJSON).
 
 **Free.** The FDSN event services are public, operated by the
 respective data centres; usage terms and recommended attribution are
-documented per network (USGS ComCat, EMSC, INGV, EarthScope).
+documented per network (USGS ComCat, EMSC, INGV, ISC, GeoNet).
 
 ## References
 
@@ -110,6 +109,5 @@ documented per network (USGS ComCat, EMSC, INGV, EarthScope).
 - USGS ComCat: <https://earthquake.usgs.gov/fdsnws/event/1/>
 - EMSC seismicportal: <https://www.seismicportal.eu/fdsnws/event/1/>
 - INGV: <https://webservices.ingv.it/fdsnws/event/1/>
-- EarthScope: <https://service.earthscope.org/fdsnws/event/1/>
 - earthlens FDSN usage: [Usage](usage.md)
 - earthlens FDSN API: [Reference](fdsn.md)

@@ -555,7 +555,7 @@ class EarthLens:
             products (MTG / MSG / Metop / Sentinel-3/-5P/-6 mirrors)
             via `eumdac`; per-collection `OUTPUT_KIND`; key `"eumetsat"`.
         `earthlens.fdsn.FDSN`: seismic events from the FDSN
-            networks (USGS / EMSC / INGV / EarthScope / ISC / GeoNet)
+            networks (USGS / EMSC / INGV / ISC / GeoNet)
             via `obspy`; the first `vector`-output backend.
         `earthlens.gee.GEE`: imagery from Google Earth Engine
             (`earthengine-api`); keys `"gee"` / `"google-earth-engine"`.

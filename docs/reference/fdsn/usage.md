@@ -54,7 +54,7 @@ EarthLens(variables=["USGS"], data_source="fdsn", ...)
 EarthLens(variables=["USGS", "EMSC", "INGV"], data_source="fdsn", ...)
 ```
 
-Valid keys are `USGS`, `EMSC`, `INGV`, `EARTHSCOPE`, `ISC`, `GEONET`.
+Valid keys are `USGS`, `EMSC`, `INGV`, `ISC`, `GEONET`.
 An unknown key raises with a did-you-mean hint
 (`Catalog().get_provider("USG")` → *Did you mean 'USGS'?*).
 
@@ -77,7 +77,7 @@ by the facade's `**backend_kwargs`):
 | `max_shakemap_events` | ceiling on events fetched a ShakeMap for | `100` |
 
 `min_magnitude=None` (the default) falls back **per network** to that
-provider's catalog floor — USGS / EMSC / EarthScope / ISC use `4.5`,
+provider's catalog floor — USGS / EMSC / ISC use `4.5`,
 INGV uses `2.0`, GeoNet uses `3.0` — so each regional network keeps a
 sensible default. Pass an explicit number to override every network
 with one bound.

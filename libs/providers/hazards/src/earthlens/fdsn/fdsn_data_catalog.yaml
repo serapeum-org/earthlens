@@ -6,6 +6,8 @@
 # passed in `variables=[...]`. Each `fdsn_id` is an obspy
 # `URL_MAPPINGS` key (verified against obspy 1.5.0); a future maintainer
 # adds another network (ORFEUS, GFZ, RESIF, …) by hand-adding a row here.
+# Check first that it serves events: obspy also maps waveform-only centres
+# such as EARTHSCOPE (alias IRIS), which has retired its event service.
 providers:
   USGS:
     fdsn_id: USGS
@@ -28,12 +30,6 @@ providers:
     default_min_magnitude: 2.0
     unsupported_filters: [eventtype]
     docs_url: https://webservices.ingv.it/fdsnws/event/1/
-  EARTHSCOPE:
-    fdsn_id: EARTHSCOPE
-    title: "EarthScope (ex-IRIS DMC) — global archive; 'IRIS' is the legacy alias"
-    needs_token: false
-    default_min_magnitude: 4.5
-    docs_url: https://service.earthscope.org/fdsnws/event/1/
   ISC:
     fdsn_id: ISC
     title: "ISC — International Seismological Centre; global reviewed bulletin"

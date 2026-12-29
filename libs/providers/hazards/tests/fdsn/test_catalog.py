@@ -36,9 +36,8 @@ class TestCatalogLoad:
         assert CATALOG_PATH.is_file(), f"missing bundled catalog at {CATALOG_PATH}"
 
     def test_known_providers(self):
-        """The bundled catalog lists all six curated FDSN networks."""
+        """The bundled catalog lists all five curated FDSN networks."""
         assert sorted(Catalog().providers) == [
-            "EARTHSCOPE",
             "EMSC",
             "GEONET",
             "INGV",
@@ -80,10 +79,10 @@ class TestCatalogLoad:
     def test_dict_surface_like_other_backends(self):
         """The inherited len/contains/getitem/iter surface works (not empty)."""
         cat = Catalog()
-        assert len(cat) == 6, f"expected 6 networks, got {len(cat)}"
+        assert len(cat) == 5, f"expected 5 networks, got {len(cat)}"
         assert "USGS" in cat
         assert cat["USGS"].fdsn_id == "USGS"
-        assert set(iter(cat)) == {"EARTHSCOPE", "EMSC", "GEONET", "INGV", "ISC", "USGS"}
+        assert set(iter(cat)) == {"EMSC", "GEONET", "INGV", "ISC", "USGS"}
 
     def test_get_dataset_alias(self):
         """`get_dataset` resolves a network too (alias of get_provider)."""
@@ -98,6 +97,11 @@ class TestCatalogLoad:
         """The error lists the known providers."""
         with pytest.raises(ValueError, match="not a registered provider"):
             Catalog().get_provider("nope")
+
+    def test_earthscope_is_not_offered(self):
+        """EarthScope retired its event service, so it is not a provider."""
+        with pytest.raises(ValueError, match="'EARTHSCOPE' is not a registered"):
+            Catalog().get_provider("EARTHSCOPE")
 
 
 @pytest.mark.fdsn
