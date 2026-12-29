@@ -17,7 +17,11 @@ them all and selects the right signer from the catalog.
 | `eodc` | Earth Observation Data Centre | Copernicus GFM + EODC raster collections (SAR σ0/γ0, soil moisture, DEM, land cover, orthophotos) | **anonymous** |
 
 The model extends to USGS Landsat (`aws-requester-pays`) and other public STAC
-catalogues (DE Africa, DEA, Brazil Data Cube, VEDA, EODC) by adding a catalog row.
+catalogues (DE Africa, DEA, Brazil Data Cube, EODC) by adding a catalog row.
+
+That only works for a catalogue whose assets can be opened directly. **NASA VEDA** is not
+offered for that reason: its assets are `s3://veda-data-store/...` objects that deny anonymous
+reads, and VEDA publishes them through a raster API rather than as public COGs.
 
 ### Copernicus GFM (flood monitoring)
 

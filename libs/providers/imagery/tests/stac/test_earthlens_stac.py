@@ -38,7 +38,6 @@ class TestRouting:
             "digital-earth-africa",
             "dea",
             "digital-earth-australia",
-            "veda",
             "usgs-landsat",
             "landsat",
             "bdc",
@@ -58,7 +57,6 @@ class TestRouting:
             "digital-earth-africa",
             "dea",
             "digital-earth-australia",
-            "veda",
             "usgs-landsat",
             "landsat",
             "bdc",
@@ -124,16 +122,6 @@ class TestAliasEndpointBinding:
             variables={"dea/ga_ls_wo_3": ["water"]},
         )
         assert el2.datasource._endpoint == "dea"
-
-    def test_veda_alias_prebinds_endpoint(self, fake_pyramids, tmp_path):
-        """data_source='veda' binds the veda endpoint."""
-        el = _facade(
-            fake_pyramids,
-            tmp_path,
-            "veda",
-            variables={"veda/nldas3": ["cog_default"]},
-        )
-        assert el.datasource._endpoint == "veda"
 
     def test_usgs_landsat_alias_prebinds_endpoint(self, fake_pyramids, tmp_path):
         """data_source='usgs-landsat' / 'landsat' bind the usgs-landsat endpoint."""

@@ -48,8 +48,8 @@ class TestBundledCatalog:
         assert cat.endpoints["deafrica"].signer == "anonymous"
         assert cat.endpoints["deafrica"].region == "af-south-1"
 
-    def test_all_nine_endpoints_load_together(self):
-        """The 9 bundled per-endpoint yaml files merge under the duplicate-key loader."""
+    def test_all_eight_endpoints_load_together(self):
+        """The 8 bundled per-endpoint yaml files merge under the duplicate-key loader."""
         cat = Catalog()
         assert set(cat.endpoints) == {
             "planetary-computer",
@@ -57,12 +57,11 @@ class TestBundledCatalog:
             "earth-search",
             "deafrica",
             "dea",
-            "veda",
             "usgs-landsat",
             "bdc",
             "eodc",
         }
-        # available_collections holds a per-endpoint live index for each of the 9;
+        # available_collections holds a per-endpoint live index for each of the 8;
         # source-coop is documentation-only (no endpoint, no collections).
         for ep in cat.endpoints:
             assert ep in cat.available_collections, ep
@@ -119,26 +118,6 @@ class TestBundledCatalog:
             "dea/ga_srtm_dem1sv1_0",
         ):
             assert cat.get_collection(key).endpoint == "dea", key
-
-    def test_veda_collections_curated(self):
-        """The veda endpoint exposes its curated flagship collections."""
-        cat = Catalog()
-        assert cat.endpoints["veda"].region == "us-west-2"
-        assert cat.endpoints["veda"].signer == "anonymous"
-        nldas = cat.get_collection("veda/nldas3")
-        assert nldas.endpoint == "veda"
-        assert nldas.signer is None
-        assert nldas.default_assets == ["cog_default"]
-        for key in (
-            "veda/nldas3",
-            "veda/delta-disasters-hd-blackmarble-nightlights",
-            "veda/CMIP245-winter-median-pr",
-            "veda/CMIP585-winter-median-pr",
-            "veda/caldor-fire-burn-severity",
-            "veda/hls-ndvi",
-            "veda/EPA-annual-emissions-1A-Combustion-Mobile",
-        ):
-            assert cat.get_collection(key).endpoint == "veda", key
 
     def test_usgs_landsat_collections_requester_pays(self):
         """USGS LandsatLook collections inherit aws-requester-pays from the endpoint default."""

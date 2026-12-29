@@ -214,7 +214,6 @@ class TestRegistry:
             "usgs-landsat",
             "usgs-nwis",
             "usgs-water",
-            "veda",
             "wdpa",
             "wgms",
             "wind-toolkit",
