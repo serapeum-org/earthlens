@@ -21,6 +21,7 @@ on:
       - "libs/providers/**/*.yaml"
       - "libs/providers/*/src/earthlens/_*/**"
       - ".github/workflows/plugin.yml"
+      - ".github/workflows/plugin-evals.yml"
       - ".github/workflows/pypi-release.yml"
   push:
     branches: [main]
@@ -33,6 +34,7 @@ on:
       - "libs/providers/**/*.yaml"
       - "libs/providers/*/src/earthlens/_*/**"
       - ".github/workflows/plugin.yml"
+      - ".github/workflows/plugin-evals.yml"
       - ".github/workflows/pypi-release.yml"
   workflow_dispatch:
 

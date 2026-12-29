@@ -1,0 +1,132 @@
+name: Plugin - Evals
+
+# Runs the cases in `plugin/evals/` that need no login to a data service (tags `chat` and `live`).
+# It is started by hand, because a run counts against the limits of a Claude subscription and
+# downloads real data. A pull request that changes this file tests the setup only, without the token.
+# "On GitHub" in plugin/evals/README.md says how to use it.
+
+permissions:
+  contents: read
+
+on:
+  workflow_dispatch:
+    inputs:
+      case:
+        description: One case, or a pattern such as `era5*`. `*` runs all of them.
+        default: "*"
+      runs:
+        description: Runs per case
+        type: number
+        default: 3
+  pull_request:
+    paths:
+      - ".github/workflows/plugin-evals.yml"
+
+# One manual run at a time, because they share the limits of one subscription. One more can wait: GitHub
+# cancels it when a third is started.
+concurrency:
+  group: >-
+    ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || 'manual' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  evals:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      # The sandbox hides the home folder, which holds the checkout, and `/tmp`. So everything that a
+      # case needs is copied to a folder in `/srv`, and Python comes from the system.
+      FOLDER: /srv/earthlens-eval
+      UV_PROJECT_ENVIRONMENT: /srv/earthlens-eval/env
+      UV_PYTHON: /usr/bin/python3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@11f9893b081a58869d3b5fccaea48c9e9e46f990 # v8.3.2
+        with:
+          version: "0.11.29"
+
+      - name: Install Claude Code
+        env:
+          # The version that the README's instructions were tried with.
+          VERSION: 2.1.358
+        run: |
+          curl --proto '=https' -fsSL https://claude.ai/install.sh -o "$RUNNER_TEMP/install.sh"
+          bash "$RUNNER_TEMP/install.sh" "$VERSION"
+          "$HOME/.local/bin/claude" --version
+
+      - name: Install earthlens
+        # Only earthlens is built here. `--no-build` stops every other package from running a setup script.
+        run: |
+          sudo install -d -o "$(id -un)" "$FOLDER"
+          mkdir "$FOLDER/tmp"
+          cp -r "$GITHUB_WORKSPACE" "$FOLDER/repo"
+          uv sync --locked --no-dev --no-install-workspace --no-build \
+            --extra s3 --extra stac --extra fdsn --extra ecmwf --extra gee
+          uv build --all-packages --wheel --out-dir "$FOLDER/wheels"
+          uv pip install --python "$UV_PROJECT_ENVIRONMENT" --no-deps --no-build "$FOLDER"/wheels/*.whl
+
+      - name: Set up the sandbox
+        # Ubuntu does not let bubblewrap start without this profile. It is the one from Claude Code's docs.
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends bubblewrap socat
+          sudo tee /etc/apparmor.d/bwrap > /dev/null <<'PROFILE'
+          abi <abi/4.0>,
+          include <tunables/global>
+
+          profile bwrap /usr/bin/bwrap flags=(unconfined) {
+            userns,
+            include if exists <local/bwrap>
+          }
+          PROFILE
+          sudo systemctl reload apparmor
+          # earthlens has to start in a sandbox without a home folder and without a network.
+          bwrap --ro-bind / / --dev /dev --proc /proc --tmpfs "$HOME" --unshare-all --chdir "$FOLDER" \
+            "$FOLDER/env/bin/earthlens" providers list --json > /dev/null
+
+      - name: Run the cases
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          DISABLE_AUTOUPDATER: "1"
+          CASE: ${{ inputs.case }}
+          RUNS: ${{ inputs.runs }}
+        run: |
+          if [ -z "$CLAUDE_CODE_OAUTH_TOKEN" ]; then
+            echo "::error::no CLAUDE_CODE_OAUTH_TOKEN secret: see 'On GitHub' in plugin/evals/README.md"
+            exit 1
+          fi
+          # A case stops when it takes too long to look through `PATH`, and the runner has a long one.
+          PATH="$HOME/.local/bin:$(dirname "$(command -v uv)"):/usr/local/bin:/usr/bin:/bin"
+          export PATH TMPDIR="$FOLDER/tmp"
+          cd "$FOLDER/repo"
+          RESULT="no case matches '$CASE'"
+          for TAG in chat live; do
+            # shellcheck disable=SC2086 # `CASE` can be a pattern.
+            grep -qs "^tags: \[$TAG\]" plugin/evals/$CASE/prompt.md || continue
+            [ "$RESULT" = failed ] || RESULT=passed
+            # The two groups need a command each, because `--allow-tools` applies to every case in it.
+            LIMITS=(--max-cost-usd 3)
+            if [ "$TAG" = live ]; then
+              LIMITS=(
+                --max-cost-usd 10 --allow-tools Bash Write
+                "WebFetch(domain:copernicus-dem-90m.s3.eu-central-1.amazonaws.com)"
+                "WebFetch(domain:earth-search.aws.element84.com)"
+                "WebFetch(domain:sentinel-cogs.s3.us-west-2.amazonaws.com)"
+                "WebFetch(domain:earthquake.usgs.gov)"
+              )
+            fi
+            uv run --no-sync claude plugin eval plugin --tag "$TAG" --case "$CASE" --runs "$RUNS" \
+              --ablation none --trust-plugin --scaffold --no-publish "${LIMITS[@]}" || RESULT=failed
+          done
+          if [ "$RESULT" = failed ]; then
+            # The results are lost with the runner. `| ` keeps a line of an answer from being a command to GitHub.
+            jq -r '.cases[] | .name as $case | .arms[][].graders[] | select(.passed == false and .evidence)
+              | "\($case), \(.name):", (.evidence | split("\n")[] | "| " + .)' \
+              plugin/evals/results/*/aggregate-result.json || true
+          fi
+          echo "$RESULT"
+          [ "$RESULT" = passed ]
