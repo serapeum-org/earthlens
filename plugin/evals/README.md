@@ -82,8 +82,8 @@ gh workflow run plugin-evals.yml
 gh workflow run plugin-evals.yml -f case='earthquakes-japan' -f runs=1
 ```
 
-It leaves out the comparison without the plugin, and has the cost limits of the commands above. The log shows the result
-of every check. The job fails when a case scores below 1.0.
+It leaves out the comparison without the plugin, and has the cost limits of the commands above. The job fails when a case
+scores below 1.0. The log shows the result of every check, and the answer that failed a check of the wording.
 
 The workflow needs a login for Claude, once a year:
 

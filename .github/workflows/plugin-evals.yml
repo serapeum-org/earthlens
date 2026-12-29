@@ -121,5 +121,11 @@ jobs:
             uv run --no-sync claude plugin eval plugin --tag "$TAG" --case "$CASE" --runs "$RUNS" \
               --ablation none --trust-plugin --scaffold --no-publish "${LIMITS[@]}" || RESULT=failed
           done
+          if [ "$RESULT" = failed ]; then
+            # The results are lost with the runner. `| ` keeps a line of an answer from being a command to GitHub.
+            jq -r '.cases[] | .name as $case | .arms[][].graders[] | select(.passed == false and .evidence)
+              | "\($case), \(.name):", (.evidence | split("\n")[] | "| " + .)' \
+              plugin/evals/results/*/aggregate-result.json || true
+          fi
           echo "$RESULT"
           [ "$RESULT" = passed ]
