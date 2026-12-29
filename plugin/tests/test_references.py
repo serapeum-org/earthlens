@@ -244,7 +244,9 @@ def test_the_evals_workflow_has_the_documented_options():
     assert defaults == documented
     assert all(f"`{model}`" in section for model in options["model"]["options"])
     assert '--model "$MODEL"' in workflow
-    assert "ref: ${{ inputs.branch && format('refs/heads/{0}', inputs.branch)" in workflow
+    assert (
+        "ref: ${{ inputs.branch && format('refs/heads/{0}', inputs.branch)" in workflow
+    )
 
 
 def test_credential_sources_exist():
