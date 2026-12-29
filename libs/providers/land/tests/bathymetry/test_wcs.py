@@ -59,6 +59,7 @@ def fake_from_wcs(monkeypatch: pytest.MonkeyPatch) -> dict:
             "crs": crs,
             "version": version,
             "timeout": kwargs.get("timeout"),
+            "direct": kwargs.get("direct"),
         }
         return _FakeWcsDataset(recorder)
 
@@ -80,19 +81,20 @@ def test_emodnet_download_calls_from_wcs_and_writes(
     result = _make("emodnet", tmp_path).download()
     call = fake_from_wcs["call"]
     assert call["endpoint"] == "https://ows.emodnet-bathymetry.eu/wcs"
-    assert call["coverage"] == "emodnet:mean"
+    assert call["coverage"] == "emodnet__mean"
     assert call["bbox"] == (2.0, 53.0, 4.0, 55.0)
     assert call["crs"] == "EPSG:4326"
-    assert call["version"] == "1.0.0"
+    assert call["version"] == "2.0.1"
+    assert call["direct"] is True
     assert call["timeout"] == 120.0
     assert result == [tmp_path.absolute() / "emodnet.tif"]
     assert result[0].exists()
 
 
 def test_release_variant_uses_year_coverage(tmp_path: Path, fake_from_wcs: dict):
-    """A year-stamped release row requests its own colon coverage id."""
+    """A year-stamped release row requests its own double-underscore coverage id."""
     _make("emodnet_2020", tmp_path).download()
-    assert fake_from_wcs["call"]["coverage"] == "emodnet:mean_2020"
+    assert fake_from_wcs["call"]["coverage"] == "emodnet__mean_2020"
 
 
 def test_bbox_only_request_is_not_masked(tmp_path: Path, fake_from_wcs: dict):

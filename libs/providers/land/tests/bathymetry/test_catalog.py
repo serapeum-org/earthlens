@@ -106,8 +106,8 @@ def test_emodnet_row_fields(catalog: Catalog):
     row = catalog.get("emodnet")
     assert row.transport == "wcs"
     assert row.endpoint == "https://ows.emodnet-bathymetry.eu/wcs"
-    assert row.dataset_id == "emodnet:mean"
-    assert row.wcs_version == "1.0.0"
+    assert row.dataset_id == "emodnet__mean"
+    assert row.wcs_version == "2.0.1"
     assert row.crs == "EPSG:4326"
     assert row.native_bbox == (-70.5, 11.0, 43.0, 90.0)
     assert row.variable == "elevation"
@@ -123,10 +123,10 @@ def test_emodnet_licence_recorded(catalog: Catalog):
 @pytest.mark.parametrize(
     "dataset_id, coverage, native_bbox",
     [
-        ("emodnet_2016", "emodnet:mean_2016", (-36.0, 25.0, 43.0, 85.0)),
-        ("emodnet_2018", "emodnet:mean_2018", (-36.0, 15.0, 43.0, 90.0)),
-        ("emodnet_2020", "emodnet:mean_2020", (-36.0, 15.0, 43.0, 90.0)),
-        ("emodnet_2022", "emodnet:mean_2022", (-70.5, 11.0, 43.0, 90.0)),
+        ("emodnet_2016", "emodnet__mean_2016", (-36.0, 25.0, 43.0, 85.0)),
+        ("emodnet_2018", "emodnet__mean_2018", (-36.0, 15.0, 43.0, 90.0)),
+        ("emodnet_2020", "emodnet__mean_2020", (-36.0, 15.0, 43.0, 90.0)),
+        ("emodnet_2022", "emodnet__mean_2022", (-70.5, 11.0, 43.0, 90.0)),
     ],
 )
 def test_emodnet_release_variants(
@@ -145,7 +145,7 @@ def test_emodnet_release_variants(
     row = catalog.get(dataset_id)
     assert row.transport == "wcs"
     assert row.dataset_id == coverage
-    assert row.wcs_version == "1.0.0"
+    assert row.wcs_version == "2.0.1"
     assert row.native_bbox == native_bbox
 
 

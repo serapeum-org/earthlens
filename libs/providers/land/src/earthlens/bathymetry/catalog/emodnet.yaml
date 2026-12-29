@@ -9,20 +9,22 @@
 # over OGC WCS through pyramids `Dataset.from_wcs`. Pinned live in the A1 gate
 # — see the A1 gate captures.
 #
-# GDAL's WCS driver reads this GeoServer only at WCS 1.0.0 with the colon
-# coverage id `emodnet:mean` (the 2.0.1 `emodnet__mean` id fails GDAL
-# subsetting with "Empty intersection after subsetting"). `emodnet` = the
-# latest release (DTM 2024); the year-stamped rows are the older DTM releases
-# (the release is the dataset id, mirroring ETOPO's ice / bedrock split).
+# The GeoServer dropped WCS 1.0.0, so earthlens requests WCS 2.0.1 with the
+# double-underscore coverage id `emodnet__mean`, and the backend passes
+# `direct=True` so pyramids sends one `GetCoverage` itself (GDAL's WCS driver
+# fails 2.0.1 subsetting with "Empty intersection after subsetting").
+# `emodnet` = the latest release (DTM 2024); the year-stamped rows are the
+# older DTM releases (the release is the dataset id, mirroring ETOPO's
+# ice / bedrock split).
 datasets:
   emodnet:
     title: "EMODnet Bathymetry DTM (European sea-floor depth, ~3.75 arc-second, latest release)"
     transport: wcs
     endpoint: https://ows.emodnet-bathymetry.eu/wcs
-    dataset_id: "emodnet:mean"
+    dataset_id: "emodnet__mean"
     variable: elevation
     native_resolution: 3.75 arc-second
-    wcs_version: "1.0.0"
+    wcs_version: "2.0.1"
     crs: EPSG:4326
     native_bbox: [-70.5, 11.0, 43.0, 90.0]
     license_note: >-
@@ -33,10 +35,10 @@ datasets:
     title: "EMODnet Bathymetry DTM 2022 release (European sea-floor depth, ~3.75 arc-second)"
     transport: wcs
     endpoint: https://ows.emodnet-bathymetry.eu/wcs
-    dataset_id: "emodnet:mean_2022"
+    dataset_id: "emodnet__mean_2022"
     variable: elevation
     native_resolution: 3.75 arc-second
-    wcs_version: "1.0.0"
+    wcs_version: "2.0.1"
     crs: EPSG:4326
     native_bbox: [-70.5, 11.0, 43.0, 90.0]
     license_note: >-
@@ -46,10 +48,10 @@ datasets:
     title: "EMODnet Bathymetry DTM 2020 release (European sea-floor depth, ~3.75 arc-second)"
     transport: wcs
     endpoint: https://ows.emodnet-bathymetry.eu/wcs
-    dataset_id: "emodnet:mean_2020"
+    dataset_id: "emodnet__mean_2020"
     variable: elevation
     native_resolution: 3.75 arc-second
-    wcs_version: "1.0.0"
+    wcs_version: "2.0.1"
     crs: EPSG:4326
     native_bbox: [-36.0, 15.0, 43.0, 90.0]
     license_note: >-
@@ -59,10 +61,10 @@ datasets:
     title: "EMODnet Bathymetry DTM 2018 release (European sea-floor depth, ~3.75 arc-second)"
     transport: wcs
     endpoint: https://ows.emodnet-bathymetry.eu/wcs
-    dataset_id: "emodnet:mean_2018"
+    dataset_id: "emodnet__mean_2018"
     variable: elevation
     native_resolution: 3.75 arc-second
-    wcs_version: "1.0.0"
+    wcs_version: "2.0.1"
     crs: EPSG:4326
     native_bbox: [-36.0, 15.0, 43.0, 90.0]
     license_note: >-
@@ -72,10 +74,10 @@ datasets:
     title: "EMODnet Bathymetry DTM 2016 release (European sea-floor depth, ~3.75 arc-second)"
     transport: wcs
     endpoint: https://ows.emodnet-bathymetry.eu/wcs
-    dataset_id: "emodnet:mean_2016"
+    dataset_id: "emodnet__mean_2016"
     variable: elevation
     native_resolution: 3.75 arc-second
-    wcs_version: "1.0.0"
+    wcs_version: "2.0.1"
     crs: EPSG:4326
     native_bbox: [-36.0, 25.0, 43.0, 85.0]
     license_note: >-

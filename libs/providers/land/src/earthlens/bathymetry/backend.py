@@ -312,9 +312,12 @@ class Bathymetry(AbstractDataSource):
         WCS server returns an all-zeros grid, not an error, outside coverage),
         then delegates the `GetCoverage` request, subset, and read entirely to
         `pyramids.Dataset.from_wcs` — earthlens supplies only the coverage id,
-        AOI bbox, CRS, and protocol version. A polygon `aoi=` is applied with
-        the shared `mask_to_geometry` (a no-op without one), matching the
-        griddap path.
+        AOI bbox, CRS, and protocol version. The read is issued with
+        `direct=True` so pyramids sends one `GetCoverage` itself rather than
+        routing through GDAL's WCS driver, which fails subsetting against the
+        EMODnet GeoServer at WCS 2.0.1. A polygon `aoi=` is applied with the
+        shared `mask_to_geometry` (a no-op without one), matching the griddap
+        path.
 
         Args:
             row: The resolved `wcs` catalog row.
@@ -346,6 +349,7 @@ class Bathymetry(AbstractDataSource):
                 crs=row.crs,
                 version=row.wcs_version or None,
                 timeout=self._timeout,
+                direct=True,
             )
         except Exception as exc:
             if is_wcs_service_failure(exc):
