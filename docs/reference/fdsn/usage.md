@@ -255,13 +255,3 @@ This holds with `with_shakemap=True` too. That flag does not change
 `OUTPUT_KIND` — `download()` still returns the event FeatureCollection,
 and the ShakeMap grids are an on-disk side effect with no time axis to
 reduce over.
-
-## EarthScope token (optional)
-
-EarthScope's restricted endpoints can take an access token; the public
-event service does not need one. If you have a token:
-
-```python
-EarthLens(variables=["EARTHSCOPE"], data_source="fdsn",
-          earthscope_token="…", ...)   # or set EARTHSCOPE_TOKEN / ~/.earthscope_token
-```

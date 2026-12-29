@@ -66,14 +66,8 @@ names (an intentional, documented overload; see [Usage](usage.md)).
 
 ## Authentication
 
-**None for the common path.** All six networks expose *public* FDSN
-event services, so a default query needs no credentials at all. The
-single exception is EarthScope, whose restricted endpoints can take an
-optional access token; earthlens resolves it from an explicit
-`earthscope_token=` argument, the `EARTHSCOPE_TOKEN` environment
-variable, or a `~/.earthscope_token` file, and only uses it for a
-provider whose catalog row declares `needs_token: true`. None of the
-bundled public networks do.
+**None.** All five networks expose *public* FDSN event services, so a
+query needs no credentials.
 
 ## What a query returns
 

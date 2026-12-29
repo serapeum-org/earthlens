@@ -110,10 +110,6 @@ class Provider(SummarisedLeaf):
             constructor accepts. This is what actually selects the
             web service.
         title: Human-readable description used in logs and docs.
-        needs_token: Whether this network's event service requires an
-            access token. `False` for the public networks; the FDSN
-            event endpoints are public, so this is informational and
-            only consulted when a token has been supplied.
         default_min_magnitude: Network-appropriate default lower
             magnitude bound (regional networks like INGV report much
             smaller events than the global catalogs). Advisory — the
@@ -135,8 +131,8 @@ class Provider(SummarisedLeaf):
             ```python
             >>> from earthlens.fdsn import Provider
             >>> p = Provider(fdsn_id="USGS", title="USGS ComCat")
-            >>> p.fdsn_id, p.needs_token, p.default_min_magnitude
-            ('USGS', False, 4.5)
+            >>> p.fdsn_id, p.default_min_magnitude
+            ('USGS', 4.5)
 
             ```
     """
@@ -150,7 +146,6 @@ class Provider(SummarisedLeaf):
 
     fdsn_id: str
     title: str = ""
-    needs_token: bool = False
     default_min_magnitude: float = 4.5
     longitude_0_360: bool = False
     unsupported_filters: tuple[Literal["eventtype", "limit", "magnitudetype"], ...] = ()

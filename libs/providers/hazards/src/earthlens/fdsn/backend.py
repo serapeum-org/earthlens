@@ -4,8 +4,8 @@
 from the five FDSN-event networks earthlens ships with — USGS
 (ComCat), EMSC (seismicportal), INGV (Italian seismic + volcano),
 ISC (global reviewed bulletin), and GeoNet (New Zealand) — through one
-`obspy.clients.fdsn.Client` per network, because they all speak the identical FDSN-event web-service
-standard. Each provider key in `variables` becomes one server-side
+`obspy.clients.fdsn.Client` per network, because they all speak the
+identical FDSN-event web-service standard. Each provider key in `variables` becomes one server-side
 `get_events` call, or two for GeoNet when the box crosses 0 degrees
 longitude; the per-network `obspy.core.event.Catalog` is mapped
 to a pyramids `pyramids.feature.collection.FeatureCollection`
@@ -64,7 +64,6 @@ from earthlens.base import (
 )
 from earthlens.base.http import HttpClient
 from earthlens.fdsn import _helpers, events
-from earthlens.fdsn.auth import resolve_earthscope_token
 from earthlens.fdsn.catalog import Catalog, Provider
 
 if TYPE_CHECKING:
@@ -134,9 +133,7 @@ class FDSN(AbstractDataSource):
     networks' results are unioned into the single FeatureCollection
     `download()` returns.
 
-    The public event services need no credentials; the optional
-    EarthScope token is resolved lazily and only used for a provider
-    whose catalog row declares `needs_token: true`.
+    The event services are public, so no credentials are needed.
 
     Attributes:
         OUTPUT_KIND: `"vector"` — the result is a table of point
@@ -237,7 +234,6 @@ class FDSN(AbstractDataSource):
         event_type: str | None = None,
         orderby: str = "time",
         limit: int | None = None,
-        earthscope_token: str | None = None,
         file_format: FileFormat = "gpkg",
         with_shakemap: bool = False,
         shakemap_layers: list[str] | None = None,
@@ -290,9 +286,6 @@ class FDSN(AbstractDataSource):
                 A network that has no `limit`, or lacks a type filter in
                 use, sends all its events and they are then cut to the first
                 `limit` in `orderby` order. Rejected if zero or negative.
-            earthscope_token: Optional EarthScope access token; falls
-                back to `EARTHSCOPE_TOKEN` / `~/.earthscope_token`.
-                Used only for a provider that requires a token.
             file_format: Output vector format — `"gpkg"` (default,
                 GeoPackage) or `"geojson"`.
             with_shakemap: Also fetch each event's gridded ShakeMap and
@@ -357,8 +350,6 @@ class FDSN(AbstractDataSource):
         # query, where it would be a server-side argument whose meaning varies
         # by provider rather than an obvious client-side bug.
         self._request_limit = self.check_limit(limit)
-        self._earthscope_token_arg = earthscope_token
-        self._earthscope_token: str | None = None
         if file_format not in _DRIVERS:
             raise ValueError(
                 f"file_format must be one of {sorted(_DRIVERS)}, got {file_format!r}."
@@ -406,18 +397,14 @@ class FDSN(AbstractDataSource):
         )
 
     def _initialize(self):
-        """Resolve the optional EarthScope token; build no global client.
+        """Build no global client.
 
         FDSN clients are per-network and built lazily in `_fetch`,
-        so there is no shared client to bind to `self.client`. The only
-        global state is the optional EarthScope token, resolved here so
-        a missing-token situation surfaces once up front rather than per
-        query.
+        so there is no shared client to bind to `self.client`.
 
         Returns:
             None: No per-instance client object.
         """
-        self._earthscope_token = resolve_earthscope_token(self._earthscope_token_arg)
         return None
 
     def _check_input_dates(
@@ -461,13 +448,13 @@ class FDSN(AbstractDataSource):
 
         Resolves each network key in `self.vars` against the bundled
         provider catalog (raising with a did-you-mean hint on an
-        unknown key) and records the resolved `fdsn_id` / `needs_token`
-        on the product metadata. No network call is made here.
+        unknown key) and records its request settings on the product
+        metadata. No network call is made here.
 
         Returns:
             list[RemoteProduct]: One product per network key, in
                 request order; `id` is the network key and `metadata`
-                carries `fdsn_id` and `needs_token`.
+                carries `fdsn_id` and the row's request settings.
 
         Raises:
             ValueError: If a key in `self.vars` is not a registered
@@ -483,7 +470,6 @@ class FDSN(AbstractDataSource):
                     id=key,
                     metadata={
                         "fdsn_id": provider.fdsn_id,
-                        "needs_token": provider.needs_token,
                         "default_min_magnitude": provider.default_min_magnitude,
                         "longitude_0_360": provider.longitude_0_360,
                         "unsupported_filters": provider.unsupported_filters,
@@ -581,7 +567,6 @@ class FDSN(AbstractDataSource):
 
         provider_key = product.id
         fdsn_id = product.metadata["fdsn_id"]
-        needs_token = product.metadata.get("needs_token", False)
 
         # An explicit min_magnitude overrides every network; otherwise fall
         # back to this provider's catalog default so regional networks (INGV,
@@ -592,14 +577,7 @@ class FDSN(AbstractDataSource):
             else product.metadata.get("default_min_magnitude")
         )
 
-        client_kwargs: dict[str, object] = {"user_agent": f"earthlens/{__version__}"}
-        if needs_token and self._earthscope_token:
-            # obspy's only token slot is `eida_token`. The bundled networks are
-            # all public (needs_token=False), so this branch is opt-in: a
-            # maintainer who adds a token-gated network must confirm that
-            # network accepts an EIDA-style token before relying on it.
-            client_kwargs["eida_token"] = self._earthscope_token
-        client = Client(fdsn_id, **client_kwargs)
+        client = Client(fdsn_id, user_agent=f"earthlens/{__version__}")
 
         logger.info(
             f"Querying FDSN provider {provider_key!r} ({fdsn_id}) for events "

@@ -10,7 +10,7 @@ import pytest
 from geopandas import GeoDataFrame
 
 from earthlens.base import RemoteProduct, SpatialExtent, TemporalExtent
-from earthlens.fdsn import FDSN, Catalog, Provider
+from earthlens.fdsn import FDSN
 
 from .conftest import _FakeFdsn
 
@@ -74,6 +74,11 @@ class TestFDSNConstruction:
         """A dict `variables` (backend-style mapping) raises a clear TypeError."""
         with pytest.raises(TypeError, match="must be a list of network keys"):
             _make_backend(tmp_path, variables={"USGS": ["events"]})
+
+    def test_token_argument_rejected(self, tmp_path: Path):
+        """Event services are public, so there is no token argument."""
+        with pytest.raises(TypeError, match="earthscope_token"):
+            _make_backend(tmp_path, earthscope_token="tok")
 
 
 @pytest.mark.fdsn
@@ -181,29 +186,6 @@ class TestFDSNFetch:
         assert len(results) == 2, "result list stays aligned with products"
         assert len(results[0]) == 1, "healthy USGS network returns its event"
         assert len(results[1]) == 0, "failed EMSC network contributes an empty FC"
-
-    def test_token_passed_only_when_needed(self, tmp_path: Path, fake_fdsn: _FakeFdsn):
-        """No eida_token is sent for a network that does not require one."""
-        backend = _make_backend(tmp_path, earthscope_token="tok")
-        backend._fetch(backend._search())
-        _, ctor_kwargs = fake_fdsn.constructions[0]
-        assert "eida_token" not in ctor_kwargs, (
-            "public USGS network must not receive a token"
-        )
-
-    def test_token_passed_when_provider_needs_it(
-        self, tmp_path: Path, fake_fdsn: _FakeFdsn
-    ):
-        """A needs_token provider with a token receives eida_token on the client."""
-        backend = _make_backend(tmp_path, earthscope_token="tok")
-        backend._catalog = Catalog(
-            providers={"USGS": Provider(fdsn_id="USGS", needs_token=True)}
-        )
-        backend._fetch(backend._search())
-        _, ctor_kwargs = fake_fdsn.constructions[0]
-        assert ctor_kwargs.get("eida_token") == "tok", (
-            "token-gated network should receive the resolved token"
-        )
 
     def test_versioned_user_agent(self, tmp_path: Path, fake_fdsn: _FakeFdsn):
         """The obspy client is built with a versioned earthlens user-agent."""
