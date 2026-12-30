@@ -208,6 +208,13 @@ class TestDatedRasters:
         assert code == 1
         assert "no date in the name" in error
 
+    def test_a_pattern_without_files_says_so(self, tmp_path, capsys):
+        """A wrong folder is not reported as a missing date."""
+        arguments = ["--every", "month", "--how", "sum", "--out", tmp_path / "m"]
+        code, _, error = _run(capsys, *arguments, tmp_path / "chirps" / "*.tif")
+        assert code == 1
+        assert "no file matches" in error
+
     def test_two_files_of_one_day_are_refused(self, tmp_path, capsys):
         """Files of two variables would otherwise be added to each other."""
         rain = _write_day(tmp_path, "20220601", [[1.0]])

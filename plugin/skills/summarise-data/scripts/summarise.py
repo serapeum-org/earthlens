@@ -168,9 +168,12 @@ def summarise(arguments: argparse.Namespace) -> list[dict[str, Any]]:
     Raises:
         ValueError: If the files cannot be read as one series of time steps.
     """
-    paths = [
-        Path(name) for text in arguments.files for name in glob.glob(text) or [text]
-    ]
+    paths: list[Path] = []
+    for text in arguments.files:
+        found = [text] if Path(text).exists() else glob.glob(text)
+        if not found:
+            raise ValueError(f"no file matches {text}")
+        paths += [Path(name) for name in found]
     netcdf = any(path.suffix.lower() in NETCDF_SUFFIXES for path in paths)
     if netcdf and len(paths) > 1:
         raise ValueError("give one NetCDF file at a time")
