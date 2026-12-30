@@ -28,13 +28,18 @@ sudo install -d -o "$USER" /srv/earthlens-eval
 export UV_PROJECT_ENVIRONMENT=/srv/earthlens-eval/env TMPDIR=/srv/earthlens-eval/tmp
 mkdir -p "$TMPDIR"
 uv run --locked --no-dev --no-editable --reinstall \
-    --extra s3 --extra stac --extra fdsn --extra ecmwf --extra gee \
+    --extra s3 --extra stac --extra fdsn --extra usgs-water --extra ecmwf --extra gee \
     claude plugin eval plugin --tag live --scaffold --no-publish --max-cost-usd 10 \
     --allow-tools Bash Write \
     "WebFetch(domain:copernicus-dem-90m.s3.eu-central-1.amazonaws.com)" \
     "WebFetch(domain:earth-search.aws.element84.com)" \
     "WebFetch(domain:sentinel-cogs.s3.us-west-2.amazonaws.com)" \
-    "WebFetch(domain:earthquake.usgs.gov)"
+    "WebFetch(domain:earthquake.usgs.gov)" \
+    "WebFetch(domain:maps.isric.org)" \
+    "WebFetch(domain:psl.noaa.gov)" \
+    "WebFetch(domain:api.waterdata.usgs.gov)" \
+    "WebFetch(domain:waterservices.usgs.gov)" \
+    "WebFetch(domain:www.geoboundaries.org)"
 ```
 
 `uv run` puts the `earthlens` from this checkout on the path. Three parts of the command are easy to leave out:
