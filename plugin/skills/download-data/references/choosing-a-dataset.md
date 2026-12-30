@@ -1,7 +1,5 @@
 # Choosing a dataset
 
-Use this when the user describes data ("rainfall", "a satellite image") without naming a dataset.
-
 ## Which guide to read
 
 Open only the guide for the data that the user wants. Together the guides cover every source of earthlens. Their
@@ -9,11 +7,11 @@ tables name the datasets to start with, not the full catalog.
 
 | The user wants | Guide |
 |---|---|
-| Rainfall, temperature, wind, weather forecasts, climate projections and indices, drought, storms, weather radar, sun and wind energy, air quality | [atmosphere.md](atmosphere.md) |
-| Satellite images and radar images, land cover from Earth Engine | [imagery.md](imagery.md) |
+| Rainfall, air temperature, wind, weather forecasts, climate projections and indices, drought, storms, weather radar, sun and wind energy, air quality | [atmosphere.md](atmosphere.md) |
+| Satellite images and radar images, vegetation, land cover, temperature of the land surface | [imagery.md](imagery.md) |
 | Elevation, sea floor depth, soil, population, settlements, glaciers, protected areas, plants and animals on land | [land.md](land.md) |
-| Sea temperature, currents and salinity, ocean floats, marine species, river flow and gauges | [ocean.md](ocean.md) |
-| Earthquakes, floods, fires, disasters and their losses, risk indicators. Also roads, buildings, places and borders | [hazards.md](hazards.md) |
+| Sea temperature, currents and salinity, tide gauges, ocean floats, marine species, river flow, groundwater and water quality | [ocean.md](ocean.md) |
+| Earthquakes, floods, fires, disasters and their losses, risk indicators, humanitarian data. Also roads, buildings, places and borders | [hazards.md](hazards.md) |
 
 ## How to choose
 

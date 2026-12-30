@@ -32,8 +32,11 @@ monthly values.
 python "${CLAUDE_PLUGIN_ROOT}/skills/download-data/scripts/inspect_file.py" FILE [FILE ...]
 ```
 
-Use the Python that has earthlens. Note the unit, the dates and the variable names. If the files are tables, such as
-river gauges, skip step 3: group them by station and period with pandas, and count the values in each group.
+Use the Python that has earthlens. Note the dates and the variable names. It does not show the unit: take that from the
+dataset's guide or from `earthlens datasets show`, and ask if you cannot tell.
+
+If the files are tables, such as river gauges, skip step 3: group them by station and period with pandas, and count the
+values in each group.
 
 ## 3. Summarise
 

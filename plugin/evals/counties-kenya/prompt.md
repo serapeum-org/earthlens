@@ -1,5 +1,5 @@
 ---
-description: Borders of one country, from the hazards guide. It names earthlens, because the skill does not start without (#1514).
+description: Borders are in the hazards guide. It names earthlens, or the skill does not start (#1514).
 tags: [live]
 max_turns: 40
 timeout_seconds: 900
