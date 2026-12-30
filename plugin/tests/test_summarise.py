@@ -132,6 +132,26 @@ class TestDatedRasters:
         assert code == 1
         assert "no date in the name" in error
 
+    def test_two_files_of_one_day_are_refused(self, tmp_path, capsys):
+        """Files of two variables would otherwise be added to each other."""
+        rain = _write_day(tmp_path, "20220601", [[1.0]])
+        (tmp_path / "warm").mkdir()
+        warm = _write_day(tmp_path / "warm", "20220601", [[290.0]])
+        arguments = ["--every", "month", "--how", "sum", "--out", tmp_path / "m"]
+        code, rows, error = _run(capsys, *arguments, rain, warm)
+        assert (code, rows) == (1, [])
+        assert "two files for 2022-06-01" in error
+
+    def test_a_grid_without_a_code_keeps_its_projection(self, tmp_path, capsys):
+        """A projection that has no EPSG code is carried over as its full text."""
+        projection = "+proj=laea +lat_0=5 +lon_0=20 +datum=WGS84 +units=m"
+        own = GeoReference(top_left_corner=(0, 0), cell_size=1000, epsg=projection)
+        source = _write_day(tmp_path, "20220601", [[1.0, 2.0]], own)
+        arguments = ["--every", "month", "--how", "mean", "--out", tmp_path / "m"]
+        _, rows, _ = _run(capsys, *arguments, source)
+        assert Dataset.read_file(source).epsg is None
+        assert "Lambert_Azimuthal" in Dataset.read_file(rows[0]["file"]).crs
+
 
 class TestNetcdf:
     """One NetCDF file with a time axis."""
@@ -172,3 +192,32 @@ class TestNetcdf:
         )
         assert code == 1
         assert "t2m" in error
+
+    def test_a_depth_dimension_is_refused(self, tmp_path, capsys):
+        """Layers of several depths are not time steps, so they are not combined."""
+        cube = NetCDF.from_array(
+            np.ones((2, 3, 2, 2), dtype="float32"),
+            geo_ref=_GRID,
+            variable_name="so",
+            dims=ExtraDimensions(
+                dims=[("time", [0, 6]), ("depth", [1.0, 5.0, 10.0])],
+                attrs={"time": {"units": "hours since 2022-06-01"}},
+            ),
+        )
+        cube.to_file(str(tmp_path / "so.nc"))
+        arguments = ["--every", "day", "--how", "mean", "--out", tmp_path / "d"]
+        code, _, error = _run(capsys, *arguments, tmp_path / "so.nc")
+        assert code == 1
+        assert "such as depth" in error
+
+    def test_only_one_netcdf_file_is_accepted(self, tmp_path, capsys):
+        """Several NetCDF files are refused, also when their names have dates."""
+        units = "hours since 2022-06-01"
+        files = [
+            _write_netcdf(tmp_path / f"t_2022060{day}.nc", [0, 6], units)
+            for day in (1, 2)
+        ]
+        arguments = ["--every", "day", "--how", "mean", "--out", tmp_path / "d"]
+        code, rows, error = _run(capsys, *arguments, *files)
+        assert (code, rows) == (1, [])
+        assert "one NetCDF file at a time" in error

@@ -64,7 +64,8 @@ def read_rasters(paths: list[Path]) -> Series:
     """Return dated GeoTIFFs as a series, in the order of their dates.
 
     Raises:
-        ValueError: If a name has no date, or the files are not on the same grid.
+        ValueError: If a name has no date, two files have the same date, or the files are not
+            on the same grid.
     """
     dated = {}
     for path in paths:
@@ -73,11 +74,14 @@ def read_rasters(paths: list[Path]) -> Series:
             raise ValueError(f"no date in the name of {path}")
         dated[path] = pd.Timestamp("-".join(match.groups()))
     ordered = sorted(dated, key=lambda path: dated[path])
+    times = pd.DatetimeIndex([dated[path] for path in ordered])
+    if times.has_duplicates:
+        day = f"{times[times.duplicated()][0]:%Y-%m-%d}"
+        raise ValueError(f"two files for {day}: give the files of one variable only")
     datasets = [Dataset.read_file(path) for path in ordered]
     if len({grid(dataset) for dataset in datasets}) > 1:
         raise ValueError("the files are not on the same grid")
     name = DATE_IN_NAME.split(ordered[0].stem)[0].strip("._-") or "summary"
-    times = pd.DatetimeIndex([dated[path] for path in ordered])
     return Series(times, [(dataset, None) for dataset in datasets], name)
 
 
@@ -134,7 +138,10 @@ def summarise(arguments: argparse.Namespace) -> list[dict[str, Any]]:
     paths = [
         Path(name) for text in arguments.files for name in glob.glob(text) or [text]
     ]
-    if len(paths) == 1 and paths[0].suffix.lower() in NETCDF_SUFFIXES:
+    netcdf = any(path.suffix.lower() in NETCDF_SUFFIXES for path in paths)
+    if netcdf and len(paths) > 1:
+        raise ValueError("give one NetCDF file at a time")
+    if netcdf:
         series = read_netcdf(
             paths[0], arguments.variable, arguments.start, arguments.step
         )
@@ -153,7 +160,9 @@ def summarise(arguments: argparse.Namespace) -> list[dict[str, Any]]:
         Dataset.from_array(
             np.where(np.isnan(values), NODATA, values).astype("float32"),
             no_data_value=NODATA,
-            geo_ref=GeoReference(geo=sample.geotransform, epsg=sample.epsg),
+            geo_ref=GeoReference(
+                geo=sample.geotransform, epsg=sample.epsg or sample.crs
+            ),
         ).io.to_file(str(target))
         rows.append(
             {
