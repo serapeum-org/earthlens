@@ -360,10 +360,8 @@ def split_aoi_for_url(
     """Tile a `SpatialExtent` into sub-extents each within `max_dim` px per axis.
 
     Used by `GEE._export_via_url` to auto-split oversized
-    synchronous downloads. This is a per-AXIS tiler — the more general
-    per-total-cells `split_polygon` in `earthlens.spatial` solves
-    a different problem (cap on cells per tile, not cap on pixels per
-    axis). The bbox is divided into an `Nx*Ny` grid in its own
+    synchronous downloads. The cap is on pixels per axis, not on total
+    cells per tile. The bbox is divided into an `Nx*Ny` grid in its own
     lon/lat coordinates, sized so each tile satisfies
     `max(width_px, height_px) <= max_dim` at the given `scale_m`.
     Tiles are emitted row by row, south-to-north, west-to-east.
