@@ -218,7 +218,8 @@ def covers(times: pd.DatetimeIndex, label: pd.Timestamp, every: str) -> bool:
         next_is_missing = longest <= after < 2 * longest
         ends = rest <= usual or after < longest
         ends = ends or (rest < 1.25 * usual and not next_is_missing)
-        answer = starts and ends and not steps.to_series().diff().max() >= longest
+        inside = steps.to_series().diff().dropna() < longest
+        answer = starts and ends and inside.all()
     return bool(answer)
 
 
