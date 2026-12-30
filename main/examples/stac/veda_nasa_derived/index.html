@@ -100,7 +100,7 @@
   
 
   <meta name="panzoom-theme" content="material">
-<meta name="panzoom-data" content='{"selectors": [".d2", ".mermaid"], "initial_zoom_level": 1.0}'> </head>
+<meta name="panzoom-data" content='{"selectors": [".mermaid", ".d2"], "initial_zoom_level": 1.0}'> </head>
   
   
     
@@ -24655,11 +24655,13 @@ span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h1 id="nasa-veda-nldas-3-cmip-black-marble-hd">NASA VEDA — NLDAS-3, CMIP, Black Marble HD<a class="anchor-link" href="#nasa-veda-nldas-3-cmip-black-marble-hd">¶</a></h1><p>VEDA (NASA's Visualisation, Exploration and Data Analysis platform) is the anonymous,
-us-west-2 STAC for <strong>NASA-curated derived products</strong> — climate runs (CMIP6), hydrology
+<h1 id="nasa-veda-nldas-3-cmip-black-marble-hd">NASA VEDA — NLDAS-3, CMIP, Black Marble HD<a class="anchor-link" href="#nasa-veda-nldas-3-cmip-black-marble-hd">¶</a></h1><p>VEDA (NASA's Visualisation, Exploration and Data Analysis platform) is an anonymous STAC
+for <strong>NASA-curated derived products</strong> — climate runs (CMIP6), hydrology
 (NLDAS-3), fire/disaster damage, vegetation indices (HLS NDVI), and high-definition Black
 Marble nightlights. Every VEDA collection exposes a single <code>cog_default</code> data asset (plus a
 preview), so the request shape is uniform across the catalogue.</p>
+<p>VEDA's files sit in private storage, so earthlens reads them through VEDA's public raster API.
+No credentials are needed.</p>
 </div>
 </div>
 </div>
@@ -24699,6 +24701,7 @@ preview), so the request shape is uniform across the catalogue.</p>
 <span class="n">e</span> <span class="o">=</span> <span class="n">cat</span><span class="o">.</span><span class="n">endpoints</span><span class="p">[</span><span class="s2">"veda"</span><span class="p">]</span>
 <span class="nb">print</span><span class="p">(</span><span class="n">e</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"url   : </span><span class="si">{</span><span class="n">e</span><span class="o">.</span><span class="n">url</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"pixels: </span><span class="si">{</span><span class="n">e</span><span class="o">.</span><span class="n">raster_api</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 <span class="n">veda_keys</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">k</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">cat</span><span class="o">.</span><span class="n">datasets</span> <span class="k">if</span> <span class="n">k</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"veda/"</span><span class="p">))</span>
 <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">veda_keys</span><span class="p">:</span>
     <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  </span><span class="si">{</span><span class="n">k</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
@@ -24709,6 +24712,7 @@ cat = Catalog()
 e = cat.endpoints["veda"]
 print(e)
 print(f"url   : {e.url}")
+print(f"pixels: {e.raster_api}")
 veda_keys = sorted(k for k in cat.datasets if k.startswith("veda/"))
 for k in veda_keys:
     print(f"  {k}")</div>
@@ -24795,7 +24799,8 @@ nldas_paths</div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
 <h2 id="black-marble-hd-nightlights-recipe">Black Marble HD nightlights (recipe)<a class="anchor-link" href="#black-marble-hd-nightlights-recipe">¶</a></h2><p>The NASA Black Marble HD nightlights are a disaster-impact product — high-resolution
-nighttime-light composites focused on regions affected by disasters. Same request shape.</p>
+nighttime-light composites focused on regions affected by disasters. The asset is a colour picture,
+so it is written as three bands. Same request shape.</p>
 </div>
 </div>
 </div>
@@ -24824,7 +24829,7 @@ nighttime-light composites focused on regions affected by disasters. Same reques
     <span class="n">end</span><span class="o">=</span><span class="s2">"2024-12-31"</span><span class="p">,</span>
     <span class="n">dataset</span><span class="o">=</span><span class="s2">"veda/delta-disasters-hd-blackmarble-nightlights"</span><span class="p">,</span>
     <span class="n">variables</span><span class="o">=</span><span class="p">[</span><span class="s2">"cog_default"</span><span class="p">],</span>
-    <span class="n">aoi</span><span class="o">=</span><span class="p">[</span><span class="o">-</span><span class="mf">78.0</span><span class="p">,</span> <span class="mf">18.0</span><span class="p">,</span> <span class="o">-</span><span class="mf">76.0</span><span class="p">,</span> <span class="mf">19.5</span><span class="p">],</span>  <span class="c1"># Caribbean / disaster-impacted region</span>
+    <span class="n">aoi</span><span class="o">=</span><span class="p">[</span><span class="o">-</span><span class="mf">90.95</span><span class="p">,</span> <span class="mf">32.84</span><span class="p">,</span> <span class="o">-</span><span class="mf">90.79</span><span class="p">,</span> <span class="mf">32.96</span><span class="p">],</span>  <span class="c1"># Mississippi Delta, March 2023 tornadoes</span>
     <span class="n">path</span><span class="o">=</span><span class="n">tempfile</span><span class="o">.</span><span class="n">mkdtemp</span><span class="p">(),</span>
     <span class="n">max_items</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
 <span class="p">)</span>
@@ -24837,7 +24842,7 @@ nighttime-light composites focused on regions affected by disasters. Same reques
     end="2024-12-31",
     dataset="veda/delta-disasters-hd-blackmarble-nightlights",
     variables=["cog_default"],
-    aoi=[-78.0, 18.0, -76.0, 19.5],  # Caribbean / disaster-impacted region
+    aoi=[-90.95, 32.84, -90.79, 32.96],  # Mississippi Delta, March 2023 tornadoes
     path=tempfile.mkdtemp(),
     max_items=1,
 )

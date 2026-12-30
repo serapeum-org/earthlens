@@ -100,7 +100,7 @@
   
 
   <meta name="panzoom-theme" content="material">
-<meta name="panzoom-data" content='{"selectors": [".d2", ".mermaid"], "initial_zoom_level": 1.0}'> </head>
+<meta name="panzoom-data" content='{"selectors": [".mermaid", ".d2"], "initial_zoom_level": 1.0}'> </head>
   
   
     
@@ -3519,6 +3519,17 @@
     <span class="md-ellipsis">
       
         Earth Search — anonymous
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#nasa-veda-anonymous" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        NASA VEDA — anonymous
       
     </span>
   </a>
@@ -23863,6 +23874,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#nasa-veda-anonymous" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        NASA VEDA — anonymous
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#microsoft-planetary-computer-sas-url-signing" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -23960,6 +23982,9 @@ you usually only supply credentials (when required) and pick the endpoint.</p>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>          <span class="n">variables</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;sentinel-2-l2a&quot;</span><span class="p">:</span> <span class="p">[</span><span class="s2">&quot;red&quot;</span><span class="p">]},</span> <span class="o">...</span><span class="p">)</span>
 </code></pre></div>
 <p>Requires only the <code>[stac]</code> extra (<code>pip install earthlens[stac]</code>).</p>
+<h2 id="nasa-veda-anonymous"><a class="toclink" href="#nasa-veda-anonymous">NASA VEDA — anonymous</a><a class="headerlink" href="#nasa-veda-anonymous" title="Permanent link">#</a></h2>
+<p>Nothing to configure. VEDA's files are in private storage, but its raster API is public, and that is what
+the <code>veda</code> endpoint reads (see <a href="../introduction/#nasa-veda-read-through-a-raster-api">the introduction</a>).</p>
 <h2 id="microsoft-planetary-computer-sas-url-signing"><a class="toclink" href="#microsoft-planetary-computer-sas-url-signing">Microsoft Planetary Computer — SAS URL signing</a><a class="headerlink" href="#microsoft-planetary-computer-sas-url-signing" title="Permanent link">#</a></h2>
 <p>No account needed and no extra SDK: the backend uses pyramids' native
 <code>PlanetaryComputerSigner</code>, which mints a short-lived Azure <strong>SAS token</strong> and
