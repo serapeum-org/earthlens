@@ -19,6 +19,29 @@ them all and selects the right signer from the catalog.
 The model extends to USGS Landsat (`aws-requester-pays`) and other public STAC
 catalogues (DE Africa, DEA, Brazil Data Cube, VEDA, EODC) by adding a catalog row.
 
+### NASA VEDA (read through a raster API)
+
+Every other endpoint publishes files that can be opened directly. VEDA keeps its files in private
+storage and serves the pixels through a raster API, so the `veda` endpoint reads that API instead.
+Requests look the same and need no credentials:
+
+```python
+from earthlens.core import EarthLens
+
+el = EarthLens(
+    data_source="veda",
+    start="2021-12-01", end="2021-12-31",
+    variables={"veda/nldas3": ["cog_default"]},
+    lat_lim=[35.0, 45.0], lon_lim=[-100.0, -90.0],
+    path="veda-out",
+)
+paths = el.download()
+```
+
+The pixels are the stored values on the file's own grid, not a resampled preview. The API limits how
+much it returns per request, so a large area is fetched in pieces of up to 4 MB and takes longer than
+it would on an endpoint whose files are read directly.
+
 ### Copernicus GFM (flood monitoring)
 
 The `eodc` endpoint serves **Copernicus Global Flood Monitoring** — Sentinel-1
