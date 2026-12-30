@@ -103,10 +103,16 @@ def _named_datasets() -> list[tuple[str, str, str | None]]:
 
 
 @cache
-def _sources() -> set[str]:
-    """Return every source id and alias that earthlens knows."""
+def _listed_sources() -> list[dict[str, Any]]:
+    """Return the record of every source that earthlens lists."""
     output = CliRunner().invoke(app, ["providers", "list", "--json"]).stdout
     rows: list[dict[str, Any]] = json.loads(output)
+    return rows
+
+
+def _sources() -> set[str]:
+    """Return every source id and alias that earthlens knows."""
+    rows = _listed_sources()
     return {name for row in rows for name in (row["provider"], *row["aliases"])}
 
 
@@ -214,6 +220,17 @@ def test_dataset_exists(source, dataset, variable):
     assert not checked or f'"{variable}"' in result.stdout
 
 
+def test_every_source_is_in_a_dataset_guide():
+    """Every source that earthlens lists is in one of the guides for choosing a dataset."""
+    others = {"credentials.md", "troubleshooting.md"}
+    pages = [page for page in _GUIDES.glob("*.md") if page.name not in others]
+    text = "\n".join(page.read_text(encoding="utf-8") for page in pages)
+    listed = {row["provider"] for row in _listed_sources()}
+    named = {name for name in listed if re.search(rf"`{name}`|download {name}\b", text)}
+    assert len(listed) >= 60
+    assert listed - named == set()
+
+
 def test_the_earthquake_example_passes_its_eval():
     """The guide's earthquake command is the request that the eval case expects."""
     graders = _PLUGIN / "evals" / "earthquakes-japan" / "graders"
@@ -230,7 +247,7 @@ def test_the_evals_workflow_runs_the_documented_command():
     documented = next(block for block in blocks if "--tag live " in block)
     path = _PLUGIN.parent / ".github" / "workflows" / "plugin-evals.yml"
     workflow = path.read_text(encoding="utf-8")
-    for option in (r"--extra (\w+)", r"WebFetch\(domain:(.+?)\)"):
+    for option in (r"--extra ([\w-]+)", r"WebFetch\(domain:(.+?)\)"):
         assert re.findall(option, workflow) == re.findall(option, documented) != []
     steps = yaml.safe_load(workflow)["jobs"]["evals"]["steps"]
     with_secret = [step for step in steps if "secrets." in str(step)]
