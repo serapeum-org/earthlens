@@ -6,6 +6,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from pyproj import CRS
 from pyramids.dataset import Dataset, GeoReference
 from pyramids.dataset.merge import merge_rasters
 
@@ -788,6 +789,35 @@ class TestModuleHelpers:
         """_acq_date reads properties['datetime'] on a raw STAC dict."""
         item = {"properties": {"datetime": "2024-02-03T10:00:00Z"}}
         assert _acq_date(item) == "2024-02-03"
+
+    def test_acq_date_falls_back_to_the_start_of_a_range(self):
+        """An item dated by a range, its `datetime` null, uses the range's start."""
+        item = {
+            "properties": {
+                "datetime": None,
+                "start_datetime": "2021-12-01T00:00:00+00:00",
+                "end_datetime": "2021-12-31T00:00:00+00:00",
+            }
+        }
+        assert _acq_date(item) == "2021-12-01"
+
+    def test_geo_of_keeps_a_crs_without_an_epsg_code(self, tmp_path):
+        """A custom projection survives into the aggregated output."""
+        from earthlens.stac.backend import _geo_of
+
+        crs = "+proj=laea +lat_0=32.9 +lon_0=-90.9 +datum=WGS84 +units=m"
+        wkt = CRS.from_user_input(crs).to_wkt()
+        path = tmp_path / "custom.tif"
+        geo = (0.0, 30.0, 0.0, 0.0, 0.0, -30.0)
+        source = Dataset.from_array(
+            np.ones((4, 4), dtype="uint8"),
+            geo_ref=GeoReference(geo=geo, epsg=wkt),
+            path=path,
+        )
+        source.close()
+        found_geo, found_crs = _geo_of(Dataset, str(path))
+        assert found_geo == geo
+        assert "Azimuthal" in found_crs
 
     def test_window_labels_skips_empty_buckets(self):
         """A monthly grouping over dates with a gap skips the empty window."""

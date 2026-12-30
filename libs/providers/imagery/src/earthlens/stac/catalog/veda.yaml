@@ -1,5 +1,7 @@
 # Curated collections served by NASA VEDA (Visualisation, Exploration, and Data
-# Analysis platform). Anonymous on `s3://veda-data-store` (us-west-2). All
+# Analysis platform). The files sit in `s3://veda-data-store`, which denies
+# anonymous reads, so the pixels are read through VEDA's public raster API
+# (the endpoint's `raster_api:` in `_index.yaml`), with no credentials. All
 # VEDA collections expose a uniform `cog_default` data asset (plus a
 # `rendered_preview` PNG/JPG); curate `cog_default` as the default.
 #

@@ -123,8 +123,10 @@ class TestBundledCatalog:
     def test_veda_collections_curated(self):
         """The veda endpoint exposes its curated flagship collections."""
         cat = Catalog()
-        assert cat.endpoints["veda"].region == "us-west-2"
+        assert cat.endpoints["veda"].raster_api == "https://openveda.cloud/api/raster"
         assert cat.endpoints["veda"].signer == "anonymous"
+        others = {e.raster_api for k, e in cat.endpoints.items() if k != "veda"}
+        assert others == {None}, "only VEDA is read through a raster API"
         nldas = cat.get_collection("veda/nldas3")
         assert nldas.endpoint == "veda"
         assert nldas.signer is None
