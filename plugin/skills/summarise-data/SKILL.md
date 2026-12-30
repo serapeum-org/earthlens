@@ -55,9 +55,11 @@ python "${CLAUDE_SKILL_DIR}/scripts/summarise.py" --every month --how sum --out 
 - **`no readable dates`:** ERA5 files that were cut to a polygon can lose their dates. Add the first date and the time
   between two steps from the request, such as `--start 2022-06-01 --step 6h`.
 - **`another dimension, such as depth`:** download the data again for one depth or level.
-- **`cmip6`** files have no dates either. For monthly data, add the first month and `--step MS`.
-- **Weather forecasts (`nwp`):** do not use the script. Their names have the time at which the model ran, not the time
-  that the forecast is for.
+- **`cmip6`** files have no dates either. For monthly data (`Amon`), add the first month and `--step MS`. Do not use the
+  script for daily files, because the year of many models has 360 or 365 days, so the dates would be wrong. Download
+  the monthly data instead.
+- **Do not use the script for these sources:** `nwp`, because the names have the time at which the model ran, not the
+  time that the forecast is for. `mswep` and `radklim`, because they give many NetCDF files or archives.
 
 ## 4. Check and report
 
