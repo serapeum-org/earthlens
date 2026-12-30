@@ -136,7 +136,7 @@ def _ramp(rows=60, cols=80, dtype="float32"):
 
 @pytest.mark.stac
 class TestRasterApiFetch:
-    """`RasterApi.fetch` returns the file's own pixels as readable GeoTIFFs."""
+    """`RasterApi.fetch` returns the file's own pixels as a readable GeoTIFF."""
 
     @pytest.mark.parametrize(
         ("geo", "crs"),
@@ -146,7 +146,7 @@ class TestRasterApiFetch:
     def test_pixels_match_the_source(self, serve, tmp_path, geo, crs):
         """Every returned pixel is the stored one, whatever way the rows run."""
         titiler = serve(_ramp(), geo, crs)
-        (path,) = RasterApi(API).fetch("c", "i", "data", AOI, tmp_path / "out")
+        path = RasterApi(API).fetch("c", "i", "data", AOI, tmp_path / "out")
         tile = Dataset.read_file(path)
         left, x_size, _, top, _, y_size = tile.geotransform
         values = tile.io.read_array()
@@ -158,7 +158,7 @@ class TestRasterApiFetch:
     def test_window_covers_the_aoi(self, serve, tmp_path):
         """The returned tile reaches past every edge of the requested box."""
         serve(_ramp())
-        (path,) = RasterApi(API).fetch("c", "i", "data", AOI, tmp_path / "out")
+        path = RasterApi(API).fetch("c", "i", "data", AOI, tmp_path / "out")
         west, south, east, north = Dataset.read_file(path).total_bounds
         assert west <= AOI[0] and south <= AOI[1]
         assert east >= AOI[2] and north >= AOI[3]
@@ -167,26 +167,27 @@ class TestRasterApiFetch:
     def test_nodata_marker_is_restored(self, serve, tmp_path, nodata):
         """The marker the service leaves out of the GeoTIFF is put back."""
         serve(_ramp(), nodata=nodata)
-        (path,) = RasterApi(API).fetch("c", "i", "data", AOI, tmp_path / "out")
+        path = RasterApi(API).fetch("c", "i", "data", AOI, tmp_path / "out")
         marker = Dataset.read_file(path).no_data_value[0]
         assert marker == nodata or (marker != marker and nodata != nodata)
 
     def test_large_window_is_split_under_the_size_limit(self, serve, tmp_path):
-        """An AOI over the limit is fetched in pieces that together hold every pixel."""
+        """An AOI over the limit is fetched in pieces and joined back exactly."""
         titiler = serve(_ramp(1500, 1700, "float64"), (-100, 0.001, 0, 50, 0, -0.001))
-        paths = RasterApi(API).fetch(
+        path = RasterApi(API).fetch(
             "c", "i", "data", (-100, 48.5, -98.3, 50), tmp_path / "out"
         )
-        assert len(paths) > 1
+        assert len(titiler.window_bytes) > 1
         assert max(titiler.window_bytes) <= MAX_WINDOW_BYTES
-        pieces = [Dataset.read_file(p).io.read_array().ravel() for p in paths]
-        assert np.array_equal(np.sort(np.concatenate(pieces)), titiler.values.ravel())
+        assert np.array_equal(
+            Dataset.read_file(path).io.read_array(), titiler.values[0]
+        )
 
     def test_aoi_outside_the_file_fetches_nothing(self, serve, tmp_path):
         """No window is requested for a box the file does not reach."""
         titiler = serve(_ramp())
-        paths = RasterApi(API).fetch("c", "i", "data", (10, 10, 11, 11), tmp_path / "o")
-        assert paths == [] and titiler.window_bytes == []
+        path = RasterApi(API).fetch("c", "i", "data", (10, 10, 11, 11), tmp_path / "o")
+        assert path is None and titiler.window_bytes == []
 
     def test_ids_are_quoted_into_the_path(self, serve, tmp_path):
         """An item id holding a slash stays one path segment."""
@@ -279,6 +280,21 @@ class TestStacThroughRasterApi:
         assert cog.shape[0] == 3
         first, second, third = cog.io.read_array()[:, 5, 5]
         assert (second - first, third - second) == (1, 1)
+
+    def test_splitting_does_not_change_a_reprojected_output(
+        self, serve, monkeypatch, tmp_path
+    ):
+        """A reprojected COG is the same whether its file came in one piece or many."""
+        titiler = serve(_ramp() + 1)
+        items = [_monthly("dec", "2021-12-01")]
+        (whole,) = _veda(monkeypatch, tmp_path / "a", items, epsg=3857).download()
+        monkeypatch.setattr(raster_api, "MAX_WINDOW_BYTES", 400)
+        (split,) = _veda(monkeypatch, tmp_path / "b", items, epsg=3857).download()
+        assert len(titiler.window_bytes) > 4
+        assert np.array_equal(
+            Dataset.read_file(split).io.read_array(),
+            Dataset.read_file(whole).io.read_array(),
+        )
 
     def test_item_without_pixels_in_the_aoi_is_reported(
         self, serve, monkeypatch, tmp_path

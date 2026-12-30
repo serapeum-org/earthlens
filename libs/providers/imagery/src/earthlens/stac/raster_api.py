@@ -3,8 +3,8 @@
 Some catalogues keep their files in private storage and publish the pixels through a
 titiler raster API. NASA VEDA is one: the `s3://veda-data-store` hrefs on its items deny
 anonymous reads, while `https://openveda.cloud/api/raster` serves any window of the same
-files as a GeoTIFF. `RasterApi.fetch` requests the windows covering an AOI and saves them
-as local GeoTIFFs, which the backend then mosaics like any other tile.
+files as a GeoTIFF. `RasterApi.fetch` requests the windows covering an AOI and joins them
+into one local GeoTIFF, which the backend then mosaics like any other tile.
 
 Windows are requested in the file's own CRS and on its own pixel grid, so the service has
 nothing to resample and the values are the stored ones.
@@ -198,7 +198,7 @@ class RasterApi:
         asset: str,
         bbox: tuple[float, float, float, float],
         out_dir: Path,
-    ) -> list[Path]:
+    ) -> Path | None:
         """Save the part of one asset that covers a lon/lat box.
 
         Args:
@@ -206,11 +206,11 @@ class RasterApi:
             item_id: The STAC item id.
             asset: The asset key on the item.
             bbox: `(west, south, east, north)` in EPSG:4326.
-            out_dir: Directory the GeoTIFFs are written to. Created when needed.
+            out_dir: Directory the GeoTIFF is written to. Created when needed.
 
         Returns:
-            One north-up GeoTIFF per requested window, all on the file's own grid, or
-            the empty list when the box misses the file.
+            A north-up GeoTIFF on the file's own grid, or `None` when the box misses the
+            file.
 
         Raises:
             requests.HTTPError: When the API refuses a request.
@@ -244,10 +244,11 @@ class RasterApi:
             except BaseException:
                 pool.shutdown(wait=False, cancel_futures=True)
                 raise
-        return [
+        parts = [
             _normalise(path, out_dir / f"{n}.tif", grid.nodata)
             for n, path in enumerate(served)
         ]
+        return _join(parts, out_dir / "joined.tif") if parts else None
 
 
 def _client() -> HttpClient:
@@ -262,6 +263,28 @@ def _download(url: str, params: dict[str, str], path: Path) -> Path:
     return _client().download(
         url, path, params=params, progress=False, expect_magic=_TIFF_MAGIC
     )
+
+
+def _join(parts: list[Path], path: Path) -> Path:
+    """Join the windows of one file into a single raster on the file's own grid.
+
+    This has to happen before any reprojection: warping the windows one by one leaves
+    no-data cells along the lines where they meet.
+
+    Args:
+        parts: The windows, one or more, covering a rectangle without overlap.
+        path: Where to write the joined raster.
+
+    Returns:
+        `path`, or the window itself when there is only one.
+    """
+    from pyramids.dataset.merge import merge_rasters
+
+    joined = parts[0]
+    if len(parts) > 1:
+        merge_rasters([str(part) for part in parts], str(path), method="last")
+        joined = path
+    return joined
 
 
 def _normalise(served: Path, path: Path, nodata: float | None) -> Path:

@@ -753,13 +753,11 @@ class STAC(LazyClientMixin, AbstractDataSource):
                 endpoint.key, group[0].metadata["collection_key"]
             )
             api = RasterApi(endpoint.raster_api)
-            sources = [
-                str(path)
+            crops = [
+                api.fetch(collection, product.id, item_key, bbox, windows / str(n))
                 for n, product in enumerate(group)
-                for path in api.fetch(
-                    collection, product.id, item_key, bbox, windows / str(n)
-                )
             ]
+            sources = [str(crop) for crop in crops if crop is not None]
             if not sources:
                 raise ValueError(
                     f"no pixels of {item_key!r} fall inside {bbox}: the matched "
