@@ -144,7 +144,7 @@ class TestDatedRasters:
 
     def test_a_grid_without_a_code_keeps_its_projection(self, tmp_path, capsys):
         """A projection that has no EPSG code is carried over as its full text."""
-        projection = "+proj=laea +lat_0=5 +lon_0=20 +datum=WGS84 +units=m"
+        projection = "+proj=laea +lat_0=7.3 +lon_0=33.1 +datum=WGS84 +units=m"
         own = GeoReference(top_left_corner=(0, 0), cell_size=1000, epsg=projection)
         source = _write_day(tmp_path, "20220601", [[1.0, 2.0]], own)
         arguments = ["--every", "month", "--how", "mean", "--out", tmp_path / "m"]
