@@ -21,10 +21,12 @@ You need the **files**, the **period** (day, month, season or year) and **how** 
 | A rate, such as mm/hr or kg/m²/s | `mean`, which is again a rate. For a total, multiply by the length of the period |
 | The hottest, coldest or wettest value | `max` or `min` |
 
-**Do not add up ERA5 rainfall from a normal download**, or any other ERA5 amount such as runoff or radiation. The files
-hold four steps a day, and their sum is not the total. See
-[ERA5 time steps](../download-data/references/atmosphere.md#era5-time-steps), and offer a dataset that has daily or
-monthly values.
+**ERA5 rainfall, runoff, evaporation and radiation are not amounts per time step.** A plain `sum` gives a total that is
+far too low and looks right. See [ERA5 time steps](../download-data/references/atmosphere.md#era5-time-steps):
+
+- **A normal download** has four steps a day. No total can be made from it.
+- **Monthly means** are per day. Multiply each month by its number of days before you add them up.
+- **Daily statistics** are per hour. Add them up, then multiply by 24.
 
 ## 2. Look at the files
 

@@ -76,7 +76,8 @@ and the traps of each source.
   their differences, say which one you would pick, and stop there until they answer. Go on without asking only if they
   told you to choose, or if a single dataset meets what they asked for.
 - **The user wants monthly or yearly values:** look for a dataset that has them. If there is none, download the shorter
-  time step, then use the `summarise-data` skill.
+  time step, then use the `summarise-data` skill. ERA5 datasets hold means, not totals: read the section "ERA5 time
+  steps" of the atmosphere guide.
 
 Then check the variable names, the dates and the area limits with `earthlens datasets show <source> <dataset> --json`.
 If the request is outside them, say what is covered and ask how to go on.
