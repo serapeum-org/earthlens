@@ -71,7 +71,7 @@ open it.
 |---|---|---|---|
 | `earthdata` | `EARTHDATA_TOKEN`, or `EARTHDATA_USERNAME` and `EARTHDATA_PASSWORD` | `~/.netrc` | [Earthdata][earthdata] |
 | `emdat`, only for `gdis:` | The same as `earthdata` | `~/.netrc` | [Earthdata][earthdata] |
-| `asf` | `EARTHDATA_USERNAME` and `EARTHDATA_PASSWORD`. A token alone is not enough | `~/.netrc` | [ASF][asf] |
+| `asf` | The same as `earthdata` | `~/.netrc` | [ASF][asf] |
 | `cmems` | `COPERNICUSMARINE_SERVICE_USERNAME` and `COPERNICUSMARINE_SERVICE_PASSWORD` | `~/.copernicusmarine/.copernicusmarine-credentials` | [CMEMS][cmems] |
 | `eumetsat` | `EUMETSAT_CONSUMER_KEY` and `EUMETSAT_CONSUMER_SECRET` | `~/.eumdac/credentials` | [EUMETSAT][eumetsat] |
 | `firms` | `FIRMS_MAP_KEY` | none | [FIRMS][firms] |
@@ -83,6 +83,9 @@ open it.
 | `gfw` | `GFW_API_KEY` | none | [Risk indicators][risk] |
 
 A `~/.netrc` file only counts if it has an entry for `urs.earthdata.nasa.gov`. If you cannot tell, ask the user.
+
+For radar data that comes through `earthdata`, such as OPERA, a token alone does not work. Use the user name and
+password there, or take the data from `asf`.
 
 `openeo`, `sentinel_hub` and `mswep` also need an account, and each has more than one way to log in. Read the provider's
 own page before you advise the user. The same goes for `himawari-ahi-fldk` of `jaxa`. Its other datasets in the guides

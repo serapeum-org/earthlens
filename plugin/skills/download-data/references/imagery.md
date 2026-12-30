@@ -55,8 +55,7 @@ Radar works at night and through clouds, so it is a good choice for floods or fo
 - **`asf`** takes the dataset in `--variable`. With `--dataset`, it stops with the message `0`.
   - The area only chooses the scenes. The files are not cut.
   - Always set `max_results`. A dry run needs no login and says how many scenes there are, but not their size.
-  - A token alone does not work for the download. The user needs a user name and password, or a `~/.netrc` file. They
-    also have to approve the app of the Alaska Satellite Facility once, in their Earthdata profile.
+  - The user has to approve the app of the Alaska Satellite Facility once, in their Earthdata profile.
   - `opera-rtc-s1` has one small piece per strip of a scene. It gives only the `VH` signal, not `VV`.
   - Other options are `flight_direction=ASCENDING` or `DESCENDING`, `polarization=VV+VH` and `beam_mode=IW`.
 
