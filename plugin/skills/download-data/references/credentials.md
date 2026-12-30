@@ -10,6 +10,8 @@ Check credentials before the first download, not after it fails.
 - Never put a credential in a command, in `--option`, or in a script you write. earthlens reads them itself.
 - If a login is missing, say so, link the setup page, and offer a dataset that needs no login if one fits.
 
+Some sources need a login only for some of their datasets. The "Login" column in the theme guides says which.
+
 ## No login needed
 
 `chc`, `s3`, `dem`, `fabdem`, `bathymetry`, `soilgrids`, `ghsl`, `worldpop`, `nwp`, `nwm`, `goes`, `cmip6`, `erddap`,
@@ -67,8 +69,9 @@ open it.
 
 | Source | Variables | Saved login | Setup page |
 |---|---|---|---|
-| `earthdata`, `emdat` | `EARTHDATA_TOKEN`, or `EARTHDATA_USERNAME` and `EARTHDATA_PASSWORD` | `~/.netrc` | [Earthdata][earthdata] |
-| `asf` | The same as `earthdata` | `~/.netrc` | [ASF][asf] |
+| `earthdata` | `EARTHDATA_TOKEN`, or `EARTHDATA_USERNAME` and `EARTHDATA_PASSWORD` | `~/.netrc` | [Earthdata][earthdata] |
+| `emdat`, only for `gdis:` | The same as `earthdata` | `~/.netrc` | [Earthdata][earthdata] |
+| `asf` | `EARTHDATA_USERNAME` and `EARTHDATA_PASSWORD`. A token alone is not enough | `~/.netrc` | [ASF][asf] |
 | `cmems` | `COPERNICUSMARINE_SERVICE_USERNAME` and `COPERNICUSMARINE_SERVICE_PASSWORD` | `~/.copernicusmarine/.copernicusmarine-credentials` | [CMEMS][cmems] |
 | `eumetsat` | `EUMETSAT_CONSUMER_KEY` and `EUMETSAT_CONSUMER_SECRET` | `~/.eumdac/credentials` | [EUMETSAT][eumetsat] |
 | `firms` | `FIRMS_MAP_KEY` | none | [FIRMS][firms] |
@@ -81,8 +84,9 @@ open it.
 
 A `~/.netrc` file only counts if it has an entry for `urs.earthdata.nasa.gov`. If you cannot tell, ask the user.
 
-`openeo`, `sentinel_hub`, `jaxa` and `mswep` also need an account, and each has more than one way to log in. Read the
-provider's own page before you advise the user.
+`openeo`, `sentinel_hub` and `mswep` also need an account, and each has more than one way to log in. Read the provider's
+own page before you advise the user. The same goes for `himawari-ahi-fldk` of `jaxa`. Its other datasets in the guides
+are open.
 
 ## After the user sets a credential
 
