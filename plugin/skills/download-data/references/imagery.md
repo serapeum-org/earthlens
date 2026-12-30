@@ -89,8 +89,14 @@ Radar works at night and through clouds, so it is a good choice for floods or fo
   ```
 
   In `goes` `abi-l2-cmip` it is the other way round: before April 2025, add `--option satellite=16`.
-- **`goes` `abi-l2-cmip`** can choose the time of day: `--start "2026-12-28 12:00" --end "2026-12-28 12:04"` gives one
-  image of 4 MB, for the United States. A full day is 288 images. `--option domain=F` gives the whole disk.
+- **`goes` `abi-l2-cmip`** can choose the time of day. This gives one image of 4 MB, for the United States:
+
+  ```bash
+  earthlens download goes -d abi-l2-cmip -v C13 --start "2026-12-28 12:00" --end "2026-12-28 12:04"
+  ```
+
+  - **Always name the channel with `-v`.** Without it, you get all 16. The dry run shows it as `products`.
+  - A full day of one channel is 288 images. `--option domain=F` gives the whole disk.
 - **`eumetsat`** gives whole files, not cut: about 180 MB per image for `msg-hrseviri` and 1 GB for `mtg-fci-l1c`. Give
   hours, not only days. The user has to accept the licence of each dataset in the EUMETSAT portal.
 - **`himawari-ahi-fldk`** goes in `--variable`. Choose the channel with `--option "bands=['B13']"`.

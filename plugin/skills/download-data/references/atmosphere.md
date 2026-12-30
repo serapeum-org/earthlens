@@ -119,7 +119,7 @@ for the Americas and the Pacific:
 earthlens download goes -d abi-l2-tpw --start 2026-12-28T10:00:00 --end 2026-12-28T10:59:00
 ```
 
-- Give hours, not only days. The files are small, but one day has up to 288 of them.
+- Give hours, not only days. The files are small, but one day has 288 of them, or 576 for `abi-l2-dmw`.
 - The area is not cut. You get the United States, or with `--option domain=F` the whole disk that the satellite sees.
 - For the Pacific, add `--option satellite=west`. Before April 2025, add `--option satellite=16`.
 - `abi-l2-rrqpe` (rain) has no files after 2 November 2026.
