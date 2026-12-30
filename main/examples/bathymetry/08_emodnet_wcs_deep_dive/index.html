@@ -25201,12 +25201,12 @@ catalog row and hands them to <code>pyramids.Dataset.from_wcs</code>. Inspect th
 <tr>
 <td><code>coverage</code></td>
 <td>WCS coverage id sent as <code>GetCoverage</code></td>
-<td><code>emodnet__mean</code></td>
+<td><code>emodnet:mean</code></td>
 </tr>
 <tr>
 <td><code>wcs_version</code></td>
-<td>Protocol version pyramids requests</td>
-<td><code>2.0.1</code></td>
+<td>Protocol version GDAL negotiates</td>
+<td><code>1.0.0</code></td>
 </tr>
 <tr>
 <td><code>crs</code></td>
@@ -25220,10 +25220,9 @@ catalog row and hands them to <code>pyramids.Dataset.from_wcs</code>. Inspect th
 </tr>
 </tbody>
 </table>
-<p>The GeoServer dropped WCS <code>1.0.0</code>, so the backend requests WCS <code>2.0.1</code> with the
-double-underscore coverage id <code>emodnet__mean</code>, and passes <code>direct=True</code> so
-pyramids sends one <code>GetCoverage</code> itself rather than routing through GDAL's WCS
-driver (which fails 2.0.1 subsetting with "Empty intersection after subsetting").</p>
+<p>The <code>1.0.0</code> version is deliberate: this GeoServer only subsets cleanly at WCS
+<code>1.0.0</code> with the colon coverage id <code>emodnet:mean</code> (the 2.0.1 <code>emodnet__mean</code> id
+fails GDAL's subsetting).</p>
 </div>
 </div>
 </div>
