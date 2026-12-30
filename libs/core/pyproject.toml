@@ -65,7 +65,6 @@ dependencies = [
     "pandas >=2.0.0",
     "platformdirs >=3.0.0",
     "pydantic >=2.0",
-    "pyproj >=3.7.0",
     "PyYAML >=6.0.2",
     "requests >=2.28.1",
     "shapely >=2.0.0",

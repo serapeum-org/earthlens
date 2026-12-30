@@ -35,7 +35,6 @@ _CORE_MODULES = frozenset(
         "core",
         "earthlens",
         "grids",
-        "spatial",
     }
 )
 

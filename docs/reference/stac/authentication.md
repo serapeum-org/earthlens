@@ -15,6 +15,11 @@ EarthLens(data_source="earth-search",
 
 Requires only the `[stac]` extra (`pip install earthlens[stac]`).
 
+## NASA VEDA — anonymous
+
+Nothing to configure. VEDA's files are in private storage, but its raster API is public, and that is what
+the `veda` endpoint reads (see [the introduction](introduction.md#nasa-veda-read-through-a-raster-api)).
+
 ## Microsoft Planetary Computer — SAS URL signing
 
 No account needed and no extra SDK: the backend uses pyramids' native
