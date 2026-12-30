@@ -160,8 +160,10 @@ class TestRasterApiFetch:
         serve(_ramp())
         path = RasterApi(API).fetch("c", "i", "data", AOI, tmp_path / "out")
         west, south, east, north = Dataset.read_file(path).total_bounds
-        assert west <= AOI[0] and south <= AOI[1]
-        assert east >= AOI[2] and north >= AOI[3]
+        assert west <= AOI[0]
+        assert south <= AOI[1]
+        assert east >= AOI[2]
+        assert north >= AOI[3]
 
     @pytest.mark.parametrize("nodata", [-9999.0, float("nan"), None])
     def test_nodata_marker_is_restored(self, serve, tmp_path, nodata):
@@ -187,7 +189,8 @@ class TestRasterApiFetch:
         """No window is requested for a box the file does not reach."""
         titiler = serve(_ramp())
         path = RasterApi(API).fetch("c", "i", "data", (10, 10, 11, 11), tmp_path / "o")
-        assert path is None and titiler.window_bytes == []
+        assert path is None
+        assert titiler.window_bytes == []
 
     def test_ids_are_quoted_into_the_path(self, serve, tmp_path):
         """An item id holding a slash stays one path segment."""
@@ -203,8 +206,9 @@ class TestRasterApiFetch:
     def test_bad_window_reply_raises(self, serve, tmp_path, reply, error):
         """A refused window, or a body that is no GeoTIFF, is an error and not a tile."""
         serve(_ramp()).window_reply = reply
+        api = RasterApi(API)
         with pytest.raises(error):
-            RasterApi(API).fetch("c", "i", "data", AOI, tmp_path / "out")
+            api.fetch("c", "i", "data", AOI, tmp_path / "out")
 
 
 def _veda(monkeypatch, tmp_path, items, **kwargs):
