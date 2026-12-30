@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 import pytest
 from pyramids.dataset import Dataset, GeoReference
 from pyramids.netcdf import ExtraDimensions, NetCDF
@@ -56,6 +57,61 @@ def _run(capsys, *arguments: str) -> tuple[int, list[dict], str]:
 def _cells(path: str) -> list:
     """Return the cells of a raster, with None where data is missing."""
     return Dataset.read_file(path).io.read_array(masked=True).tolist()
+
+
+def _steps(first: str, last: str, days: list[int]) -> pd.DatetimeIndex:
+    """Return the given days of every month between two months."""
+    months = pd.date_range(first, last, freq="MS")
+    offsets = [pd.Timedelta(days=day - 1) for day in days]
+    return pd.DatetimeIndex([month + offset for month in months for offset in offsets])
+
+
+class TestCovers:
+    """Whether the steps of a period cover all of it."""
+
+    @pytest.mark.parametrize(
+        ("days", "every"),
+        [
+            ([1, 11, 21], "month"),
+            ([1, 11, 21], "year"),
+            ([1, 6, 11, 16, 21, 26], "month"),
+            ([1, 6, 11, 16, 21, 26], "year"),
+            ([1], "season"),
+            ([1], "year"),
+        ],
+    )
+    def test_steps_that_follow_the_calendar_are_complete(self, days, every):
+        """Ten-day, five-day and monthly steps are not equally long, and nothing is missing."""
+        times = _steps("2021-12", "2023-11", days)
+        periods = list(summarise.window_groups(times, summarise.PERIODS[every]))
+        full = periods[1:-1] if every == "year" else periods
+        assert full
+        assert all(summarise.covers(times, label, every) for label, _ in full)
+
+    @pytest.mark.parametrize("days", [[1, 11, 21], [1, 6, 11, 16, 21, 26], [1]])
+    @pytest.mark.parametrize("missing", [0, 1, -1])
+    def test_a_missing_step_is_noticed(self, days, missing):
+        """The first, the second or the last step of a season is missing."""
+        times = _steps("2021-12", "2023-11", days)
+        for label, chosen in summarise.window_groups(times, "QS-DEC"):
+            kept = times.delete(np.flatnonzero(chosen)[missing])
+            assert not summarise.covers(kept, label, "season"), label
+
+    @pytest.mark.parametrize("first", ["2022-03", "2022-06", "2022-09", "2022-12"])
+    def test_three_months_make_a_season(self, first):
+        """A series of only three monthly steps is one complete season."""
+        times = pd.date_range(first, periods=3, freq="MS")
+        assert summarise.covers(times, times[0], "season")
+
+    def test_steps_at_noon_cover_their_day(self):
+        """Daily values can be dated at noon instead of midnight."""
+        times = pd.date_range("2022-06-01 12:00", periods=30)
+        assert summarise.covers(times, pd.Timestamp("2022-06-01"), "month")
+
+    def test_a_single_step_is_not_enough_to_tell(self):
+        """Without a second step, nobody knows how long one step is."""
+        times = pd.DatetimeIndex(["2022-06-01"])
+        assert not summarise.covers(times, pd.Timestamp("2022-06-01"), "month")
 
 
 class TestDatedRasters:

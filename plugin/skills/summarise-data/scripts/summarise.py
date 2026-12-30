@@ -120,13 +120,21 @@ def read_netcdf(
     return Series(times, [(dataset, band) for band in range(bands)], name)
 
 
-def covers(
-    times: pd.DatetimeIndex, label: pd.Timestamp, every: str, steps: int
-) -> bool:
-    """Return whether a period has as many steps as fit in it, at the usual distance."""
-    spacing = pd.Series(times).diff().median()
-    length = label + pd.tseries.frequencies.to_offset(PERIODS[every]) - label
-    return bool(pd.notna(spacing) and steps * spacing >= length)
+def covers(times: pd.DatetimeIndex, label: pd.Timestamp, every: str) -> bool:
+    """Return whether the steps of a period cover all of it, without a gap.
+
+    Steps that follow the calendar are not equally long: the third ten days of a month have 8
+    to 11 days. So the steps are not counted. The first one has to be near the start of the
+    period, and no distance up to its end may be much longer than usual.
+    """
+    end = label + pd.tseries.frequencies.to_offset(PERIODS[every])
+    steps = times[(times >= label) & (times < end)]
+    usual = pd.Series(times).diff().median()
+    known = pd.notna(usual) and len(steps) > 0
+    distances = pd.Series([*steps, end]).diff().dropna()
+    return bool(
+        known and steps[0] - label < 0.75 * usual and distances.max() < 1.5 * usual
+    )
 
 
 def summarise(arguments: argparse.Namespace) -> list[dict[str, Any]]:
@@ -169,7 +177,7 @@ def summarise(arguments: argparse.Namespace) -> list[dict[str, Any]]:
                 "file": str(target),
                 "period": f"{label:%Y-%m-%d}",
                 "steps": steps,
-                "complete": covers(series.times, label, arguments.every, steps),
+                "complete": covers(series.times, label, arguments.every),
             }
         )
     return rows
