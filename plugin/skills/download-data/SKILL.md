@@ -148,7 +148,10 @@ files = download(
 print(files)
 ```
 
-Do not run it, because that would download everything again. Then tell the user:
+**Some sources have another name in Python.** Write `amazon-s3` for `s3`, and a hyphen in `eea-aq`, `risk-indicators`,
+`sensor-community`, `sentinel-hub`, `solar-wind-atlas` and `usgs-water`.
+
+Do not run the script, because that would download everything again. Then tell the user:
 
 - the dataset, its source and why you chose it;
 - the period, the area, the grid size and the unit;

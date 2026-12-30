@@ -299,8 +299,7 @@ earthlens download tropycal -v north_atlantic --start 2024-09-20 --end 2024-10-1
 | `openaq` `pm25` | World | official and low-cost | hourly to yearly | OpenAQ |
 | `sensor_community` `pm25` | World, many in European cities | low-cost, run by citizens | every few minutes | no |
 
-All of these give a table. The pollutant goes in `--variable`: `pm25`, `pm10`, `no2`, `o3`, `so2` or `co`. In a Python
-script, write `eea-aq`, `sensor-community` and `solar-wind-atlas` with a hyphen.
+All of these give a table. The pollutant goes in `--variable`: `pm25`, `pm10`, `no2`, `o3`, `so2` or `co`.
 
 - **`eea_aq`** works per country, not per area. Give the two letters of the country:
 

@@ -231,6 +231,17 @@ def test_every_source_is_in_a_dataset_guide():
     assert listed - named == set()
 
 
+def test_the_names_that_python_needs_are_explained():
+    """The skill gives the Python name of each source whose name works only in the shell."""
+    skill = _GUIDES.parent.joinpath("SKILL.md").read_text(encoding="utf-8")
+    known = set(EarthLens.DataSources)
+    others = [row for row in _listed_sources() if row["provider"] not in known]
+    assert others
+    for row in others:
+        names = known.intersection(row["aliases"])
+        assert any(f"`{name}`" in skill for name in names), row["provider"]
+
+
 def test_the_earthquake_example_passes_its_eval():
     """The guide's earthquake command is the request that the eval case expects."""
     graders = _PLUGIN / "evals" / "earthquakes-japan" / "graders"
