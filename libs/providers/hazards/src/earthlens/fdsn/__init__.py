@@ -1,10 +1,10 @@
 """FDSN seismic-event backend.
 
-Thin wrapper over `obspy.clients.fdsn` that queries the IRIS
-FDSN-event web service across six seismological networks — USGS
+Thin wrapper over `obspy.clients.fdsn` that queries the
+FDSN-event web service across five seismological networks — USGS
 (ComCat), EMSC (seismicportal), INGV (Italian seismic + volcano),
-EarthScope (ex-IRIS DMC), ISC (global reviewed bulletin), and GeoNet
-(New Zealand) — and returns the matched events as a pyramids
+ISC (global reviewed bulletin), and GeoNet (New Zealand) — and returns
+the matched events as a pyramids
 `pyramids.feature.collection.FeatureCollection` of point
 features (CRS `EPSG:4326`).
 
@@ -30,11 +30,9 @@ Public surface (re-exported from this package):
 * `Catalog` — pydantic-backed loader for the bundled
   `fdsn_data_catalog.yaml` provider dispatch table.
 * `Provider` — one network's dispatch row (`fdsn_id`, title,
-  `needs_token`, default min-magnitude, docs URL).
+  default min-magnitude, docs URL).
 * `catalog_to_fc` / `empty_fc` — the `obspy.Catalog` →
   FeatureCollection mapper and its empty-result counterpart.
-* `resolve_earthscope_token` — optional EarthScope-token
-  resolver (env / file); the public event services need no token.
 * `SHAKEMAP_LAYERS` / `DEFAULT_SHAKEMAP_LAYERS` — the
   fourteen ShakeMap grids `with_shakemap=True` can write, and the
   one written by default.
@@ -46,7 +44,7 @@ Examples:
         ```python
         >>> from earthlens.fdsn import Catalog
         >>> sorted(Catalog().providers)
-        ['EARTHSCOPE', 'EMSC', 'GEONET', 'INGV', 'ISC', 'USGS']
+        ['EMSC', 'GEONET', 'INGV', 'ISC', 'USGS']
 
         ```
 """
@@ -57,7 +55,6 @@ from earthlens.fdsn._helpers import (
     DEFAULT_SHAKEMAP_LAYERS,
     SHAKEMAP_LAYERS,
 )
-from earthlens.fdsn.auth import resolve_earthscope_token
 from earthlens.fdsn.backend import FDSN
 from earthlens.fdsn.catalog import CATALOG_PATH, Catalog, Provider
 from earthlens.fdsn.events import catalog_to_fc, empty_fc
@@ -71,5 +68,4 @@ __all__ = [
     "Provider",
     "catalog_to_fc",
     "empty_fc",
-    "resolve_earthscope_token",
 ]

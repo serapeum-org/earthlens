@@ -18,7 +18,6 @@ class TestProvider:
         """A provider needs only an `fdsn_id`; the rest default."""
         p = Provider(fdsn_id="USGS")
         assert p.fdsn_id == "USGS"
-        assert p.needs_token is False
         assert p.default_min_magnitude == 4.5
 
     def test_extra_fields_forbidden(self):
@@ -36,9 +35,8 @@ class TestCatalogLoad:
         assert CATALOG_PATH.is_file(), f"missing bundled catalog at {CATALOG_PATH}"
 
     def test_known_providers(self):
-        """The bundled catalog lists all six curated FDSN networks."""
+        """The bundled catalog lists all five curated FDSN networks."""
         assert sorted(Catalog().providers) == [
-            "EARTHSCOPE",
             "EMSC",
             "GEONET",
             "INGV",
@@ -50,7 +48,6 @@ class TestCatalogLoad:
         """The USGS row resolves to the obspy URL_MAPPINGS key."""
         usgs = Catalog().get_provider("USGS")
         assert usgs.fdsn_id == "USGS"
-        assert usgs.needs_token is False
 
     @pytest.mark.parametrize(
         "name, fdsn_id, min_mag",
@@ -63,7 +60,6 @@ class TestCatalogLoad:
         """The ISC and GeoNet rows resolve with their expected fields."""
         provider = Catalog().get_provider(name)
         assert provider.fdsn_id == fdsn_id
-        assert provider.needs_token is False
         assert provider.default_min_magnitude == min_mag
 
     def test_get_catalog_returns_datasets(self):
@@ -80,10 +76,10 @@ class TestCatalogLoad:
     def test_dict_surface_like_other_backends(self):
         """The inherited len/contains/getitem/iter surface works (not empty)."""
         cat = Catalog()
-        assert len(cat) == 6, f"expected 6 networks, got {len(cat)}"
+        assert len(cat) == 5, f"expected 5 networks, got {len(cat)}"
         assert "USGS" in cat
         assert cat["USGS"].fdsn_id == "USGS"
-        assert set(iter(cat)) == {"EARTHSCOPE", "EMSC", "GEONET", "INGV", "ISC", "USGS"}
+        assert set(iter(cat)) == {"EMSC", "GEONET", "INGV", "ISC", "USGS"}
 
     def test_get_dataset_alias(self):
         """`get_dataset` resolves a network too (alias of get_provider)."""
@@ -98,6 +94,11 @@ class TestCatalogLoad:
         """The error lists the known providers."""
         with pytest.raises(ValueError, match="not a registered provider"):
             Catalog().get_provider("nope")
+
+    def test_earthscope_is_not_offered(self):
+        """EarthScope retired its event service, so it is not a provider."""
+        with pytest.raises(ValueError, match="'EARTHSCOPE' is not a registered"):
+            Catalog().get_provider("EARTHSCOPE")
 
 
 @pytest.mark.fdsn

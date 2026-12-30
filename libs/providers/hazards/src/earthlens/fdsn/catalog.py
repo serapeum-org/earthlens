@@ -1,9 +1,9 @@
 """Provider dispatch table for the FDSN seismic-event backend.
 
 FDSN is a fixed query protocol, not a curated dataset catalogue, so
-this "catalog" is deliberately tiny: a six-row map from a user-facing
-network name (`"USGS"`, `"EMSC"`, `"INGV"`, `"EARTHSCOPE"`, `"ISC"`,
-`"GEONET"`) to the obspy `URL_MAPPINGS` key plus a little metadata.
+this "catalog" is deliberately tiny: a five-row map from a user-facing
+network name (`"USGS"`, `"EMSC"`, `"INGV"`, `"ISC"`, `"GEONET"`) to
+the obspy `URL_MAPPINGS` key plus a little metadata.
 Adding another network later (ORFEUS, GFZ, …) is a hand-edit of one
 YAML row. There is no `probe` handler and no `tools/fdsn/` directory,
 but the backend does ship `refresh` and `validate` handlers in
@@ -110,10 +110,6 @@ class Provider(SummarisedLeaf):
             constructor accepts. This is what actually selects the
             web service.
         title: Human-readable description used in logs and docs.
-        needs_token: Whether this network's event service requires an
-            access token. `False` for the public networks; the FDSN
-            event endpoints are public, so this is informational and
-            only consulted when a token has been supplied.
         default_min_magnitude: Network-appropriate default lower
             magnitude bound (regional networks like INGV report much
             smaller events than the global catalogs). Advisory — the
@@ -135,8 +131,8 @@ class Provider(SummarisedLeaf):
             ```python
             >>> from earthlens.fdsn import Provider
             >>> p = Provider(fdsn_id="USGS", title="USGS ComCat")
-            >>> p.fdsn_id, p.needs_token, p.default_min_magnitude
-            ('USGS', False, 4.5)
+            >>> p.fdsn_id, p.default_min_magnitude
+            ('USGS', 4.5)
 
             ```
     """
@@ -150,7 +146,6 @@ class Provider(SummarisedLeaf):
 
     fdsn_id: str
     title: str = ""
-    needs_token: bool = False
     default_min_magnitude: float = 4.5
     longitude_0_360: bool = False
     unsupported_filters: tuple[Literal["eventtype", "limit", "magnitudetype"], ...] = ()
@@ -186,7 +181,7 @@ class Catalog(AbstractCatalog[Provider]):
             >>> from earthlens.fdsn import Catalog
             >>> cat = Catalog()
             >>> len(cat)
-            6
+            5
             >>> "USGS" in cat
             True
             >>> cat["USGS"].fdsn_id
@@ -212,7 +207,7 @@ class Catalog(AbstractCatalog[Provider]):
             >>> Catalog().get_provider("USG")
             Traceback (most recent call last):
                 ...
-            ValueError: 'USG' is not a registered provider. Known providers: ['EARTHSCOPE', 'EMSC', 'GEONET', 'INGV', 'ISC', 'USGS']. Did you mean 'USGS'?
+            ValueError: 'USG' is not a registered provider. Known providers: ['EMSC', 'GEONET', 'INGV', 'ISC', 'USGS']. Did you mean 'USGS'?
 
             ```
     """

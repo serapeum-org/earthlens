@@ -83,7 +83,7 @@ or station — not a dataset id), noted as such.
 |---|---|---|---|
 | `emdat` | EM-DAT disaster impacts — Dataverse events table + GDIS geocoded points/polygons | `emdat:events`, `gdis:points`, `gdis:polygons` | 3 |
 | `gdacs` | Live GDACS disaster alerts by hazard type | `EQ`, `TC`, `FL`, `WF` | 6 hazard types *(query service)* |
-| `fdsn` | Earthquake events across FDSN networks (USGS / EMSC / INGV / …) | `USGS`, `EMSC`, `INGV`, `EARTHSCOPE` | 6 networks *(query service)* |
+| `fdsn` | Earthquake events across FDSN networks (USGS / EMSC / INGV / …) | `USGS`, `EMSC`, `INGV`, `ISC` | 5 networks *(query service)* |
 | `firms` | NASA FIRMS active-fire detections by sensor | `VIIRS_SNPP_NRT`, `MODIS_SP`, `VIIRS_NOAA20_NRT`, `LANDSAT_NRT` | 9 sensors *(query service)* |
 | `osm` | OpenStreetMap features — live (current-state), history (over time), bulk (regional extracts); old `overpass:`/`ohsome:`/`pbf:` prefixes still resolve | `live:hospitals`, `history:buildings`, `bulk:roads` | 14 queries + 9 regions |
 | `overture` | Overture Maps themes | `buildings`, `places`, `transportation`, `divisions` | 6 themes / 15 types |
