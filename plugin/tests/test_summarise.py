@@ -115,6 +115,12 @@ class TestCovers:
         assert summarise.covers(times, junes[0][0], "month")
         assert not summarise.covers(times, junes[1][0], "month")
 
+    def test_one_day_of_each_year_is_not_a_month(self):
+        """The names do not say that the files are daily, so one step proves nothing."""
+        times = pd.DatetimeIndex(["2021-06-01", "2022-06-01"])
+        assert not summarise.covers(times, times[0], "month")
+        assert not summarise.covers(times, times[1], "month")
+
     def test_a_single_step_is_not_enough_to_tell(self):
         """Without a second step, nobody knows how long one step is."""
         times = pd.DatetimeIndex(["2022-06-01"])
@@ -132,6 +138,8 @@ class TestCovers:
         ("speibase-12_202211", "2022-11-01"),
         ("africa-6-hourly_precipitation_2022.06.01.18", "2022-06-01 18:00"),
         ("rain_20220601T1230", "2022-06-01 12:30"),
+        ("S2A_MSIL2A_20220118T153611_N0301_20220118T185544", "2022-01-18 15:36"),
+        ("JAXA_ALOS_PALSAR-2_StripMap_202401_HH_20240115", "2024-01-15"),
         ("rain_20220601_20220630", "2022-06-01"),
         ("etopo1_2019100m", None),
         ("rain", None),
@@ -242,6 +250,17 @@ class TestDatedRasters:
         assert code == 1
         assert "no file matches" in error
 
+    def test_a_date_in_the_dataset_name_stays_in_the_result(self, tmp_path, capsys):
+        """The month belongs to the dataset, and the day to the file."""
+        days = ["StripMap_202401_HH_20240115", "StripMap_202401_HH_20240215"]
+        files = [_write_day(tmp_path, day, [[1.0]]) for day in days]
+        arguments = ["--every", "month", "--how", "mean", "--out", tmp_path / "m"]
+        _, rows, _ = _run(capsys, *arguments, *files)
+        assert [Path(row["file"]).name for row in rows] == [
+            "rain_StripMap_202401_HH_mean_month_20240101.tif",
+            "rain_StripMap_202401_HH_mean_month_20240201.tif",
+        ]
+
     def test_two_files_of_one_day_are_refused(self, tmp_path, capsys):
         """Files of two variables would otherwise be added to each other."""
         rain = _write_day(tmp_path, "20220601", [[1.0]])
@@ -349,3 +368,24 @@ class TestNetcdf:
         assert [(row["steps"], row["complete"]) for row in rows] == [(12, True)] * 2
         assert [_cells(row["file"])[0][0] for row in rows] == [6.5, 18.5]
         assert Path(rows[0]["file"]).name == "tas_mean_year_20500101.tif"
+
+    def test_a_start_in_the_month_does_not_skip_it(self, tmp_path, capsys):
+        """Monthly climate data is often dated in the middle of the month."""
+        source = _write_netcdf(tmp_path / "t.nc", [0, 1, 2], None)
+        arguments = ["--every", "month", "--how", "mean", "--out", tmp_path / "m"]
+        dates = ["--start", "2050-01-16", "--step", "MS"]
+        _, rows, _ = _run(capsys, *arguments, *dates, source)
+        assert [row["period"] for row in rows] == [
+            "2050-01-01",
+            "2050-02-01",
+            "2050-03-01",
+        ]
+
+    def test_a_file_with_one_unnamed_step_keeps_its_name(self, tmp_path, capsys):
+        """Two such files would otherwise write the same result."""
+        source = _write_day(tmp_path, "20500101", [[1.0]])
+        Dataset.read_file(source).io.to_file(str(tmp_path / "tas.nc"))
+        arguments = ["--every", "month", "--how", "mean", "--out", tmp_path / "m"]
+        dates = ["--start", "2050-01", "--step", "MS"]
+        _, rows, _ = _run(capsys, *arguments, *dates, tmp_path / "tas.nc")
+        assert Path(rows[0]["file"]).name == "tas_mean_month_20500101.tif"

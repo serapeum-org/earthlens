@@ -40,7 +40,7 @@ TIME_NAMES = ("time", "valid_time")
 #: 2022.06.01.18.
 DATE_IN_NAME = re.compile(
     r"(?<!\d)((?:19|20)\d\d)[._-]?(0[1-9]|1[0-2])"
-    r"(?:[._-]?(0[1-9]|[12]\d|3[01])(?:[.T-]?([01]\d|2[0-3])([0-5]\d)?)?)?(?!\d)"
+    r"(?:[._-]?(0[1-9]|[12]\d|3[01])(?:[.T-]?([01]\d|2[0-3])(?:([0-5]\d)(?:[0-5]\d)?)?)?)?(?!\d)"
 )
 #: What GDAL calls the bands of a raster that was saved as NetCDF.
 BAND_NAME = re.compile(r"Band\d+")
@@ -68,15 +68,25 @@ def grid(dataset: Any) -> tuple[Any, ...]:
     return dataset.epsg, dataset.rows, dataset.columns, dataset.band_count, transform
 
 
+def find_date(name: str) -> re.Match[str] | None:
+    """Return where the date is in a file name, or `None`.
+
+    It is the first date with a day. A month alone counts only if there is none, because
+    the name of a dataset can have a month too.
+    """
+    matches = DATE_IN_NAME.finditer(name)
+    return max(matches, key=lambda match: match[3] is not None, default=None)
+
+
 def date_in(name: str) -> pd.Timestamp | None:
-    """Return the first date in a file name, to the minute if it is given, or `None`.
+    """Return the date in a file name, to the minute if it is given, or `None`.
 
     A month stands for its first day.
 
     Raises:
         ValueError: If the month does not have that day, as in 20220231.
     """
-    match = DATE_IN_NAME.search(name)
+    match = find_date(name)
     date = None
     if match:
         year, month, day, hour, minute = match.groups()
@@ -106,7 +116,8 @@ def read_rasters(paths: list[Path]) -> Series:
     datasets = [Dataset.read_file(path) for path in ordered]
     if len({grid(dataset) for dataset in datasets}) > 1:
         raise ValueError("the files are not on the same grid")
-    name = DATE_IN_NAME.split(ordered[0].stem)[0].strip("._-") or "summary"
+    match = find_date(ordered[0].stem)
+    name = ordered[0].stem[: match.start() if match else None].strip("._-") or "summary"
     return Series(times, [(dataset, None) for dataset in datasets], name)
 
 
@@ -124,7 +135,7 @@ def read_netcdf(
     """
     container = NetCDF.read_file(path)
     names = list(container.variable_names)
-    if len(names) > 1 and all(BAND_NAME.fullmatch(name) for name in names):
+    if names and all(BAND_NAME.fullmatch(name) for name in names):
         # Each time step is a variable of its own, as in the files of `cmip6`.
         name = path.stem
         bands = sorted(names, key=lambda band: int(band.removeprefix("Band")))
@@ -136,7 +147,9 @@ def read_netcdf(
         dataset = container.get_variable(name)
         layers = [(dataset, band) for band in range(dataset.band_count)]
     if start and step:
-        times = pd.date_range(start, periods=len(layers), freq=step)
+        # Steps of a month start on its first day, also when `start` is in the middle.
+        first = pd.tseries.frequencies.to_offset(step).rollback(pd.Timestamp(start))
+        times = pd.date_range(first, periods=len(layers), freq=step)
     else:
         texts: list[str] = []
         for axis in TIME_NAMES:
@@ -159,12 +172,13 @@ def covers(times: pd.DatetimeIndex, label: pd.Timestamp, every: str) -> bool:
 
     Steps that follow the calendar are not equally long: the third ten days of a month have 8
     to 11 days. So the steps are not counted. The first one has to be near the start of the
-    period, and no distance up to its end may be much longer than usual.
+    period, and no distance up to its end may be much longer than usual. A single step
+    proves nothing, because its length is not known.
     """
     end = label + pd.tseries.frequencies.to_offset(PERIODS[every])
     steps = times[(times >= label) & (times < end)]
     usual = pd.Series(times).diff().median()
-    known = pd.notna(usual) and len(steps) > 0
+    known = pd.notna(usual) and len(steps) > 1
     distances = pd.Series([*steps, end]).diff().dropna()
     return bool(
         known and steps[0] - label < 0.75 * usual and distances.max() < 1.5 * usual
