@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import ast
 import functools
+import importlib
 import json
 import re
 import subprocess
@@ -37,7 +38,6 @@ _WORKFLOWS = _ROOT / ".github" / "workflows"
 _CORE_ROOTS = {
     "aggregate",
     "base",
-    "spatial",
     "earthlens",
     "_backends",
     "grids",
@@ -558,6 +558,25 @@ class TestNoPrivateCoreImports:
         assert not offenders, (
             f"{path.name} imports from private core module(s) {offenders}; use the "
             f"`earthlens.base` re-export"
+        )
+
+
+class TestCoreModuleListsAreCurrent:
+    """The hand-written lists of core modules name only modules core ships."""
+
+    def test_every_listed_module_is_shipped(self):
+        """A deleted core module leaves no name behind in either list."""
+        package = _ROOT / "libs" / "core" / "src" / "earthlens"
+        cli_app = importlib.import_module("earthlens.cli.app")
+        stale = sorted(
+            name
+            for name in _CORE_ROOTS | cli_app._CORE_MODULES
+            if not (package / f"{name}.py").is_file()
+            and not (package / name / "__init__.py").is_file()
+        )
+        assert not stale, (
+            f"{stale} are not core modules any more; remove them from `_CORE_ROOTS` "
+            f"here and `_CORE_MODULES` in `earthlens/cli/app.py`"
         )
 
 
