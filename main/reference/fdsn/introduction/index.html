@@ -100,7 +100,7 @@
   
 
   <meta name="panzoom-theme" content="material">
-<meta name="panzoom-data" content='{"selectors": [".mermaid", ".d2"], "initial_zoom_level": 1.0}'> </head>
+<meta name="panzoom-data" content='{"selectors": [".d2", ".mermaid"], "initial_zoom_level": 1.0}'> </head>
   
   
     
@@ -23956,7 +23956,7 @@
 Seismograph Networks) <strong>event web service</strong> is the common standard that
 seismological data centres expose for querying earthquake (and other
 seismic-event) catalogs. earthlens ships a single <code>fdsn</code> backend that
-speaks this standard to six networks through one
+speaks this standard to five networks through one
 <a href="https://docs.obspy.org/"><code>obspy</code></a> client — because they all answer the
 identical FDSN-event protocol, one code path covers them all.</p>
 <p>This page orients the backend. For the hands-on download walkthrough
@@ -23989,7 +23989,7 @@ imagery). FDSN is different in two ways that shape the backend:</p>
 <li>
 <p><strong>There is no dataset catalog to curate.</strong> FDSN is a <em>fixed query
   protocol</em>, not a 600-dataset archive. The entire "catalog" is a
-  six-row provider-dispatch table mapping a user-facing network name
+  five-row provider-dispatch table mapping a user-facing network name
   to an <code>obspy</code> URL mapping. There is no growth task — adding another
   network later (ORFEUS, GFZ, …) is a hand-edit of one YAML row. The
   backend still ships <code>refresh</code> and <code>validate</code> handlers
@@ -24026,11 +24026,6 @@ imagery). FDSN is different in two ways that shape the backend:</p>
 <td><strong>Italy</strong> + volcano monitoring; reports much smaller magnitudes</td>
 </tr>
 <tr>
-<td><code>EARTHSCOPE</code></td>
-<td>EarthScope (ex-IRIS DMC)</td>
-<td>the global archive; <code>IRIS</code> is the legacy alias and still resolves</td>
-</tr>
-<tr>
 <td><code>ISC</code></td>
 <td>International Seismological Centre</td>
 <td>the global <strong>reviewed</strong> bulletin (definitive, but lags real time)</td>
@@ -24046,14 +24041,8 @@ imagery). FDSN is different in two ways that shape the backend:</p>
 <code>variables</code> is the list of seismic <strong>networks</strong>, not data-variable
 names (an intentional, documented overload; see <a href="../usage/">Usage</a>).</p>
 <h2 id="authentication"><a class="toclink" href="#authentication">Authentication</a><a class="headerlink" href="#authentication" title="Permanent link">#</a></h2>
-<p><strong>None for the common path.</strong> All six networks expose <em>public</em> FDSN
-event services, so a default query needs no credentials at all. The
-single exception is EarthScope, whose restricted endpoints can take an
-optional access token; earthlens resolves it from an explicit
-<code>earthscope_token=</code> argument, the <code>EARTHSCOPE_TOKEN</code> environment
-variable, or a <code>~/.earthscope_token</code> file, and only uses it for a
-provider whose catalog row declares <code>needs_token: true</code>. None of the
-bundled public networks do.</p>
+<p><strong>None.</strong> All five networks expose <em>public</em> FDSN event services, so a
+query needs no credentials.</p>
 <h2 id="what-a-query-returns"><a class="toclink" href="#what-a-query-returns">What a query returns</a><a class="headerlink" href="#what-a-query-returns" title="Permanent link">#</a></h2>
 <p>One <code>FeatureCollection</code> (CRS <code>EPSG:4326</code>), unioned across the requested
 networks, with these columns:</p>
@@ -24123,7 +24112,7 @@ to the output directory (GeoPackage by default, or GeoJSON).</p>
 <h2 id="cost"><a class="toclink" href="#cost">Cost</a><a class="headerlink" href="#cost" title="Permanent link">#</a></h2>
 <p><strong>Free.</strong> The FDSN event services are public, operated by the
 respective data centres; usage terms and recommended attribution are
-documented per network (USGS ComCat, EMSC, INGV, EarthScope).</p>
+documented per network (USGS ComCat, EMSC, INGV, ISC, GeoNet).</p>
 <h2 id="references"><a class="toclink" href="#references">References</a><a class="headerlink" href="#references" title="Permanent link">#</a></h2>
 <ul>
 <li>FDSN web services specification: <a href="https://www.fdsn.org/webservices/">https://www.fdsn.org/webservices/</a></li>
@@ -24131,7 +24120,6 @@ documented per network (USGS ComCat, EMSC, INGV, EarthScope).</p>
 <li>USGS ComCat: <a href="https://earthquake.usgs.gov/fdsnws/event/1/">https://earthquake.usgs.gov/fdsnws/event/1/</a></li>
 <li>EMSC seismicportal: <a href="https://www.seismicportal.eu/fdsnws/event/1/">https://www.seismicportal.eu/fdsnws/event/1/</a></li>
 <li>INGV: <a href="https://webservices.ingv.it/fdsnws/event/1/">https://webservices.ingv.it/fdsnws/event/1/</a></li>
-<li>EarthScope: <a href="https://service.earthscope.org/fdsnws/event/1/">https://service.earthscope.org/fdsnws/event/1/</a></li>
 <li>earthlens FDSN usage: <a href="../usage/">Usage</a></li>
 <li>earthlens FDSN API: <a href="../fdsn/">Reference</a></li>
 </ul>

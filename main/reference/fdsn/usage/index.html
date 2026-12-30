@@ -100,7 +100,7 @@
   
 
   <meta name="panzoom-theme" content="material">
-<meta name="panzoom-data" content='{"selectors": [".mermaid", ".d2"], "initial_zoom_level": 1.0}'> </head>
+<meta name="panzoom-data" content='{"selectors": [".d2", ".mermaid"], "initial_zoom_level": 1.0}'> </head>
   
   
     
@@ -3206,17 +3206,6 @@
     <span class="md-ellipsis">
       
         Aggregation is not supported
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#earthscope-token-optional" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        EarthScope token (optional)
       
     </span>
   </a>
@@ -24040,17 +24029,6 @@
   
 </li>
       
-        <li class="md-nav__item">
-  <a href="#earthscope-token-optional" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        EarthScope token (optional)
-      
-    </span>
-  </a>
-  
-</li>
-      
     </ul>
   
 </nav>
@@ -24126,7 +24104,7 @@ placeholder. Pass one or more network keys:</p>
 <a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="c1"># several networks — the results are unioned into one FeatureCollection</span>
 <a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="n">EarthLens</span><span class="p">(</span><span class="n">variables</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;USGS&quot;</span><span class="p">,</span> <span class="s2">&quot;EMSC&quot;</span><span class="p">,</span> <span class="s2">&quot;INGV&quot;</span><span class="p">],</span> <span class="n">data_source</span><span class="o">=</span><span class="s2">&quot;fdsn&quot;</span><span class="p">,</span> <span class="o">...</span><span class="p">)</span>
 </code></pre></div>
-<p>Valid keys are <code>USGS</code>, <code>EMSC</code>, <code>INGV</code>, <code>EARTHSCOPE</code>, <code>ISC</code>, <code>GEONET</code>.
+<p>Valid keys are <code>USGS</code>, <code>EMSC</code>, <code>INGV</code>, <code>ISC</code>, <code>GEONET</code>.
 An unknown key raises with a did-you-mean hint
 (<code>Catalog().get_provider("USG")</code> → <em>Did you mean 'USGS'?</em>).</p>
 <h2 id="filtering-the-query"><a class="toclink" href="#filtering-the-query">Filtering the query</a><a class="headerlink" href="#filtering-the-query" title="Permanent link">#</a></h2>
@@ -24194,7 +24172,7 @@ by the facade's <code>**backend_kwargs</code>):</p>
 </tbody>
 </table>
 <p><code>min_magnitude=None</code> (the default) falls back <strong>per network</strong> to that
-provider's catalog floor — USGS / EMSC / EarthScope / ISC use <code>4.5</code>,
+provider's catalog floor — USGS / EMSC / ISC use <code>4.5</code>,
 INGV uses <code>2.0</code>, GeoNet uses <code>3.0</code> — so each regional network keeps a
 sensible default. Pass an explicit number to override every network
 with one bound.</p>
@@ -24336,12 +24314,6 @@ returned FeatureCollection directly instead (it is a GeoDataFrame).</p>
 <code>OUTPUT_KIND</code> — <code>download()</code> still returns the event FeatureCollection,
 and the ShakeMap grids are an on-disk side effect with no time axis to
 reduce over.</p>
-<h2 id="earthscope-token-optional"><a class="toclink" href="#earthscope-token-optional">EarthScope token (optional)</a><a class="headerlink" href="#earthscope-token-optional" title="Permanent link">#</a></h2>
-<p>EarthScope's restricted endpoints can take an access token; the public
-event service does not need one. If you have a token:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="n">EarthLens</span><span class="p">(</span><span class="n">variables</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;EARTHSCOPE&quot;</span><span class="p">],</span> <span class="n">data_source</span><span class="o">=</span><span class="s2">&quot;fdsn&quot;</span><span class="p">,</span>
-<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>          <span class="n">earthscope_token</span><span class="o">=</span><span class="s2">&quot;…&quot;</span><span class="p">,</span> <span class="o">...</span><span class="p">)</span>   <span class="c1"># or set EARTHSCOPE_TOKEN / ~/.earthscope_token</span>
-</code></pre></div>
 
 
 
