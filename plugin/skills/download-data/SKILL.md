@@ -61,7 +61,9 @@ also needs `--buffer`, half the width of the box in degrees. Convert any other f
 
 ## 4. Choose the dataset
 
-Read [choosing-a-dataset.md](references/choosing-a-dataset.md) first.
+Read [choosing-a-dataset.md](references/choosing-a-dataset.md) first. It says how to choose, and which guide has the
+sources for the data that the user wants. Read that guide too, also when the user named the dataset: it has the options
+and the traps of each source.
 
 - **The user named one:** find its exact id with `earthlens datasets search <word> --json`. Search for one distinctive
   word, such as `chirps` or `sentinel`. The query is matched as one piece of text, so `ERA5 Land` finds nothing but
@@ -85,7 +87,7 @@ If the request is outside them, say what is covered and ask how to go on.
    environment, e.g. `"earthlens[ecmwf]"`.
 3. Run the download command from step 6 with `--dry-run`. It fetches nothing.
 
-If `size_bytes` is `null`, the size is unknown. Work it out as the guide's Size section says. Often that means
+If `size_bytes` is `null`, the size is unknown. Work it out as `choosing-a-dataset.md` says under Size. Often that means
 downloading one time step and multiplying. Tell the user the estimate.
 
 If it is over about 1 GB to transfer or on disk, stop here. Give the size, suggest something smaller, such as a shorter
@@ -116,7 +118,7 @@ Compare the result with the request:
 - **Values:** is `cells_with_data` above zero, and are `min` and `max` believable for the unit? Cells without data are
   normal over the sea, or outside a polygon.
 - **`nodata` is `null`:** the file cannot tell missing cells from real values, so `cells_with_data` counts them all. In
-  `gee` files, missing cells are then 0. The Earth Engine section of the dataset guide has the options that prevent it.
+  `gee` files, missing cells are then 0. [imagery.md](references/imagery.md) has the options that prevent it.
 - **Tables and points:** are `rows` or `features` above zero?
 
 Report anything that does not match. Do not hide it or fix it silently.

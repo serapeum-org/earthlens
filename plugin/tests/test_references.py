@@ -30,6 +30,12 @@ _PAGES = [
 #: A dataset row of the guide: source, dataset, and the variable when the next cell has one.
 _DATASET_ROW = re.compile(r"^\| `(\w+)` `([^`]+)`[^|]*\| (?:`([^`]+)`)?", re.MULTILINE)
 
+#: Sources whose `--variable` is a measured quantity or a species, which is not an id of the catalog.
+_FREE_VARIABLES = {"argo", "obis"}
+
+#: Sources whose catalog record does not list the variables of a dataset.
+_UNLISTED_VARIABLES = {"caravan"}
+
 
 def _commands(page: Path) -> list[str]:
     """Return every `earthlens ...` command on a page, each on one line."""
@@ -70,7 +76,7 @@ def _command_names(command: str) -> tuple[set[str], set[tuple[str, str, str | No
         variables = _values(words, "--variable", "-v")
         for dataset in _values(words, "--dataset", "-d"):
             datasets.update((source, dataset, name) for name in variables or [None])
-        if variables and not _values(words, "--dataset", "-d"):
+        if not _values(words, "--dataset", "-d") and source not in _FREE_VARIABLES:
             # `fdsn` takes its dataset, a seismic network, as the variable.
             datasets.update((source, variable, None) for variable in variables)
     elif words[:2] == ["datasets", "show"] and len(names) > 1 and names[1] == words[2]:
@@ -85,11 +91,13 @@ def _option_keys(command: str) -> set[str]:
 
 
 def _named_datasets() -> list[tuple[str, str, str | None]]:
-    """Return each source, dataset and variable from the guide's tables and the commands."""
-    guide = (_GUIDES / "choosing-a-dataset.md").read_text(encoding="utf-8")
+    """Return each source, dataset and variable from the guides' tables and the commands."""
+    guides = "\n".join(
+        page.read_text(encoding="utf-8") for page in _GUIDES.glob("*.md")
+    )
     named = {
         (source, dataset, variable or None)
-        for source, dataset, variable in _DATASET_ROW.findall(guide)
+        for source, dataset, variable in _DATASET_ROW.findall(guides)
     }
     return sorted(named.union(*(_command_names(c)[1] for c in _COMMANDS)), key=str)
 
@@ -142,6 +150,7 @@ def test_commands_are_read_from_a_page(tmp_path):
         ("download gee --dataset=A --variable=B4", {"gee"}, {("gee", "A", "B4")}),
         ("download chc -d A", {"chc"}, {("chc", "A", None)}),
         ("download fdsn -v USGS", {"fdsn"}, {("fdsn", "USGS", None)}),
+        ("download argo -v float:6902746", {"argo"}, set()),
         ("datasets show chc A --json", {"chc"}, {("chc", "A", None)}),
         ("datasets show fdsn <catalog>", {"fdsn"}, set()),
         ("datasets show <source> A", set(), set()),
@@ -201,7 +210,8 @@ def test_dataset_exists(source, dataset, variable):
     """Every dataset is in the catalog, and has the variable that is named with it."""
     result = CliRunner().invoke(app, ["datasets", "show", source, dataset, "--json"])
     assert result.exit_code == 0, result.output
-    assert variable is None or f'"{variable}"' in result.stdout
+    checked = variable is not None and source not in _UNLISTED_VARIABLES
+    assert not checked or f'"{variable}"' in result.stdout
 
 
 def test_the_earthquake_example_passes_its_eval():
