@@ -108,6 +108,13 @@ class TestCovers:
         times = pd.date_range("2022-06-01 12:00", periods=30)
         assert summarise.covers(times, pd.Timestamp("2022-06-01"), "month")
 
+    def test_a_long_break_does_not_hide_a_missing_day(self):
+        """Days of only the Junes of two years are still daily steps."""
+        junes = [pd.date_range(f"{year}-06-01", periods=30) for year in (2021, 2022)]
+        times = junes[0].append(junes[1].delete(14))
+        assert summarise.covers(times, junes[0][0], "month")
+        assert not summarise.covers(times, junes[1][0], "month")
+
     def test_a_single_step_is_not_enough_to_tell(self):
         """Without a second step, nobody knows how long one step is."""
         times = pd.DatetimeIndex(["2022-06-01"])
@@ -120,6 +127,7 @@ class TestCovers:
         ("global-daily_precipitation_2022.06.01", "2022-06-01"),
         ("earth-search_sentinel-2-l2a_red_2022-01-18_0", "2022-01-18"),
         ("COPERNICUS_S2_SR_HARMONIZED_B4_20220118", "2022-01-18"),
+        ("LC08_L2SP_042011_20220118_20220123_02_T1_SR_B4", "2022-01-18"),
         ("global-monthly_precipitation_2022.01", "2022-01-01"),
         ("speibase-12_202211", "2022-11-01"),
         ("africa-6-hourly_precipitation_2022.06.01.18", "2022-06-01 18:00"),
@@ -184,6 +192,25 @@ class TestDatedRasters:
         )
         assert [row["complete"] for row in rows] == [True, False]
         assert _cells(rows[0]["file"]) == [[30.0]]
+
+    def test_files_can_come_in_any_order(self, tmp_path, capsys):
+        """A month is also complete when its last day is given first."""
+        june = [f"202206{day:02d}" for day in range(30, 0, -1)]
+        files = [_write_day(tmp_path, day, [[1.0]]) for day in june]
+        arguments = ["--every", "month", "--how", "sum", "--out", tmp_path / "m"]
+        _, rows, _ = _run(capsys, *arguments, *files)
+        assert [(row["steps"], row["complete"]) for row in rows] == [(30, True)]
+
+    @pytest.mark.parametrize(
+        ("folder", "name"), [("rain", "*.tif"), ("rain [mm]", "rain_20220601.tif")]
+    )
+    def test_patterns_and_plain_names_are_found(self, tmp_path, capsys, folder, name):
+        """A pattern is expanded, and a name with brackets is not taken for one."""
+        (tmp_path / folder).mkdir()
+        _write_day(tmp_path / folder, "20220601", [[1.0]])
+        arguments = ["--every", "month", "--how", "sum", "--out", tmp_path / "m"]
+        code, rows, _ = _run(capsys, *arguments, tmp_path / folder / name)
+        assert (code, len(rows)) == (0, 1)
 
     def test_different_grids_are_refused(self, tmp_path, capsys):
         """Files of two areas cannot be added cell by cell."""
@@ -321,3 +348,4 @@ class TestNetcdf:
         _, rows, _ = _run(capsys, *arguments, *dates, tmp_path / "tas.nc")
         assert [(row["steps"], row["complete"]) for row in rows] == [(12, True)] * 2
         assert [_cells(row["file"])[0][0] for row in rows] == [6.5, 18.5]
+        assert Path(rows[0]["file"]).name == "tas_mean_year_20500101.tif"
