@@ -51,7 +51,7 @@ class Series(NamedTuple):
     """The time steps to summarise, which are read only when they are needed."""
 
     times: pd.DatetimeIndex
-    #: The dataset and the band of each step, or no band for a whole GeoTIFF.
+    #: The dataset and the band of each step, or no band if the dataset is one step.
     layers: list[tuple[Any, int | None]]
     name: str
 
@@ -69,7 +69,13 @@ def grid(dataset: Any) -> tuple[Any, ...]:
 
 
 def date_in(name: str) -> pd.Timestamp | None:
-    """Return the first date in a file name, or `None`. A month stands for its first day."""
+    """Return the first date in a file name, to the minute if it is given, or `None`.
+
+    A month stands for its first day.
+
+    Raises:
+        ValueError: If the month does not have that day, as in 20220231.
+    """
     match = DATE_IN_NAME.search(name)
     date = None
     if match:
@@ -83,8 +89,8 @@ def read_rasters(paths: list[Path]) -> Series:
     """Return dated GeoTIFFs as a series, in the order of their dates.
 
     Raises:
-        ValueError: If a name has no date, two files have the same date, or the files are not
-            on the same grid.
+        ValueError: If a name has no valid date, two files have the same date and time, or
+            the files are not on the same grid.
     """
     dated = {}
     for path in paths:
@@ -108,6 +114,9 @@ def read_netcdf(
     path: Path, variable: str | None, start: str | None, step: str | None
 ) -> Series:
     """Return a variable of a NetCDF file as a series.
+
+    If each time step is a variable of its own, called Band1, Band2 and so on, the series
+    has all of them, and `variable` is not used.
 
     Raises:
         ValueError: If the variable or the dates cannot be found, or the variable has
@@ -166,7 +175,8 @@ def summarise(arguments: argparse.Namespace) -> list[dict[str, Any]]:
     """Write one GeoTIFF per period and return what is in each.
 
     Raises:
-        ValueError: If the files cannot be read as one series of time steps.
+        ValueError: If a pattern matches no file, or the files cannot be read as one
+            series of time steps.
     """
     paths: list[Path] = []
     for text in arguments.files:
