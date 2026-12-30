@@ -24,6 +24,7 @@ from typing import Any, NamedTuple
 
 import numpy as np
 import pandas as pd
+from pandas.tseries.offsets import MonthBegin, QuarterBegin, YearBegin
 from pyramids.dataset import Dataset, GeoReference
 from pyramids.netcdf import NetCDF
 
@@ -139,11 +140,18 @@ def read_times(
     """Return the dates of a NetCDF file, or `count` dates from `start` on.
 
     Raises:
-        ValueError: If the file has no readable dates, and `start` or `step` is missing.
+        ValueError: If the file has no readable dates, and `start` or `step` is missing, or
+            no such step starts on that date.
     """
     if start and step:
-        # Steps of a month start on its first day, also when `start` is in the middle.
-        first = pd.tseries.frequencies.to_offset(step).rollback(pd.Timestamp(start))
+        offset, first = pd.tseries.frequencies.to_offset(step), pd.Timestamp(start)
+        if isinstance(offset, (MonthBegin, QuarterBegin, YearBegin)):
+            # Such steps start on the first day, also when `start` is in the middle.
+            first = offset.rollback(first)
+        elif not offset.is_on_offset(first):
+            raise ValueError(
+                f"--step {step}: use a length such as 7D, or MS for months"
+            )
         times = pd.date_range(first, periods=count, freq=step)
     else:
         form = "%Y-%m-%d %H:%M:%S"
@@ -189,24 +197,29 @@ def read_netcdf(
 
 
 def covers(times: pd.DatetimeIndex, label: pd.Timestamp, every: str) -> bool:
-    """Return whether the steps of a period cover all of it, without a gap.
+    """Return whether the steps of a period cover all of it. In doubt, the answer is no.
 
     Steps that follow the calendar are not equally long: the third ten days of a month have 8
-    to 11 days. So the steps are not counted. No distance may be much longer than usual, from
-    the step before the period, or else from its start, to its end. If the usual distance is
-    not known, or as long as the period, nothing can be said, and the answer is no.
+    to 11 days. So the steps are not counted. Instead, no distance between two steps may be
+    much longer than usual, also not to the steps just before and after the period. Without
+    such neighbours, the first and the last step are compared with the ends of the period.
+    Steps that are about as long as the period prove nothing.
     """
     end = label + pd.tseries.frequencies.to_offset(PERIODS[every])
     steps = times[(times >= label) & (times < end)]
     usual = pd.Series(times).diff().median()
-    known = len(steps) > 0 and pd.notna(usual) and usual < end - label
-    before = times[times < label][-1:]
-    distances = pd.Series([*steps, end]).diff().dropna()
-    starts = known and (
-        steps[0] - label < 0.75 * usual
-        or any(steps[0] - step < 1.5 * usual for step in before)
-    )
-    return bool(starts and distances.max() < 1.5 * usual)
+    answer = False
+    if len(steps) and pd.notna(usual) and usual < 0.75 * (end - label):
+        longest, rest = 1.5 * usual, end - steps[-1]
+        # Both are `NaT` without a neighbour, and `NaT` is never shorter than anything.
+        before = steps[0] - times[times < label].max()
+        after = times[times >= end].min() - steps[-1]
+        starts = steps[0] - label < 0.75 * usual or before < longest
+        next_is_missing = longest <= after < 2 * longest
+        ends = rest <= usual or after < longest
+        ends = ends or (rest < 1.25 * usual and not next_is_missing)
+        answer = starts and ends and not steps.to_series().diff().max() >= longest
+    return bool(answer)
 
 
 def summarise(arguments: argparse.Namespace) -> list[dict[str, Any]]:

@@ -69,8 +69,44 @@ def _steps(first: str, last: str, days: list[int]) -> pd.DatetimeIndex:
     return pd.DatetimeIndex([month + offset for month in months for offset in offsets])
 
 
+def _restarting(length: str) -> pd.DatetimeIndex:
+    """Return steps that start again on every 1 January, as the ones of MODIS do."""
+    years = [
+        pd.date_range(f"{year}-01-01", f"{year}-12-31", freq=length).to_series()
+        for year in (2022, 2023, 2024)
+    ]
+    return pd.DatetimeIndex(pd.concat(years))
+
+
+_SERIES = {
+    "6 hours": pd.date_range("2023-02-01", "2023-03-31 18:00", freq="6h"),
+    "1 day": pd.date_range("2023-01-01", "2024-03-31"),
+    "5 days": _steps("2022-01", "2024-12", [1, 6, 11, 16, 21, 26]),
+    "8 days": _restarting("8D"),
+    "10 days": _steps("2022-01", "2024-12", [1, 11, 21]),
+    "16 days": _restarting("16D"),
+}
+
+
 class TestCovers:
     """Whether the steps of a period cover all of it."""
+
+    @pytest.mark.parametrize("name", _SERIES)
+    def test_every_month_is_complete_until_any_step_is_missing(self, name):
+        """Each month of a full series is complete, and no missing step goes unnoticed."""
+        times = _SERIES[name]
+        months = times.to_period("M").to_timestamp()
+        for label in months.unique():
+            assert summarise.covers(times, label, "month"), label
+        for position, label in enumerate(months):
+            kept = times.delete(position)
+            assert not summarise.covers(kept, label, "month"), times[position]
+
+    @pytest.mark.parametrize(("length", "every"), [("MS", "month"), ("YS", "year")])
+    def test_steps_as_long_as_the_period_prove_nothing(self, length, every):
+        """Daily files of one day in each month have the same dates as monthly files."""
+        times = pd.date_range("2020-01-01", periods=9, freq=length)
+        assert not any(summarise.covers(times, label, every) for label in times)
 
     @pytest.mark.parametrize(
         ("days", "every"),
@@ -105,19 +141,6 @@ class TestCovers:
         """A series of only three monthly steps is one complete season."""
         times = pd.date_range(first, periods=3, freq="MS")
         assert summarise.covers(times, times[0], "season")
-
-    @pytest.mark.parametrize("length", ["8D", "16D"])
-    def test_steps_that_start_in_the_month_before_count_too(self, length):
-        """MODIS steps start again each year, and not with the month."""
-        years = [
-            pd.date_range(f"{year}-01-01", f"{year}-12-31", freq=length)
-            for year in (2023, 2024)
-        ]
-        times = years[0].append(years[1])
-        for label, _ in summarise.window_groups(times, "MS"):
-            assert summarise.covers(times, label, "month"), label
-        kept = times[times.month != 6].append(times[times.month == 6][1:]).sort_values()
-        assert not summarise.covers(kept, pd.Timestamp("2023-06-01"), "month")
 
     def test_steps_at_noon_cover_their_day(self):
         """Daily values can be dated at noon instead of midnight."""
@@ -435,3 +458,12 @@ class TestNetcdf:
         dates = ["--start", "2050-01", "--step", "MS"]
         _, rows, _ = _run(capsys, *arguments, *dates, tmp_path / "tas.nc")
         assert Path(rows[0]["file"]).name == "tas_mean_month_20500101.tif"
+
+    def test_a_step_that_does_not_start_there_is_refused(self, tmp_path, capsys):
+        """Weeks begin on Sunday for pandas, which would move the dates silently."""
+        source = _write_netcdf(tmp_path / "t.nc", [0, 1, 2], None)
+        arguments = ["--every", "month", "--how", "mean", "--out", tmp_path / "m"]
+        dates = ["--start", "2022-06-01", "--step", "W"]
+        code, rows, error = _run(capsys, *arguments, *dates, source)
+        assert (code, rows) == (1, [])
+        assert "such as 7D" in error
