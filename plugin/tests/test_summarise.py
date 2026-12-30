@@ -33,16 +33,18 @@ def _write_day(folder: Path, day: str, values: list[list[float]], grid=_GRID) ->
     return str(path)
 
 
-def _write_netcdf(path: Path, hours: list[int], units: str | None) -> str:
+def _write_netcdf(
+    path: Path, hours: list[int], units: str | None, axis: str = "time"
+) -> str:
     """Write a 2 x 2 NetCDF whose step number is its value in every cell."""
     steps = np.arange(len(hours), dtype="float32")[:, None, None] * np.ones((1, 2, 2))
-    attrs = {"time": {"units": units, "calendar": "standard"}} if units else None
+    attrs = {axis: {"units": units, "calendar": "standard"}} if units else None
     cube = NetCDF.from_array(
         steps.astype("float32"),
         geo_ref=_GRID,
         variable_name="t2m",
         no_data_value=_MISSING,
-        dims=ExtraDimensions(name="time", values=hours, attrs=attrs),
+        dims=ExtraDimensions(name=axis, values=hours, attrs=attrs),
     )
     cube.to_file(str(path))
     return str(path)
@@ -247,6 +249,22 @@ class TestDatedRasters:
         assert (code, rows) == (1, [])
         assert "not on the same grid" in error
 
+    def test_two_projections_are_refused(self, tmp_path, capsys):
+        """Tiles of two UTM zones can have the same corner, but lie in other places."""
+        files = [
+            _write_day(
+                tmp_path,
+                day,
+                [[1.0]],
+                GeoReference(top_left_corner=(300000, 500040), cell_size=10, epsg=epsg),
+            )
+            for day, epsg in (("20220601", 32617), ("20220602", 32618))
+        ]
+        arguments = ["--every", "month", "--how", "mean", "--out", tmp_path / "m"]
+        code, rows, error = _run(capsys, *arguments, *files)
+        assert (code, rows) == (1, [])
+        assert "not on the same grid" in error
+
     def test_a_name_without_a_date_is_refused(self, tmp_path, capsys):
         """A file whose day is unknown cannot be put in a period."""
         source = Path(_write_day(tmp_path, "20220601", [[1.0]]))
@@ -311,10 +329,12 @@ class TestDatedRasters:
 class TestNetcdf:
     """One NetCDF file with a time axis."""
 
-    def test_daily_mean_uses_the_dates_of_the_file(self, tmp_path, capsys):
-        """Four steps a day become one value a day."""
+    @pytest.mark.parametrize("axis", ["time", "valid_time"])
+    def test_daily_mean_uses_the_dates_of_the_file(self, tmp_path, capsys, axis):
+        """Four steps a day become one value a day, also with the time axis of ERA5."""
         hours = [0, 6, 12, 18, 24, 30, 36, 42]
-        source = _write_netcdf(tmp_path / "t.nc", hours, "hours since 2022-06-01")
+        units = "hours since 2022-06-01"
+        source = _write_netcdf(tmp_path / "t.nc", hours, units, axis)
         _, rows, _ = _run(
             capsys, "--every", "day", "--how", "mean", "--out", tmp_path / "d", source
         )

@@ -59,7 +59,7 @@ class Series(NamedTuple):
 
 
 def filled(source: Any, band: int | None) -> np.ndarray:
-    """Return the cells of a file or a dataset, with NaN where data is missing.
+    """Return the cells of a file, a dataset or one band, with NaN for missing data.
 
     A file is closed again, because there can be more files than a process may have open.
     """
