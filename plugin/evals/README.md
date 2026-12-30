@@ -71,9 +71,8 @@ Live cases run in a sandbox, which has three effects:
 - They cannot read your home folder. Keep the checkout, its environment and its Python somewhere else
   (`UV_PYTHON_INSTALL_DIR` sets the folder for a Python that uv installs).
 
-> With 0.37.0, the five `live` cases score 1.0 in three of three runs, in Ubuntu 24.04 on WSL2. The two `live-key` cases
-> have not passed in the sandbox: `gee-sentinel2` cannot get its key there, see "Logins", and `era5-temperature` has not
-> run.
+> The ten `live` cases run on GitHub, see below. The two `live-key` cases have not passed in the sandbox:
+> `gee-sentinel2` cannot get its key there, see "Logins", and `era5-temperature` has not run.
 
 Results go to `plugin/evals/results/`, which git ignores.
 
@@ -150,8 +149,8 @@ Never put a key in a case file.
 ## Add a case
 
 1. Copy a folder. `prompt.md` holds the request and the limits, and `case.yaml` names the setup script.
-2. Take location files from `files/`: a polygon (`basin.geojson`), the same polygon as a shapefile in UTM
-   (`basin_utm.shp`), and a single point (`station.geojson`).
+2. Take files from `files/`: a polygon (`basin.geojson`), the same polygon as a shapefile in UTM (`basin_utm.shp`), a
+   single point (`station.geojson`), and 71 days of rain (`daily_rain.nc`).
 3. Tag it `chat`, `live` or `live-key`. A `chat` case must not list `Bash` in `allowed_tools`.
 4. Add one file per check in `graders/`. Prefer checks on files and commands. Use an `llm` check only for wording.
    Claude often does several steps in one command, and `tool_order` only accepts separate ones. To check a step, look
