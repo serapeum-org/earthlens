@@ -24,6 +24,7 @@ no `odc-stac` / `stackstac` dependency.
 
 from __future__ import annotations
 
+import shutil
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 
@@ -46,6 +47,7 @@ from earthlens.base import (
     safe_filename,
     window_labels,
 )
+from earthlens.base.raster import close_quietly
 
 if TYPE_CHECKING:
     from earthlens.aggregate import AggregationConfig
@@ -613,7 +615,8 @@ class STAC(LazyClientMixin, AbstractDataSource):
         For the group: per requested band, collect the **signed** hrefs of the
         tiles covering the bbox — resolved through the signer's preferred
         `alternate-assets` mirror where it has one, since an endpoint's canonical
-        href is not always the copy its credentials can read — reproject
+        href is not always the copy its credentials can read, and read through
+        the endpoint's raster API where the files are private — reproject
         mismatched-CRS tiles to a common CRS (`merge_rasters` does not
         reproject), mosaic, stack the bands, crop to the AOI, and write one COG.
         The merge / stack calls run inside `CloudConfig(extra=signer.gdal_env())`
@@ -629,26 +632,17 @@ class STAC(LazyClientMixin, AbstractDataSource):
         from pyramids.base.remote import CloudConfig
         from pyramids.dataset.cog import write_cog
         from pyramids.dataset.merge import merge_rasters
-        from pyramids.stac import resolved_href
-
-        from earthlens.stac.signers import alternate_preference_for
 
         (collection_key, date, bbox_key), group = item
         multi = self._multi
         # Per-collection signer (e.g. requester-pays for usgs-landsat) — its
         # GDAL env must be active for the remote reads inside merge_rasters.
         signer = self._signer_for(collection_key)
-        # Which `alternate-assets` mirror this signer must read instead of the
-        # asset's canonical href. Requester-pays Landsat publishes a canonical
-        # HTTPS href that 302s to the EROS login (unreadable with an AWS key
-        # pair) alongside a readable `s3://` alternate; `None` keeps the
-        # canonical href, and resolved_href falls back to it for any asset
-        # that publishes no such alternate.
-        alternate = alternate_preference_for(signer)
         with CloudConfig(extra=signer.gdal_env()):
             idx = self._aoi_bboxes.index(bbox_key) if multi else 0
             assets = group[0].metadata["assets"]
             band_paths: list[Path] = []
+            band_names: list[str] = []
             target_crs = self._target_crs(group)
             nodata = self._nodata_for(collection_key, assets)
             # Endpoint-namespaced keys contain "/"; flatten for filenames so
@@ -663,34 +657,25 @@ class STAC(LazyClientMixin, AbstractDataSource):
                 cast("str", self._endpoint), collection_key, assets
             )
             for band, item_key in zip(assets, item_keys, strict=True):
-                # resolved_href resolves the asset href and applies the
-                # signer's sign_href (SAS graft / CDSE /vsis3 rewrite /
-                # no-op for requester-pays); _to_vsi then normalises a
-                # left-over s3:// to the GDAL /vsis3/ path.
-                hrefs = [
-                    _to_vsi(
-                        resolved_href(
-                            p.metadata["item"],
-                            item_key,
-                            signer=signer,
-                            alternate=alternate,
-                        )
-                    )
-                    for p in group
-                ]
                 tmp = Path(self.root_dir) / f".{safe_key}_{band}_{date}_{idx}.tif"
-                # merge_rasters mosaics the tiles and, when dst_crs is given,
-                # reprojects mismatched-CRS tiles onto one grid in a single
-                # pass (multi-UTM Sentinel-2). A single tile is handled too.
-                merge_rasters(
-                    [str(h) for h in hrefs],
-                    str(tmp),
-                    method="last",
-                    dst_crs=target_crs,
-                    no_data_value=nodata,
-                )
-                band_paths.append(tmp)
-            stacked = self._stack_bands(band_paths, list(assets), nodata)
+                windows = tmp.with_suffix("")
+                try:
+                    # merge_rasters mosaics the tiles and, when dst_crs is given,
+                    # reprojects mismatched-CRS tiles onto one grid in a single
+                    # pass (multi-UTM Sentinel-2). A single tile is handled too.
+                    merge_rasters(
+                        self._band_sources(group, item_key, bbox_key, signer, windows),
+                        str(tmp),
+                        method="last",
+                        dst_crs=target_crs,
+                        no_data_value=nodata,
+                    )
+                finally:
+                    shutil.rmtree(windows, ignore_errors=True)
+                for name, path in _one_file_per_band(band, tmp):
+                    band_names.append(name)
+                    band_paths.append(path)
+            stacked = self._stack_bands(band_paths, band_names, nodata)
             # One COG per (collection, date); a crossing AOI yields one per
             # half, suffixed _part0 (eastern) / _part1 (western).
             part = f"_part{idx}" if multi else ""
@@ -705,6 +690,80 @@ class STAC(LazyClientMixin, AbstractDataSource):
         self._written.append((collection_key, date, idx, target))
         _cleanup(band_paths)
         return target
+
+    def _band_sources(
+        self,
+        group: list[RemoteProduct],
+        item_key: str,
+        bbox: tuple[float, float, float, float],
+        signer: Any,
+        windows: Path,
+    ) -> list[str]:
+        """Return a readable raster for each item of a group, for one asset.
+
+        On most endpoints these are the asset hrefs, resolved and signed. On an
+        endpoint with a `raster_api` the hrefs point into private storage, so
+        the part of each file covering the AOI is downloaded through that API.
+
+        Args:
+            group: The products for one `(collection, date, half)`.
+            item_key: The asset key as the endpoint publishes it.
+            bbox: The AOI box in EPSG:4326.
+            signer: The signer to read the collection's assets with.
+            windows: Directory for the raster API's downloads. Only created on
+                an endpoint that has one, and removed by the caller.
+
+        Returns:
+            Paths or URLs `merge_rasters` can open, in the group's order.
+
+        Raises:
+            ValueError: When no file in the group has pixels inside the AOI.
+        """
+        from pyramids.stac import resolved_href
+
+        from earthlens.stac.raster_api import RasterApi
+        from earthlens.stac.signers import alternate_preference_for
+
+        endpoint = cast("Endpoint", self._endpoint_obj)
+        if endpoint.raster_api is None:
+            # Which `alternate-assets` mirror this signer must read instead of
+            # the asset's canonical href. Requester-pays Landsat publishes a
+            # canonical HTTPS href that 302s to the EROS login (unreadable with
+            # an AWS key pair) alongside a readable `s3://` alternate; `None`
+            # keeps the canonical href, and resolved_href falls back to it for
+            # any asset that publishes no such alternate.
+            alternate = alternate_preference_for(signer)
+            # resolved_href resolves the asset href and applies the signer's
+            # sign_href (SAS graft / CDSE /vsis3 rewrite / no-op for
+            # requester-pays); _to_vsi then normalises a left-over s3:// to the
+            # GDAL /vsis3/ path.
+            sources = [
+                _to_vsi(
+                    resolved_href(
+                        product.metadata["item"],
+                        item_key,
+                        signer=signer,
+                        alternate=alternate,
+                    )
+                )
+                for product in group
+            ]
+        else:
+            collection = cast("Catalog", self._catalog).resolve(
+                endpoint.key, group[0].metadata["collection_key"]
+            )
+            api = RasterApi(endpoint.raster_api)
+            crops = [
+                api.fetch(collection, product.id, item_key, bbox, windows / str(n))
+                for n, product in enumerate(group)
+            ]
+            sources = [str(crop) for crop in crops if crop is not None]
+            if not sources:
+                raise ValueError(
+                    f"no pixels of {item_key!r} fall inside {bbox}: the matched "
+                    f"item(s) {[product.id for product in group]} do not reach it."
+                )
+        return sources
 
     def _signer_for(self, collection_key: str) -> Any:
         """Return the signer to read `collection_key`'s assets with.
@@ -818,9 +877,9 @@ class STAC(LazyClientMixin, AbstractDataSource):
         output carries the marker chosen for the collection.
 
         Args:
-            band_paths: One single-band mosaic per requested asset, in order.
-            assets: The requested asset keys (used as band names); the first
-                also defines the output grid for mixed-resolution stacks.
+            band_paths: The single-band mosaics, in order.
+            assets: One band name per path; the first path also defines the
+                output grid for mixed-resolution stacks.
             nodata: The no-data marker: a catalog value, or the inherit
                 sentinel from `_nodata_for`.
 
@@ -967,17 +1026,18 @@ class STAC(LazyClientMixin, AbstractDataSource):
 
 
 def _geo_of(dataset_cls: Any, path: str) -> tuple[Any, Any]:
-    """Return `(geotransform, epsg)` read from a written COG.
+    """Return `(geotransform, crs)` read from a written COG.
 
     Args:
         dataset_cls: The pyramids `Dataset` class.
         path: A COG path in the group (all share a grid).
 
     Returns:
-        The geotransform and EPSG to stamp on the per-window outputs.
+        The geotransform and CRS to stamp on the per-window outputs. The CRS is
+        its EPSG code, or WKT for a projection that has none.
     """
     ds = dataset_cls.read_file(path)
-    return ds.geotransform, ds.epsg
+    return ds.geotransform, ds.epsg or ds.crs
 
 
 def _item_epsg(item: Any) -> int | None:
@@ -1018,12 +1078,17 @@ def _item_epsg(item: Any) -> int | None:
 def _acq_date(item: Any) -> str:
     """Return a STAC item's acquisition date as `YYYY-MM-DD`.
 
+    An item describing a period rather than an instant carries a null
+    `datetime` and a `start_datetime` / `end_datetime` pair; the start dates it,
+    so that two periods (NLDAS-3's months) never fall into one group.
+
     Args:
         item: A pystac `Item` (or a duck-typed stand-in with `datetime` /
             `properties["datetime"]`).
 
     Returns:
-        The date portion of the item's datetime, or `"unknown"` when absent.
+        The date portion of the item's datetime, else of its `start_datetime`,
+        or `"unknown"` when it has neither.
     """
     dttm = getattr(item, "datetime", None)
     if dttm is not None and hasattr(dttm, "strftime"):
@@ -1032,7 +1097,11 @@ def _acq_date(item: Any) -> str:
     if props is None and isinstance(item, dict):
         props = item.get("properties")
     props = props or {}
-    value = props.get("datetime") if isinstance(props, dict) else None
+    value = (
+        props.get("datetime") or props.get("start_datetime")
+        if isinstance(props, dict)
+        else None
+    )
     if isinstance(value, str) and len(value) >= 10:
         return value[:10]
     return "unknown"
@@ -1209,6 +1278,44 @@ def _to_vsi(href: str) -> str:
     if href.startswith("s3://"):
         return "/vsis3/" + href[len("s3://") :]
     return href
+
+
+def _one_file_per_band(name: str, path: Path) -> list[tuple[str, Path]]:
+    """Return a mosaic as named single-band files, the shape `stack_bands` takes.
+
+    An asset usually holds one band, and its mosaic is returned as it is. One
+    that holds several (a colour picture) is written out as a file per band.
+
+    Args:
+        name: The asset key.
+        path: The asset's mosaic. Deleted once it has been split.
+
+    Returns:
+        `(band name, file)` pairs: the asset key itself for a single band, else
+        the key suffixed `_1`, `_2`, ….
+    """
+    from pyramids.dataset import Dataset, GeoReference
+
+    mosaic = Dataset.read_file(str(path))
+    bands = mosaic.shape[0]
+    files = [(name, path)]
+    if bands > 1:
+        geo_ref = GeoReference(geo=mosaic.geotransform, epsg=mosaic.crs)
+        files = []
+        for n in range(bands):
+            file = path.with_name(f"{path.stem}_{n + 1}.tif")
+            written = Dataset.from_array(
+                mosaic.io.read_array(band=n),
+                geo_ref=geo_ref,
+                no_data_value=mosaic.no_data_value[n],
+                path=file,
+            )
+            close_quietly(written)
+            files.append((f"{name}_{n + 1}", file))
+    close_quietly(mosaic)
+    if bands > 1:
+        _cleanup([path])
+    return files
 
 
 def _describe_group(

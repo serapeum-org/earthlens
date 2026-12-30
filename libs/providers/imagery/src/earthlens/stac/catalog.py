@@ -134,16 +134,19 @@ class Extent(SummarisedLeaf):
 
 
 class Endpoint(SummarisedLeaf):
-    """One STAC API endpoint: its URL, signer type, and optional region.
+    """One STAC API endpoint: its URL, signer type, and how its assets are read.
 
     Attributes:
         key: Endpoint key (`"planetary-computer"`, `"cdse"`, `"earth-search"`,
-            `"deafrica"`, `"dea"`, `"veda"`, `"usgs-landsat"`, `"bdc"`).
+            `"deafrica"`, `"dea"`, `"veda"`, `"usgs-landsat"`, `"bdc"`, `"eodc"`).
         url: STAC API root URL.
         signer: Signer type used for this endpoint's assets — one of the
             `SignerType` literals (`"anonymous"`, `"aws-requester-pays"`,
             `"mpc-sas"`, `"earthdata"`, `"cdse"`, `"cdse-s3"`, `"bdc-token"`).
         region: Optional AWS region for requester-pays / S3 endpoints.
+        raster_api: Root URL of the endpoint's titiler raster API, for an endpoint
+            whose files are private and whose pixels are published through that API
+            instead (`"veda"`). `None` opens the asset hrefs directly.
     """
 
     _summary_fields = (
@@ -158,6 +161,7 @@ class Endpoint(SummarisedLeaf):
     url: str
     signer: SignerType = "anonymous"
     region: str | None = None
+    raster_api: str | None = None
 
 
 class Collection(SummarisedLeaf):

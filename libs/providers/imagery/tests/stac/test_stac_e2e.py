@@ -18,7 +18,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import numpy as np
 import pytest
+from pyramids.dataset import Dataset
 
 pytest.importorskip("pystac_client", reason="STAC e2e needs the [stac] extra")
 
@@ -160,21 +162,8 @@ class TestDeaE2E:
 
 @pytest.mark.stac
 @pytest.mark.e2e
-@pytest.mark.xfail(
-    reason=(
-        "earthlens#938: s3://veda-data-store denies anonymous reads, so the asset "
-        "open fails with AccessDenied. VEDA publishes through its raster API rather "
-        "than as directly-readable public COGs, so this endpoint cannot be served by "
-        "the direct-COG backend as catalogued; #938 carries the disposition."
-    ),
-    strict=False,
-)
 class TestVedaE2E:
-    """NASA VEDA — anonymous, us-west-2.
-
-    Currently `xfail`: the bucket is not anonymously readable (see the marker).
-    `strict=False`, so it flips to `xpass` if VEDA ever opens direct S3 access.
-    """
+    """NASA VEDA — anonymous, read through its raster API (the bucket is private)."""
 
     def test_nldas3_writes_cog(self, tmp_path: Path):
         """A one-item NLDAS-3 pull writes a readable COG."""
@@ -191,6 +180,23 @@ class TestVedaE2E:
         paths = stac.download()
         assert paths, "expected at least one COG written"
         assert all(Path(p).is_file() for p in paths), f"missing COG file in {paths}"
+
+    def test_cmip_stored_bottom_row_first_writes_north_up(self, tmp_path: Path):
+        """A CMIP6 file stored bottom row first is written north-up with real values."""
+        stac = STAC(
+            start="2085-01-01",
+            end="2085-01-31",
+            variables={"veda/CMIP585-winter-median-pr": ["cog_default"]},
+            lat_lim=[35.0, 45.0],
+            lon_lim=[-120.0, -110.0],
+            path=str(tmp_path),
+            endpoint="veda",
+            max_items=1,
+        )
+        (path,) = stac.download()
+        cog = Dataset.read_file(path)
+        assert cog.geotransform[5] < 0
+        assert np.isfinite(cog.io.read_array()).any()
 
 
 @pytest.mark.stac
