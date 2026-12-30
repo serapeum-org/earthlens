@@ -23,7 +23,7 @@ _PAGES = [
     _PLUGIN.parent / "docs" / "claude-code-plugin.md",
     _PLUGIN / "README.md",
     _PLUGIN / "evals" / "README.md",
-    _PLUGIN / "skills" / "download-data" / "SKILL.md",
+    *sorted(_PLUGIN.glob("skills/*/SKILL.md")),
     *sorted(_GUIDES.glob("*.md")),
 ]
 

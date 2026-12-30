@@ -1,0 +1,174 @@
+"""Tests for the script of the skill that summarises downloaded data."""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+from pathlib import Path
+
+import numpy as np
+import pytest
+from pyramids.dataset import Dataset, GeoReference
+from pyramids.netcdf import ExtraDimensions, NetCDF
+
+_PLUGIN = Path(__file__).resolve().parents[1]
+_SCRIPT = _PLUGIN / "skills" / "summarise-data" / "scripts" / "summarise.py"
+_GRID = GeoReference(top_left_corner=(-75.5, 4.7), cell_size=0.1, epsg=4326)
+_MISSING = -9999.0
+
+_spec = importlib.util.spec_from_file_location("plugin_summarise", _SCRIPT)
+summarise = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(summarise)
+
+
+def _write_day(folder: Path, day: str, values: list[list[float]], grid=_GRID) -> str:
+    """Write one daily GeoTIFF named the way earthlens names them."""
+    path = folder / f"rain_{day}.tif"
+    array = np.array(values, dtype="float32")
+    Dataset.from_array(array, no_data_value=_MISSING, geo_ref=grid).io.to_file(
+        str(path)
+    )
+    return str(path)
+
+
+def _write_netcdf(path: Path, hours: list[int], units: str | None) -> str:
+    """Write a 2 x 2 NetCDF whose step number is its value in every cell."""
+    steps = np.arange(len(hours), dtype="float32")[:, None, None] * np.ones((1, 2, 2))
+    attrs = {"time": {"units": units, "calendar": "standard"}} if units else None
+    cube = NetCDF.from_array(
+        steps.astype("float32"),
+        geo_ref=_GRID,
+        variable_name="t2m",
+        no_data_value=_MISSING,
+        dims=ExtraDimensions(name="time", values=hours, attrs=attrs),
+    )
+    cube.to_file(str(path))
+    return str(path)
+
+
+def _run(capsys, *arguments: str) -> tuple[int, list[dict], str]:
+    """Run the script and return its exit code, its rows and its error text."""
+    code = summarise.main([str(argument) for argument in arguments])
+    captured = capsys.readouterr()
+    return code, [json.loads(line) for line in captured.out.splitlines()], captured.err
+
+
+def _cells(path: str) -> list:
+    """Return the cells of a raster, with None where data is missing."""
+    return Dataset.read_file(path).io.read_array(masked=True).tolist()
+
+
+class TestDatedRasters:
+    """Daily GeoTIFFs, one file per time step."""
+
+    def test_monthly_sum_makes_one_file_per_month(self, tmp_path, capsys):
+        """Each month adds up its own days, and says how many days it had."""
+        days = ["2022.06.29", "2022.06.30", "2022.07.01"]
+        files = [_write_day(tmp_path, day, [[1.0, 2.0]]) for day in days]
+        code, rows, _ = _run(
+            capsys, "--every", "month", "--how", "sum", "--out", tmp_path / "m", *files
+        )
+        assert code == 0
+        assert [(row["period"], row["steps"]) for row in rows] == [
+            ("2022-06-01", 2),
+            ("2022-07-01", 1),
+        ]
+        assert _cells(rows[0]["file"]) == [[2.0, 4.0]]
+
+    def test_result_keeps_the_grid(self, tmp_path, capsys):
+        """The summary lies on the same cells as the files it was made from."""
+        source = _write_day(tmp_path, "20220601", [[1.0, 2.0]])
+        _, rows, _ = _run(
+            capsys, "--every", "month", "--how", "mean", "--out", tmp_path / "m", source
+        )
+        before, after = Dataset.read_file(source), Dataset.read_file(rows[0]["file"])
+        assert after.geotransform == pytest.approx(before.geotransform)
+        assert after.epsg == before.epsg
+
+    @pytest.mark.parametrize(
+        ("how", "expected"), [("sum", None), ("mean", 3.0), ("max", 3.0)]
+    )
+    def test_a_missing_day_only_empties_a_sum(self, tmp_path, capsys, how, expected):
+        """A total without one of its days would be too low, so it is left empty."""
+        files = [
+            _write_day(tmp_path, "20220601", [[3.0, 1.0]]),
+            _write_day(tmp_path, "20220602", [[_MISSING, 1.0]]),
+        ]
+        _, rows, _ = _run(
+            capsys, "--every", "month", "--how", how, "--out", tmp_path / "m", *files
+        )
+        assert _cells(rows[0]["file"])[0][0] == expected
+
+    def test_an_incomplete_month_is_marked(self, tmp_path, capsys):
+        """June with 30 days is complete, and July with one day is not."""
+        june = [f"202206{day:02d}" for day in range(1, 31)]
+        files = [_write_day(tmp_path, day, [[1.0]]) for day in [*june, "20220701"]]
+        _, rows, _ = _run(
+            capsys, "--every", "month", "--how", "sum", "--out", tmp_path / "m", *files
+        )
+        assert [row["complete"] for row in rows] == [True, False]
+        assert _cells(rows[0]["file"]) == [[30.0]]
+
+    def test_different_grids_are_refused(self, tmp_path, capsys):
+        """Files of two areas cannot be added cell by cell."""
+        other = GeoReference(top_left_corner=(10, 50), cell_size=0.1, epsg=4326)
+        files = [
+            _write_day(tmp_path, "20220601", [[1.0]]),
+            _write_day(tmp_path, "20220602", [[1.0]], other),
+        ]
+        code, rows, error = _run(
+            capsys, "--every", "month", "--how", "sum", "--out", tmp_path / "m", *files
+        )
+        assert (code, rows) == (1, [])
+        assert "not on the same grid" in error
+
+    def test_a_name_without_a_date_is_refused(self, tmp_path, capsys):
+        """A file whose day is unknown cannot be put in a period."""
+        source = Path(_write_day(tmp_path, "20220601", [[1.0]]))
+        nameless = str(source.rename(tmp_path / "rain.tif"))
+        code, _, error = _run(
+            capsys, "--every", "month", "--how", "sum", "--out", tmp_path, nameless
+        )
+        assert code == 1
+        assert "no date in the name" in error
+
+
+class TestNetcdf:
+    """One NetCDF file with a time axis."""
+
+    def test_daily_mean_uses_the_dates_of_the_file(self, tmp_path, capsys):
+        """Four steps a day become one value a day."""
+        hours = [0, 6, 12, 18, 24, 30, 36, 42]
+        source = _write_netcdf(tmp_path / "t.nc", hours, "hours since 2022-06-01")
+        _, rows, _ = _run(
+            capsys, "--every", "day", "--how", "mean", "--out", tmp_path / "d", source
+        )
+        assert [(row["period"], row["complete"]) for row in rows] == [
+            ("2022-06-01", True),
+            ("2022-06-02", True),
+        ]
+        assert _cells(rows[1]["file"]) == [[5.5, 5.5], [5.5, 5.5]]
+
+    def test_lost_dates_can_be_given(self, tmp_path, capsys):
+        """A file without readable dates needs its first date and its time step."""
+        source = _write_netcdf(tmp_path / "t.nc", [0, 1, 2, 3], None)
+        arguments = ["--every", "day", "--how", "max", "--out", tmp_path / "d", source]
+        code, _, error = _run(capsys, *arguments)
+        assert code == 1
+        assert "--start" in error
+        code, rows, _ = _run(
+            capsys, "--start", "2022-06-01", "--step", "12h", *arguments
+        )
+        assert code == 0
+        assert [row["period"] for row in rows] == ["2022-06-01", "2022-06-02"]
+
+    def test_unknown_variable_names_the_real_ones(self, tmp_path, capsys):
+        """A wrong variable is answered with the names in the file."""
+        source = _write_netcdf(tmp_path / "t.nc", [0, 6], "hours since 2022-06-01")
+        code, _, error = _run(
+            capsys,
+            *("--every", "day", "--how", "mean", "--variable", "tp"),
+            *("--out", tmp_path / "d", source),
+        )
+        assert code == 1
+        assert "t2m" in error

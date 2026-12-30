@@ -1,0 +1,200 @@
+"""Summarise files with many time steps into one GeoTIFF per day, month, season or year.
+
+Run it with the Python that has earthlens installed, on one NetCDF file or on GeoTIFFs with
+the date in their names:
+
+    python summarise.py --every month --how sum --out monthly data/chirps/*.tif
+    python summarise.py --every day --how mean --out daily era5.nc
+
+It prints one JSON object per period: the file, the first day of the period, how many time
+steps it has, and whether they cover the whole period. A sum is left empty in the cells where
+a time step is missing. The other summaries use the steps that are there.
+"""
+
+from __future__ import annotations
+
+import argparse
+import glob
+import json
+import re
+import sys
+import warnings
+from pathlib import Path
+from typing import Any, NamedTuple
+
+import numpy as np
+import pandas as pd
+from pyramids.dataset import Dataset, GeoReference
+from pyramids.netcdf import NetCDF
+
+from earthlens.aggregate import reduce_time_axis, window_groups
+
+#: The pandas name of each period. Seasons are December to February, and so on.
+PERIODS = {"day": "1D", "month": "1MS", "season": "QS-DEC", "year": "YS"}
+NETCDF_SUFFIXES = {".nc", ".nc4"}
+
+#: Names the time axis goes by in the files earthlens writes.
+TIME_NAMES = ("time", "valid_time")
+DATE_IN_NAME = re.compile(r"(?<!\d)(\d{4})[._-]?(\d{2})[._-]?(\d{2})(?!\d)")
+NODATA = -9999.0
+
+
+class Series(NamedTuple):
+    """The time steps to summarise, which are read only when they are needed."""
+
+    times: pd.DatetimeIndex
+    #: The dataset and the band of each step, or no band for a whole GeoTIFF.
+    layers: list[tuple[Any, int | None]]
+    name: str
+
+
+def filled(dataset: Any, band: int | None) -> np.ndarray:
+    """Return the cells of a dataset or one band of it, with NaN where data is missing."""
+    cells = dataset.io.read_array(band=band, masked=True)
+    return cells.astype("float64").filled(np.nan)
+
+
+def grid(dataset: Any) -> tuple[Any, ...]:
+    """Return what two datasets must share before their cells can be combined."""
+    transform = tuple(round(value, 9) for value in dataset.geotransform)
+    return dataset.epsg, dataset.rows, dataset.columns, dataset.band_count, transform
+
+
+def read_rasters(paths: list[Path]) -> Series:
+    """Return dated GeoTIFFs as a series, in the order of their dates.
+
+    Raises:
+        ValueError: If a name has no date, or the files are not on the same grid.
+    """
+    dated = {}
+    for path in paths:
+        match = DATE_IN_NAME.search(path.stem)
+        if match is None:
+            raise ValueError(f"no date in the name of {path}")
+        dated[path] = pd.Timestamp("-".join(match.groups()))
+    ordered = sorted(dated, key=lambda path: dated[path])
+    datasets = [Dataset.read_file(path) for path in ordered]
+    if len({grid(dataset) for dataset in datasets}) > 1:
+        raise ValueError("the files are not on the same grid")
+    name = DATE_IN_NAME.split(ordered[0].stem)[0].strip("._-") or "summary"
+    times = pd.DatetimeIndex([dated[path] for path in ordered])
+    return Series(times, [(dataset, None) for dataset in datasets], name)
+
+
+def read_netcdf(
+    path: Path, variable: str | None, start: str | None, step: str | None
+) -> Series:
+    """Return a variable of a NetCDF file as a series.
+
+    Raises:
+        ValueError: If the variable or the dates cannot be found, or the variable has
+            another dimension besides time, such as depth.
+    """
+    container = NetCDF.read_file(path)
+    names = list(container.variable_names)
+    name = variable or (names[0] if len(names) == 1 else None)
+    if name not in names:
+        raise ValueError(f"choose --variable from: {', '.join(names)}")
+    dataset = container.get_variable(name)
+    bands = dataset.band_count
+    if start and step:
+        times = pd.date_range(start, periods=bands, freq=step)
+    else:
+        texts: list[str] = []
+        for axis in TIME_NAMES:
+            texts = (
+                texts or container.get_time_variable(axis, "%Y-%m-%d %H:%M:%S") or []
+            )
+        times = pd.DatetimeIndex(texts)
+    if times.empty:
+        raise ValueError("the file has no readable dates: give --start and --step")
+    if len(times) != bands:
+        raise ValueError(
+            f"{name} has {bands} layers for {len(times)} dates, "
+            "so it has another dimension, such as depth"
+        )
+    return Series(times, [(dataset, band) for band in range(bands)], name)
+
+
+def covers(
+    times: pd.DatetimeIndex, label: pd.Timestamp, every: str, steps: int
+) -> bool:
+    """Return whether a period has as many steps as fit in it, at the usual distance."""
+    spacing = pd.Series(times).diff().median()
+    length = label + pd.tseries.frequencies.to_offset(PERIODS[every]) - label
+    return bool(pd.notna(spacing) and steps * spacing >= length)
+
+
+def summarise(arguments: argparse.Namespace) -> list[dict[str, Any]]:
+    """Write one GeoTIFF per period and return what is in each.
+
+    Raises:
+        ValueError: If the files cannot be read as one series of time steps.
+    """
+    paths = [
+        Path(name) for text in arguments.files for name in glob.glob(text) or [text]
+    ]
+    if len(paths) == 1 and paths[0].suffix.lower() in NETCDF_SUFFIXES:
+        series = read_netcdf(
+            paths[0], arguments.variable, arguments.start, arguments.step
+        )
+    else:
+        series = read_rasters(paths)
+    sample = series.layers[0][0]
+    arguments.out.mkdir(parents=True, exist_ok=True)
+    rows = []
+    for label, chosen in window_groups(series.times, PERIODS[arguments.every]):
+        cells = np.stack([filled(*series.layers[i]) for i in np.flatnonzero(chosen)])
+        steps = len(cells)
+        needed = steps if arguments.how == "sum" else None
+        values = reduce_time_axis(cells, arguments.how, True, needed)
+        name = f"{series.name}_{arguments.how}_{arguments.every}_{label:%Y%m%d}.tif"
+        target = arguments.out / name
+        Dataset.from_array(
+            np.where(np.isnan(values), NODATA, values).astype("float32"),
+            no_data_value=NODATA,
+            geo_ref=GeoReference(geo=sample.geotransform, epsg=sample.epsg),
+        ).io.to_file(str(target))
+        rows.append(
+            {
+                "file": str(target),
+                "period": f"{label:%Y-%m-%d}",
+                "steps": steps,
+                "complete": covers(series.times, label, arguments.every, steps),
+            }
+        )
+    return rows
+
+
+def main(arguments: list[str]) -> int:
+    """Summarise the files; print a failure to stderr and return 1 if there was one."""
+    parser = argparse.ArgumentParser(
+        description="Summarise files with many time steps."
+    )
+    parser.add_argument("files", nargs="+", help="one NetCDF file, or dated GeoTIFFs")
+    parser.add_argument("--every", required=True, choices=PERIODS)
+    parser.add_argument("--how", required=True, choices=["sum", "mean", "min", "max"])
+    parser.add_argument(
+        "--out", required=True, type=Path, help="folder for the results"
+    )
+    parser.add_argument(
+        "--variable", help="needed when a NetCDF file has more than one"
+    )
+    parser.add_argument("--start", help="first date, for a NetCDF file without dates")
+    parser.add_argument("--step", help="time between two steps, such as 6h or 1D")
+    failed = False
+    try:
+        with warnings.catch_warnings():
+            # Cells without any data, such as the sea, are expected.
+            warnings.simplefilter("ignore", RuntimeWarning)
+            rows = summarise(parser.parse_args(arguments))
+        for row in rows:
+            print(json.dumps(row))
+    except (ValueError, RuntimeError, OSError) as exc:
+        failed = True
+        print(f"cannot summarise: {exc}", file=sys.stderr)
+    return int(failed)
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
