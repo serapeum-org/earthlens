@@ -35,7 +35,15 @@ NETCDF_SUFFIXES = {".nc", ".nc4"}
 
 #: Names the time axis goes by in the files earthlens writes.
 TIME_NAMES = ("time", "valid_time")
-DATE_IN_NAME = re.compile(r"(?<!\d)(\d{4})[._-]?(\d{2})[._-]?(\d{2})(?!\d)")
+
+#: A year and a month, then maybe a day, an hour and minutes, as in 2022.06, 20220601 or
+#: 2022.06.01.18.
+DATE_IN_NAME = re.compile(
+    r"(?<!\d)((?:19|20)\d\d)[._-]?(0[1-9]|1[0-2])"
+    r"(?:[._-]?(0[1-9]|[12]\d|3[01])(?:[.T-]?([01]\d|2[0-3])([0-5]\d)?)?)?(?!\d)"
+)
+#: What GDAL calls the bands of a raster that was saved as NetCDF.
+BAND_NAME = re.compile(r"Band\d+")
 NODATA = -9999.0
 
 
@@ -60,6 +68,17 @@ def grid(dataset: Any) -> tuple[Any, ...]:
     return dataset.epsg, dataset.rows, dataset.columns, dataset.band_count, transform
 
 
+def date_in(name: str) -> pd.Timestamp | None:
+    """Return the first date in a file name, or `None`. A month stands for its first day."""
+    match = DATE_IN_NAME.search(name)
+    date = None
+    if match:
+        year, month, day, hour, minute = match.groups()
+        clock = f"{hour or '00'}:{minute or '00'}"
+        date = pd.Timestamp(f"{year}-{month}-{day or '01'} {clock}")
+    return date
+
+
 def read_rasters(paths: list[Path]) -> Series:
     """Return dated GeoTIFFs as a series, in the order of their dates.
 
@@ -69,10 +88,10 @@ def read_rasters(paths: list[Path]) -> Series:
     """
     dated = {}
     for path in paths:
-        match = DATE_IN_NAME.search(path.stem)
-        if match is None:
+        date = date_in(path.stem)
+        if date is None:
             raise ValueError(f"no date in the name of {path}")
-        dated[path] = pd.Timestamp("-".join(match.groups()))
+        dated[path] = date
     ordered = sorted(dated, key=lambda path: dated[path])
     times = pd.DatetimeIndex([dated[path] for path in ordered])
     if times.has_duplicates:
@@ -96,13 +115,19 @@ def read_netcdf(
     """
     container = NetCDF.read_file(path)
     names = list(container.variable_names)
-    name = variable or (names[0] if len(names) == 1 else None)
-    if name not in names:
-        raise ValueError(f"choose --variable from: {', '.join(names)}")
-    dataset = container.get_variable(name)
-    bands = dataset.band_count
+    if len(names) > 1 and all(BAND_NAME.fullmatch(name) for name in names):
+        # Each time step is a variable of its own, as in the files of `cmip6`.
+        name = path.stem
+        bands = sorted(names, key=lambda band: int(band.removeprefix("Band")))
+        layers = [(container.get_variable(band), None) for band in bands]
+    else:
+        name = variable or (names[0] if len(names) == 1 else None)
+        if name not in names:
+            raise ValueError(f"choose --variable from: {', '.join(names)}")
+        dataset = container.get_variable(name)
+        layers = [(dataset, band) for band in range(dataset.band_count)]
     if start and step:
-        times = pd.date_range(start, periods=bands, freq=step)
+        times = pd.date_range(start, periods=len(layers), freq=step)
     else:
         texts: list[str] = []
         for axis in TIME_NAMES:
@@ -112,12 +137,12 @@ def read_netcdf(
         times = pd.DatetimeIndex(texts)
     if times.empty:
         raise ValueError("the file has no readable dates: give --start and --step")
-    if len(times) != bands:
+    if len(times) != len(layers):
         raise ValueError(
-            f"{name} has {bands} layers for {len(times)} dates, "
+            f"{name} has {len(layers)} layers for {len(times)} dates, "
             "so it has another dimension, such as depth"
         )
-    return Series(times, [(dataset, band) for band in range(bands)], name)
+    return Series(times, layers, name)
 
 
 def covers(times: pd.DatetimeIndex, label: pd.Timestamp, every: str) -> bool:

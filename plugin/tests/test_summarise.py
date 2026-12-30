@@ -114,6 +114,26 @@ class TestCovers:
         assert not summarise.covers(times, pd.Timestamp("2022-06-01"), "month")
 
 
+@pytest.mark.parametrize(
+    ("name", "date"),
+    [
+        ("global-daily_precipitation_2022.06.01", "2022-06-01"),
+        ("earth-search_sentinel-2-l2a_red_2022-01-18_0", "2022-01-18"),
+        ("COPERNICUS_S2_SR_HARMONIZED_B4_20220118", "2022-01-18"),
+        ("global-monthly_precipitation_2022.01", "2022-01-01"),
+        ("speibase-12_202211", "2022-11-01"),
+        ("africa-6-hourly_precipitation_2022.06.01.18", "2022-06-01 18:00"),
+        ("rain_20220601T1230", "2022-06-01 12:30"),
+        ("rain_20220601_20220630", "2022-06-01"),
+        ("etopo1_2019100m", None),
+        ("rain", None),
+    ],
+)
+def test_date_is_read_from_a_name(name, date):
+    """Each way in which earthlens writes a date is read, down to the hour."""
+    assert summarise.date_in(name) == (date and pd.Timestamp(date))
+
+
 class TestDatedRasters:
     """Daily GeoTIFFs, one file per time step."""
 
@@ -277,3 +297,20 @@ class TestNetcdf:
         code, rows, error = _run(capsys, *arguments, *files)
         assert (code, rows) == (1, [])
         assert "one NetCDF file at a time" in error
+
+    def test_steps_stored_as_variables_need_their_dates(self, tmp_path, capsys):
+        """A `cmip6` file has one variable per month, called Band1, Band2 and so on."""
+        months = Dataset.from_array(
+            np.arange(1.0, 25.0, dtype="float32")[:, None, None] * np.ones((1, 2, 2)),
+            geo_ref=_GRID,
+            no_data_value=_MISSING,
+        )
+        months.io.to_file(str(tmp_path / "tas.nc"))
+        arguments = ["--every", "year", "--how", "mean", "--out", tmp_path / "y"]
+        code, _, error = _run(capsys, *arguments, tmp_path / "tas.nc")
+        assert code == 1
+        assert "--start" in error
+        dates = ["--start", "2050-01-01", "--step", "MS"]
+        _, rows, _ = _run(capsys, *arguments, *dates, tmp_path / "tas.nc")
+        assert [(row["steps"], row["complete"]) for row in rows] == [(12, True)] * 2
+        assert [_cells(row["file"])[0][0] for row in rows] == [6.5, 18.5]
