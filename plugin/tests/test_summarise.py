@@ -8,6 +8,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import psutil
 import pytest
 from pyramids.dataset import Dataset, GeoReference
 from pyramids.netcdf import ExtraDimensions, NetCDF
@@ -102,6 +103,19 @@ class TestCovers:
         """A series of only three monthly steps is one complete season."""
         times = pd.date_range(first, periods=3, freq="MS")
         assert summarise.covers(times, times[0], "season")
+
+    @pytest.mark.parametrize("length", ["8D", "16D"])
+    def test_steps_that_start_in_the_month_before_count_too(self, length):
+        """MODIS steps start again each year, and not with the month."""
+        years = [
+            pd.date_range(f"{year}-01-01", f"{year}-12-31", freq=length)
+            for year in (2023, 2024)
+        ]
+        times = years[0].append(years[1])
+        for label, _ in summarise.window_groups(times, "MS"):
+            assert summarise.covers(times, label, "month"), label
+        kept = times[times.month != 6].append(times[times.month == 6][1:]).sort_values()
+        assert not summarise.covers(kept, pd.Timestamp("2023-06-01"), "month")
 
     def test_steps_at_noon_cover_their_day(self):
         """Daily values can be dated at noon instead of midnight."""
@@ -260,6 +274,18 @@ class TestDatedRasters:
             "rain_StripMap_202401_HH_mean_month_20240101.tif",
             "rain_StripMap_202401_HH_mean_month_20240201.tif",
         ]
+
+    def test_files_do_not_stay_open(self, tmp_path):
+        """Years of daily files are more than a process may have open on Linux."""
+        days = pd.date_range("2022-06-01", periods=60)
+        files = [Path(_write_day(tmp_path, f"{d:%Y%m%d}", [[1.0]])) for d in days]
+        process = psutil.Process()
+        before = process.num_handles() if psutil.WINDOWS else process.num_fds()
+        series = summarise.read_rasters(files)
+        cells = [summarise.filled(*layer) for layer in series.layers]
+        after = process.num_handles() if psutil.WINDOWS else process.num_fds()
+        assert len(cells) == 60
+        assert after - before < 30
 
     def test_two_files_of_one_day_are_refused(self, tmp_path, capsys):
         """Files of two variables would otherwise be added to each other."""

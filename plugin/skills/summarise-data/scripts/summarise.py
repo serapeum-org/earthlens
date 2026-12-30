@@ -51,21 +51,33 @@ class Series(NamedTuple):
     """The time steps to summarise, which are read only when they are needed."""
 
     times: pd.DatetimeIndex
-    #: The dataset and the band of each step, or no band if the dataset is one step.
+    #: The file or the dataset of each step, and its band, or no band if it is one step.
     layers: list[tuple[Any, int | None]]
     name: str
+    #: A dataset on the grid of all steps.
+    sample: Any
 
 
-def filled(dataset: Any, band: int | None) -> np.ndarray:
-    """Return the cells of a dataset or one band of it, with NaN where data is missing."""
+def filled(source: Any, band: int | None) -> np.ndarray:
+    """Return the cells of a file or a dataset, with NaN where data is missing.
+
+    A file is closed again, because there can be more files than a process may have open.
+    """
+    is_file = isinstance(source, Path)
+    dataset = Dataset.read_file(source) if is_file else source
     cells = dataset.io.read_array(band=band, masked=True)
+    if is_file:
+        dataset.close()
     return cells.astype("float64").filled(np.nan)
 
 
-def grid(dataset: Any) -> tuple[Any, ...]:
-    """Return what two datasets must share before their cells can be combined."""
+def grid(path: Path) -> tuple[Any, ...]:
+    """Return what two files must share before their cells can be combined."""
+    dataset = Dataset.read_file(path)
     transform = tuple(round(value, 9) for value in dataset.geotransform)
-    return dataset.epsg, dataset.rows, dataset.columns, dataset.band_count, transform
+    found = (dataset.epsg, dataset.rows, dataset.columns, dataset.band_count, transform)
+    dataset.close()
+    return found
 
 
 def find_date(name: str) -> re.Match[str] | None:
@@ -113,12 +125,33 @@ def read_rasters(paths: list[Path]) -> Series:
     if times.has_duplicates:
         day = f"{times[times.duplicated()][0]:%Y-%m-%d}"
         raise ValueError(f"two files for {day}: give the files of one variable only")
-    datasets = [Dataset.read_file(path) for path in ordered]
-    if len({grid(dataset) for dataset in datasets}) > 1:
+    if len({grid(path) for path in ordered}) > 1:
         raise ValueError("the files are not on the same grid")
     match = find_date(ordered[0].stem)
     name = ordered[0].stem[: match.start() if match else None].strip("._-") or "summary"
-    return Series(times, [(dataset, None) for dataset in datasets], name)
+    sample = Dataset.read_file(ordered[0])
+    return Series(times, [(path, None) for path in ordered], name, sample)
+
+
+def read_times(
+    container: Any, count: int, start: str | None, step: str | None
+) -> pd.DatetimeIndex:
+    """Return the dates of a NetCDF file, or `count` dates from `start` on.
+
+    Raises:
+        ValueError: If the file has no readable dates, and `start` or `step` is missing.
+    """
+    if start and step:
+        # Steps of a month start on its first day, also when `start` is in the middle.
+        first = pd.tseries.frequencies.to_offset(step).rollback(pd.Timestamp(start))
+        times = pd.date_range(first, periods=count, freq=step)
+    else:
+        form = "%Y-%m-%d %H:%M:%S"
+        found = [container.get_time_variable(axis, form) for axis in TIME_NAMES]
+        times = pd.DatetimeIndex(next(filter(None, found), []))
+    if times.empty:
+        raise ValueError("the file has no readable dates: give --start and --step")
+    return times
 
 
 def read_netcdf(
@@ -146,43 +179,34 @@ def read_netcdf(
             raise ValueError(f"choose --variable from: {', '.join(names)}")
         dataset = container.get_variable(name)
         layers = [(dataset, band) for band in range(dataset.band_count)]
-    if start and step:
-        # Steps of a month start on its first day, also when `start` is in the middle.
-        first = pd.tseries.frequencies.to_offset(step).rollback(pd.Timestamp(start))
-        times = pd.date_range(first, periods=len(layers), freq=step)
-    else:
-        texts: list[str] = []
-        for axis in TIME_NAMES:
-            texts = (
-                texts or container.get_time_variable(axis, "%Y-%m-%d %H:%M:%S") or []
-            )
-        times = pd.DatetimeIndex(texts)
-    if times.empty:
-        raise ValueError("the file has no readable dates: give --start and --step")
+    times = read_times(container, len(layers), start, step)
     if len(times) != len(layers):
         raise ValueError(
             f"{name} has {len(layers)} layers for {len(times)} dates, "
             "so it has another dimension, such as depth"
         )
-    return Series(times, layers, name)
+    return Series(times, layers, name, layers[0][0])
 
 
 def covers(times: pd.DatetimeIndex, label: pd.Timestamp, every: str) -> bool:
     """Return whether the steps of a period cover all of it, without a gap.
 
     Steps that follow the calendar are not equally long: the third ten days of a month have 8
-    to 11 days. So the steps are not counted. The first one has to be near the start of the
-    period, and no distance up to its end may be much longer than usual. A single step
-    proves nothing, because its length is not known.
+    to 11 days. So the steps are not counted. No distance may be much longer than usual, from
+    the step before the period, or else from its start, to its end. If the usual distance is
+    not known, or as long as the period, nothing can be said, and the answer is no.
     """
     end = label + pd.tseries.frequencies.to_offset(PERIODS[every])
     steps = times[(times >= label) & (times < end)]
     usual = pd.Series(times).diff().median()
-    known = pd.notna(usual) and len(steps) > 1
+    known = len(steps) > 0 and pd.notna(usual) and usual < end - label
+    before = times[times < label][-1:]
     distances = pd.Series([*steps, end]).diff().dropna()
-    return bool(
-        known and steps[0] - label < 0.75 * usual and distances.max() < 1.5 * usual
+    starts = known and (
+        steps[0] - label < 0.75 * usual
+        or any(steps[0] - step < 1.5 * usual for step in before)
     )
+    return bool(starts and distances.max() < 1.5 * usual)
 
 
 def summarise(arguments: argparse.Namespace) -> list[dict[str, Any]]:
@@ -207,7 +231,7 @@ def summarise(arguments: argparse.Namespace) -> list[dict[str, Any]]:
         )
     else:
         series = read_rasters(paths)
-    sample = series.layers[0][0]
+    sample = series.sample
     arguments.out.mkdir(parents=True, exist_ok=True)
     rows = []
     for label, chosen in window_groups(series.times, PERIODS[arguments.every]):
