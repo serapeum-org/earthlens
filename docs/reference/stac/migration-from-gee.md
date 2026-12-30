@@ -10,7 +10,7 @@ the top ten GEE asset ids each have an `earthlens.stac` equivalent. This page li
 
 * **You want pixels on disk over your AOI/window** → `earthlens.stac`. One COG per
   `(collection, date)`, anonymous reads on most endpoints (Earth Search, Digital Earth Africa /
-  Australia, Brazil Data Cube, Microsoft Planetary Computer), requester-pays on
+  Australia, NASA VEDA, Brazil Data Cube, Microsoft Planetary Computer), requester-pays on
   `usgs-landsat`, S3 keys on `cdse`.
 * **You want a server-side reduction** (e.g. composites, mosaics, indices computed on EE's
   cluster) → `earthlens.openeo` (the openEO process-graph backend). See
@@ -163,7 +163,7 @@ The following GEE assets have no `earthlens.stac` equivalent today:
 
 ## See also
 
-* [Introduction](introduction.md) — the eight endpoints + when each one wins.
+* [Introduction](introduction.md) — the nine endpoints + when each one wins.
 * [Usage](usage.md) — the request shape (`variables={collection: [asset]}`, `aggregate=`, antimeridian).
 * [Authentication](authentication.md) — the auth model per endpoint (anonymous / SAS / S3 keys /
   requester-pays / EDL bearer).

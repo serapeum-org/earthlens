@@ -158,6 +158,7 @@ class TestWrite:
             "earth-search",
             "deafrica",
             "dea",
+            "veda",
             "usgs-landsat",
             "bdc",
             "eodc",

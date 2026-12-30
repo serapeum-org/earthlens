@@ -160,6 +160,41 @@ class TestDeaE2E:
 
 @pytest.mark.stac
 @pytest.mark.e2e
+@pytest.mark.xfail(
+    reason=(
+        "earthlens#938: s3://veda-data-store denies anonymous reads, so the asset "
+        "open fails with AccessDenied. VEDA publishes through its raster API rather "
+        "than as directly-readable public COGs, so this endpoint cannot be served by "
+        "the direct-COG backend as catalogued; #938 carries the disposition."
+    ),
+    strict=False,
+)
+class TestVedaE2E:
+    """NASA VEDA — anonymous, us-west-2.
+
+    Currently `xfail`: the bucket is not anonymously readable (see the marker).
+    `strict=False`, so it flips to `xpass` if VEDA ever opens direct S3 access.
+    """
+
+    def test_nldas3_writes_cog(self, tmp_path: Path):
+        """A one-item NLDAS-3 pull writes a readable COG."""
+        stac = STAC(
+            start="2020-01-01",
+            end="2024-12-31",
+            variables={"veda/nldas3": ["cog_default"]},
+            lat_lim=[35.0, 45.0],
+            lon_lim=[-100.0, -90.0],
+            path=str(tmp_path),
+            endpoint="veda",
+            max_items=1,
+        )
+        paths = stac.download()
+        assert paths, "expected at least one COG written"
+        assert all(Path(p).is_file() for p in paths), f"missing COG file in {paths}"
+
+
+@pytest.mark.stac
+@pytest.mark.e2e
 class TestBdcE2E:
     """Brazil Data Cube — anonymous (open collections; token-gated ones gated on BDC_ACCESS_TOKEN)."""
 

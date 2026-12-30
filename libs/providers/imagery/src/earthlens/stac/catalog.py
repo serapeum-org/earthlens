@@ -138,7 +138,7 @@ class Endpoint(SummarisedLeaf):
 
     Attributes:
         key: Endpoint key (`"planetary-computer"`, `"cdse"`, `"earth-search"`,
-            `"deafrica"`, `"dea"`, `"usgs-landsat"`, `"bdc"`, `"eodc"`).
+            `"deafrica"`, `"dea"`, `"veda"`, `"usgs-landsat"`, `"bdc"`).
         url: STAC API root URL.
         signer: Signer type used for this endpoint's assets — one of the
             `SignerType` literals (`"anonymous"`, `"aws-requester-pays"`,
@@ -371,7 +371,7 @@ class Catalog(AbstractCatalog[Collection]):
             >>> cat = Catalog()
             >>> sorted(cat.endpoints)  # doctest: +NORMALIZE_WHITESPACE
             ['bdc', 'cdse', 'dea', 'deafrica', 'earth-search', 'eodc', 'planetary-computer',
-             'usgs-landsat']
+             'usgs-landsat', 'veda']
             >>> cat.get_collection("sentinel-2-l2a").resolution
             10.0
 

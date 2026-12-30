@@ -517,7 +517,7 @@ class EarthLens:
              'radolan', 'redlist', 'rgi', 'risk-indicators', 'sensor-community',
              'sentinel-hub', 'sentinelhub', 'soilgrids', 'solar-wind-atlas', 'stac',
              'thinkhazard', 'tiger', 'tropycal', 'usdm', 'usgs-landsat', 'usgs-nwis',
-             'usgs-water', 'wdpa', 'wgms', 'wind-toolkit', 'world-pop', 'worldpop']
+             'usgs-water', 'veda', 'wdpa', 'wgms', 'wind-toolkit', 'world-pop', 'worldpop']
 
             ```
         - Asking for an unknown backend raises `ValueError`:
