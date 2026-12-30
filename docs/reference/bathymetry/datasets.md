@@ -14,11 +14,11 @@ band in **metres relative to sea level** (negative = below sea level).
 | `gebco_2020` | GEBCO 2020 (topography + bathymetry) | 15 arc-second | `elevation` | ERDDAP `griddap` | NOAA CoastWatch ERDDAP |
 | `etopo1_ice` | ETOPO1 global relief, **Ice Surface** | 1 arc-minute | `z` | ERDDAP `griddap` | NOAA upwell ERDDAP |
 | `etopo1_bedrock` | ETOPO1 global relief, **Bedrock** | 1 arc-minute | `z` | ERDDAP `griddap` | NOAA upwell ERDDAP |
-| `emodnet` | EMODnet Bathymetry DTM, **latest release** (DTM 2024) | ~3.75 arc-second | `elevation` | OGC WCS | EMODnet Bathymetry WCS (`emodnet:mean`) |
-| `emodnet_2022` | EMODnet Bathymetry DTM, 2022 release | ~3.75 arc-second | `elevation` | OGC WCS | EMODnet Bathymetry WCS (`emodnet:mean_2022`) |
-| `emodnet_2020` | EMODnet Bathymetry DTM, 2020 release | ~3.75 arc-second | `elevation` | OGC WCS | EMODnet Bathymetry WCS (`emodnet:mean_2020`) |
-| `emodnet_2018` | EMODnet Bathymetry DTM, 2018 release | ~3.75 arc-second | `elevation` | OGC WCS | EMODnet Bathymetry WCS (`emodnet:mean_2018`) |
-| `emodnet_2016` | EMODnet Bathymetry DTM, 2016 release | ~3.75 arc-second | `elevation` | OGC WCS | EMODnet Bathymetry WCS (`emodnet:mean_2016`) |
+| `emodnet` | EMODnet Bathymetry DTM, **latest release** (DTM 2024) | ~3.75 arc-second | `elevation` | OGC WCS | EMODnet Bathymetry WCS (`emodnet__mean`) |
+| `emodnet_2022` | EMODnet Bathymetry DTM, 2022 release | ~3.75 arc-second | `elevation` | OGC WCS | EMODnet Bathymetry WCS (`emodnet__mean_2022`) |
+| `emodnet_2020` | EMODnet Bathymetry DTM, 2020 release | ~3.75 arc-second | `elevation` | OGC WCS | EMODnet Bathymetry WCS (`emodnet__mean_2020`) |
+| `emodnet_2018` | EMODnet Bathymetry DTM, 2018 release | ~3.75 arc-second | `elevation` | OGC WCS | EMODnet Bathymetry WCS (`emodnet__mean_2018`) |
+| `emodnet_2016` | EMODnet Bathymetry DTM, 2016 release | ~3.75 arc-second | `elevation` | OGC WCS | EMODnet Bathymetry WCS (`emodnet__mean_2016`) |
 
 The ETOPO / EMODnet **release is the dataset id, not a `variables` knob**: choose
 `etopo1_ice` vs `etopo1_bedrock`, or `emodnet` (latest) vs a year-stamped
@@ -66,7 +66,7 @@ sorted(catalog.datasets)
 #  'etopo1_bedrock', 'etopo1_ice', 'gebco_2020']
 catalog.get("gebco_2020").variable          # 'elevation'
 catalog.get("emodnet").transport            # 'wcs'
-catalog.get("emodnet").dataset_id           # 'emodnet:mean'
+catalog.get("emodnet").dataset_id           # 'emodnet__mean'
 ```
 
 ## Versions

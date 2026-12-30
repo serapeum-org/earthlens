@@ -86,7 +86,7 @@ class Dataset(SummarisedLeaf):
             `wcs`. A trailing slash is tolerated.
         dataset_id: The coverage / dataset id on that server
             (`"GEBCO_2020"`, `"etopo1_ice"`, or the WCS coverage
-            `"emodnet:mean"`).
+            `"emodnet__mean"`).
         variable: The single elevation band name in the grid (`"elevation"`
             for GEBCO / EMODnet, `"z"` for ETOPO1).
         native_resolution: Human-readable native cell size
@@ -95,8 +95,9 @@ class Dataset(SummarisedLeaf):
             `"-180..180"` or `"0..360"`. The griddap URL builder normalises
             the request bbox to this.
         wcs_version: The OGC WCS protocol version pyramids `from_wcs` must
-            negotiate (`"1.0.0"` for EMODnet — its GeoServer only subsets
-            cleanly at 1.0.0). Empty for non-`wcs` rows.
+            negotiate (`"2.0.1"` for EMODnet — its GeoServer dropped WCS
+            1.0.0, so the backend requests 2.0.1 with `direct=True`). Empty
+            for non-`wcs` rows.
         crs: The request / native CRS for a `wcs` row (`"EPSG:4326"`).
             Ignored by the griddap path.
         native_bbox: The coverage's advertised extent as

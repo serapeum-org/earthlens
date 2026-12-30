@@ -34,7 +34,7 @@ _LON_LIM = [2.0, 3.0]
 
 def _wcs_reachable() -> bool:
     """Return whether the EMODnet WCS answers a quick GetCapabilities GET."""
-    url = f"{_WCS_URL}?service=WCS&request=GetCapabilities&version=1.0.0"
+    url = f"{_WCS_URL}?service=WCS&request=GetCapabilities&version=2.0.1"
     try:
         with urllib.request.urlopen(url, timeout=15) as response:
             return response.status == 200
