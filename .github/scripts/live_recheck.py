@@ -370,13 +370,34 @@ def _check(args: argparse.Namespace) -> None:
     args.out.write_text(json.dumps(lane, indent=1), encoding="utf-8")
 
 
+def _joined(lanes: list[dict[str, dict[str, str]]]) -> dict[str, str]:
+    """Return one result per test from what the lanes of a sweep wrote.
+
+    Two lanes can run the same test, and only one of them may have the package it
+    needs. A pass on this commit counts whatever the other lane says, and a skip
+    counts only when there is nothing else. A test that passed at the second try
+    has passed: its problem is over.
+
+    Args:
+        lanes: The output of `check` per lane.
+
+    Returns:
+        dict[str, str]: The result per test path.
+    """
+    joined: dict[str, str] = {}
+    for lane in lanes:
+        for test, entry in lane.items():
+            recovered = entry.get("verdict") == "recovered"
+            result = "passed" if recovered else entry["result"]
+            known = joined.get(test, "skipped")
+            if result == "passed" or known == "skipped":
+                joined[test] = result
+    return joined
+
+
 def _merge(args: argparse.Namespace) -> None:
     """Write the history the next sweep starts from."""
-    results = {
-        test: entry["result"]
-        for lane in args.lanes
-        for test, entry in _read_json(lane).items()
-    }
+    results = _joined([_read_json(lane) for lane in args.lanes])
     history = updated(_read_json(args.history), results, args.commit, args.today)
     args.out.write_text(json.dumps(history, indent=1, sort_keys=True), encoding="utf-8")
     print(f"{len(results)} result(s) added, {len(history)} test(s) known")

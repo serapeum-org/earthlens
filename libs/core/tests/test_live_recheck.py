@@ -381,6 +381,38 @@ class TestCommandLine:
             _OTHER: {"good": _HEAD},
         }
 
+    @pytest.mark.parametrize(
+        "lanes, expected",
+        [
+            # One lane installs the package of the test, the other skips it.
+            ([{"result": "passed"}, {"result": "skipped"}], {"good": _HEAD}),
+            ([{"result": "skipped"}, {"result": "passed"}], {"good": _HEAD}),
+            ([{"result": "failed"}, {"result": "passed"}], {"good": _HEAD}),
+            (
+                [{"result": "unavailable"}, {"result": "skipped"}],
+                {"good": _GOOD, "since": "2026-12-31"},
+            ),
+            ([{"result": "skipped"}, {"result": "skipped"}], {"good": _GOOD}),
+            # It passed at the second try, so the problem is over.
+            ([{"result": "failed", "verdict": "recovered"}], {"good": _HEAD}),
+            (
+                [{"result": "failed", "verdict": "ours"}],
+                {"good": _GOOD, "since": "2026-12-31"},
+            ),
+        ],
+    )
+    def test_merge_keeps_the_best_result(self, recheck, tmp_path, lanes, expected):
+        """A pass on this commit counts, whatever another lane or try said."""
+        history = tmp_path / "h.json"
+        history.write_text(json.dumps({_TEST: {"good": _GOOD}}), encoding="utf-8")
+        files = [tmp_path / f"{number}.json" for number in range(len(lanes))]
+        for path, entry in zip(files, lanes):
+            path.write_text(json.dumps({_TEST: entry}), encoding="utf-8")
+        out = tmp_path / "new.json"
+        argv = ["merge", str(history), str(out), *map(str, files)]
+        assert recheck.main([*argv, "--commit", _HEAD, "--today", "2026-12-31"]) == 0
+        assert json.loads(out.read_text(encoding="utf-8")) == {_TEST: expected}
+
 
 class _Commands:
     """Stand in for `subprocess.run`: record each command, and write a report."""
