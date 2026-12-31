@@ -48,6 +48,7 @@ from typing import TYPE_CHECKING
 
 from pydantic import BaseModel, ConfigDict, SecretStr
 
+from earthlens.base import UpstreamUnavailableError
 from earthlens.base.auth import AbstractAuth
 from earthlens.base.auth import AuthenticationError as _BaseAuthenticationError
 
@@ -74,6 +75,23 @@ class AuthenticationError(_BaseAuthenticationError):
     A subclass of the cross-backend
     `earthlens.base.AuthenticationError` so callers can catch
     every backend's auth failure with one `except` clause.
+    """
+
+
+class CmemsLoginUnavailableError(AuthenticationError, UpstreamUnavailableError):
+    """Raised when the Copernicus Marine login server cannot be reached.
+
+    Nothing is wrong with the credentials, so try again later. Being an
+    `AuthenticationError` as well, it is still caught where that one is.
+
+    Examples:
+        - It says which kind of outside problem it is:
+            ```python
+            >>> from earthlens.cmems import CmemsLoginUnavailableError
+            >>> CmemsLoginUnavailableError("the login server does not answer").kind
+            'unavailable'
+
+            ```
     """
 
 
@@ -207,9 +225,11 @@ class CmemsAuth(AbstractAuth[CmemsCredentials]):
 
         Raises:
             AuthenticationError: When the toolbox rejects the
-                credentials, when the auth server is unreachable, or
-                when no credentials source resolves and the toolbox
-                would otherwise drop into an interactive prompt.
+                credentials, or when no credentials source resolves
+                and the toolbox would otherwise drop into an
+                interactive prompt.
+            CmemsLoginUnavailableError: When the auth server is
+                unreachable; also an `AuthenticationError`.
 
         Examples:
             - First call authenticates; second is a no-op:
@@ -267,7 +287,7 @@ class CmemsAuth(AbstractAuth[CmemsCredentials]):
                 "if you do not yet have an account)."
             ) from exc
         except cm.CouldNotConnectToAuthenticationSystem as exc:
-            raise AuthenticationError(
+            raise CmemsLoginUnavailableError(
                 "Could not reach the Copernicus Marine authentication "
                 "service. Check network connectivity / proxy settings "
                 "and try again."

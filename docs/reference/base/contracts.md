@@ -104,7 +104,7 @@ Two cases raise it today:
 
 - **An outage page.** Any backend that downloads through the shared HTTP client raises `UpstreamUnavailableError` when
   the server sends the request to a "temporarily unavailable" page.
-- **A backend with its own rule:** `argo`, `bathymetry`, `ecmwf`, `gdacs`, `jaxa`, `mswep`, `osm` and `pvgis`.
+- **A backend with its own rule:** `argo`, `bathymetry`, `cmems`, `ecmwf`, `gdacs`, `jaxa`, `mswep`, `osm` and `pvgis`.
 
 !!! note "Other errors still come through unchanged"
     A dropped connection or a `503` in any other backend reaches you as the error of the library underneath, usually a

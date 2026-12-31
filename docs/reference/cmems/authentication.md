@@ -150,8 +150,9 @@ cm.login(check_credentials_valid=True)
 A `True` return means the auth server accepted the credentials.
 `InvalidUsernameOrPassword` means the portal rejected them;
 `CouldNotConnectToAuthenticationSystem` is a network / firewall
-problem. earthlens wraps both into
-`earthlens.cmems.AuthenticationError` with a pointer at the fix.
+problem or an outage. earthlens raises
+`earthlens.cmems.AuthenticationError` for the first and its subclass
+`CmemsLoginUnavailableError` for the second, with a pointer at the fix.
 
 ## 7. Rotating credentials
 
