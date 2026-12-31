@@ -1,6 +1,6 @@
 ---
 name: download-data
-description: Download satellite images, rainfall, temperature, climate, elevation or natural-hazard data for an area and a time range with earthlens. Use when the user wants to get this kind of data for a place, given as a GeoJSON or shapefile, a bounding box or a point, even if they do not name earthlens or a dataset. Not for analysing or plotting data they already have.
+description: Download geographic and environmental data for an area with earthlens, and for a time range where the data has one. Covers satellite images, rainfall, temperature, weather, climate, air quality, elevation, soil, land cover, population, glaciers, rivers, the ocean, roads, buildings, borders, protected areas, sightings of animals and plants, earthquakes, floods, fires and other natural hazards. Use whenever the user wants to get such data for a place, given as a GeoJSON or shapefile, a bounding box, a point or a name, even if they do not name earthlens or a dataset. Use it before you write your own download from a public service such as OpenStreetMap, Overpass, geoBoundaries, Natural Earth or GBIF. Not for analysing or plotting data they already have.
 ---
 
 # Download data with earthlens

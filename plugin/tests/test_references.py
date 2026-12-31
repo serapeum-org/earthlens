@@ -46,6 +46,13 @@ def _commands(page: Path) -> list[str]:
     return [" ".join(command.split()) for command in inline + fenced]
 
 
+def _description(skill: Path) -> str:
+    """Return the text by which Claude decides whether to use a skill."""
+    header = skill.read_text(encoding="utf-8").split("---\n")[1]
+    description: str = yaml.safe_load(header)["description"]
+    return description
+
+
 _COMMANDS = sorted({command for page in _PAGES for command in _commands(page)})
 
 
@@ -240,6 +247,30 @@ def test_the_names_that_python_needs_are_explained():
     for row in others:
         names = known.intersection(row["aliases"])
         assert any(f"`{name}`" in skill for name in names), row["provider"]
+
+
+def test_the_descriptions_are_not_cut():
+    """Claude Code cuts the description of a skill after 1,536 characters."""
+    lengths = [len(_description(page)) for page in _PLUGIN.glob("skills/*/SKILL.md")]
+    assert lengths
+    assert max(lengths) <= 1536
+
+
+@pytest.mark.parametrize(
+    ("guide", "kinds"),
+    [
+        ("atmosphere", ["rainfall", "temperature", "climate", "air quality"]),
+        ("hazards", ["earthquakes", "floods", "roads", "buildings", "borders"]),
+        ("imagery", ["satellite images", "land cover"]),
+        ("land", ["elevation", "soil", "population", "glaciers", "protected areas"]),
+        ("ocean", ["the ocean", "rivers"]),
+    ],
+)
+def test_the_description_names_the_data_of_each_guide(guide, kinds):
+    """Claude picks a skill by its description, so that names the main data of each guide."""
+    assert (_GUIDES / f"{guide}.md").is_file()
+    description = _description(_GUIDES.parent / "SKILL.md")
+    assert [kind for kind in kinds if kind not in description] == []
 
 
 def test_the_earthquake_example_passes_its_eval():
