@@ -311,9 +311,10 @@ def test_a_rule_is_the_same_in_every_skill(rule, skills):
 
 def test_the_evals_name_real_guides_and_skills():
     """The evals check every guide by its path, and plotting a file for every skill of the plugin."""
-    checks = _PLUGIN.glob("evals/*/graders/guide-read.md")
+    checks = list(_PLUGIN.glob("evals/*/graders/guide-read.md"))
     text = "".join(check.read_text(encoding="utf-8") for check in checks)
-    guides = re.findall(r"pattern: 'skills/find-dataset/references/(\w+)\\.md'", text)
+    guides = re.findall(r"references\[\\\\/\]\+(\w+)\\\.md", text)
+    assert len(guides) == len(checks)
     assert set(guides) == {page.stem for page in _GUIDES.glob("*.md")}
     grader = _PLUGIN / "evals" / "plot-existing-file" / "graders" / "no-skill-used.md"
     pattern = re.findall(r"input_match: '(.+)'", grader.read_text(encoding="utf-8"))[0]
@@ -321,13 +322,19 @@ def test_the_evals_name_real_guides_and_skills():
         assert re.search(pattern, f'{{"skill": "earthlens:{page.parent.name}"}}')
 
 
-def test_a_project_file_comes_before_its_environment():
+@pytest.mark.parametrize(
+    ("step", "names"),
+    [
+        ("## 1. Find", ("**A uv project", "**A pixi project", "**`.venv`")),
+        ("## 4. Ask", ("| `uv.lock`", "| `pixi.toml`", "| `.venv`")),
+    ],
+)
+def test_a_project_file_comes_before_its_environment(step, names):
     """The next `uv sync` removes what was installed into `.venv` directly, so `uv.lock` comes first."""
     skill = (_SKILLS / "install-earthlens" / "SKILL.md").read_text(encoding="utf-8")
-    for step in ("## 1. Find the environment", "## 4. Ask, then install"):
-        section = skill.split(step)[1].split("\n## ")[0]
-        order = [section.index(name) for name in ("uv.lock", "[tool.pixi]", ".venv")]
-        assert order == sorted(order)
+    section = skill.split(step)[1].split("\n## ")[0]
+    order = [section.index(name) for name in names]
+    assert order == sorted(order)
 
 
 def test_every_skill_is_documented():
