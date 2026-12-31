@@ -46,6 +46,13 @@ def _commands(page: Path) -> list[str]:
     return [" ".join(command.split()) for command in inline + fenced]
 
 
+def _description(skill: Path) -> str:
+    """Return the text by which Claude decides whether to use a skill."""
+    header = skill.read_text(encoding="utf-8").split("---\n")[1]
+    description: str = yaml.safe_load(header)["description"]
+    return description
+
+
 _COMMANDS = sorted({command for page in _PAGES for command in _commands(page)})
 
 
@@ -242,6 +249,41 @@ def test_the_names_that_python_needs_are_explained():
         assert any(f"`{name}`" in skill for name in names), row["provider"]
 
 
+def test_the_descriptions_are_not_cut():
+    """Claude Code cuts the description of a skill after 1,536 characters."""
+    lengths = [len(_description(page)) for page in _PLUGIN.glob("skills/*/SKILL.md")]
+    assert lengths
+    assert max(lengths) <= 1536
+
+
+@pytest.mark.parametrize(
+    ("guide", "kinds"),
+    [
+        ("atmosphere", ["rainfall", "temperature", "climate", "air quality"]),
+        ("hazards", ["earthquakes", "floods", "roads", "buildings", "borders"]),
+        ("imagery", ["satellite images", "land cover"]),
+        ("land", ["elevation", "soil", "population", "glaciers", "protected areas"]),
+        ("ocean", ["the ocean", "rivers"]),
+    ],
+)
+def test_the_description_names_the_data_of_each_guide(guide, kinds):
+    """Claude picks a skill by its description, so that names the main data of each guide."""
+    assert (_GUIDES / f"{guide}.md").is_file()
+    description = _description(_GUIDES.parent / "SKILL.md")
+    assert [kind for kind in kinds if kind not in description] == []
+
+
+def test_every_secret_is_documented():
+    """The plugin's README has a row for each secret of the evals and of the marketplace job."""
+    workflows = _PLUGIN.parent / ".github" / "workflows"
+    evals = (workflows / "plugin-evals.yml").read_text(encoding="utf-8")
+    release = (workflows / "pypi-release.yml").read_text(encoding="utf-8")
+    used = re.findall(r"secrets\.(\w+)", evals + release.split("\n  marketplace:\n")[1])
+    readme = (_PLUGIN / "README.md").read_text(encoding="utf-8")
+    section = readme.split("\n## Secrets\n")[-1].split("\n## ")[0]
+    assert set(used) == set(re.findall(r"(?m)^\| `(\w+)` \|", section)) != set()
+
+
 def test_the_earthquake_example_passes_its_eval():
     """The guide's earthquake command is the request that the eval case expects."""
     graders = _PLUGIN / "evals" / "earthquakes-japan" / "graders"
@@ -252,7 +294,7 @@ def test_the_earthquake_example_passes_its_eval():
 
 
 def test_the_evals_workflow_runs_the_documented_command():
-    """The workflow installs and allows what the README does, and a pull request gets no token."""
+    """The workflow has the extras, servers and cost limits of the README, and hides the token from pull requests."""
     readme = (_PLUGIN / "evals" / "README.md").read_text(encoding="utf-8")
     blocks = re.findall(r"```bash\n(.*?)```", readme, re.DOTALL)
     documented = next(block for block in blocks if "--tag live " in block)
@@ -260,6 +302,8 @@ def test_the_evals_workflow_runs_the_documented_command():
     workflow = path.read_text(encoding="utf-8")
     for option in (r"--extra ([\w-]+)", r"WebFetch\(domain:(.+?)\)"):
         assert re.findall(option, workflow) == re.findall(option, documented) != []
+    limit = r"--max-cost-usd (\d+)"
+    assert re.findall(limit, workflow) == re.findall(limit, readme) != []
     steps = yaml.safe_load(workflow)["jobs"]["evals"]["steps"]
     with_secret = [step for step in steps if "secrets." in str(step)]
     assert [step["if"] for step in with_secret] == [

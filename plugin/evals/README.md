@@ -10,13 +10,14 @@ GitHub. No pull request runs them.
 ## Run them
 
 From the repository root. `--scaffold` lets a case copy its location file into place, and `--no-publish` keeps the
-report on your computer.
+report on your computer. `--model` names the model that the workflow uses as well. Without it, your login decides, and
+the cost limits can be too low. To leave out the runs without the plugin, add `--ablation none`.
 
-**Cases without a shell** (tag `chat`). These run on any system. They cover what Claude should say or ask before it
-downloads anything:
+**Cases without a shell** (tag `chat`). These run on any system. They cover whether Claude starts the skill, and what it
+should say or ask before it downloads anything:
 
 ```bash
-claude plugin eval plugin --tag chat --scaffold --no-publish --max-cost-usd 3
+claude plugin eval plugin --tag chat --scaffold --no-publish --max-cost-usd 6 --model claude-sonnet-5-6
 ```
 
 **Live cases** (tag `live`). These run commands and download data. They need no login. Give them an
@@ -30,7 +31,7 @@ mkdir -p "$TMPDIR"
 uv run --locked --no-dev --no-editable --reinstall \
     --extra s3 --extra stac --extra fdsn --extra usgs-water --extra ecmwf --extra gee \
     claude plugin eval plugin --tag live --scaffold --no-publish --max-cost-usd 10 \
-    --allow-tools Bash Write \
+    --model claude-sonnet-5-6 --allow-tools Bash Write \
     "WebFetch(domain:copernicus-dem-90m.s3.eu-central-1.amazonaws.com)" \
     "WebFetch(domain:earth-search.aws.element84.com)" \
     "WebFetch(domain:sentinel-cogs.s3.us-west-2.amazonaws.com)" \
@@ -104,13 +105,9 @@ The workflow leaves out the comparison without the plugin, and has the cost limi
 when a case scores below 1.0. The log shows the result of every check, and the answer that failed a check of the
 wording.
 
-The workflow needs a login for Claude, once a year:
-
-1. Run `claude setup-token` in your own terminal. It prints a token for your Claude subscription.
-2. Run `gh secret set CLAUDE_CODE_OAUTH_TOKEN` and paste the token.
-
-The runs count against the limits of that subscription. At a limit, the cases score 0. Everyone who can push to this
-repository can use the token in a workflow.
+The workflow needs a login for Claude, once a year, in the secret `CLAUDE_CODE_OAUTH_TOKEN`.
+[Secrets](../README.md#secrets) says how to create and renew it. The runs count against the limits of that subscription.
+At a limit, the cases score 0.
 
 ## By hand
 
