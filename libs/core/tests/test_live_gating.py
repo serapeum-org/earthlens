@@ -5,6 +5,7 @@ from __future__ import annotations
 import subprocess
 import sys
 import textwrap
+from functools import partial
 from pathlib import Path
 
 import pytest
@@ -67,6 +68,12 @@ def test_probe_uses_a_tcp_connect_for_a_bare_host(
     assert seen == [("example.org", 443), ("example.org", 8080)], seen
 
 
+def _answer_and_note(seen, answer, url, **kwargs):
+    """Stand in for `requests.get`: note the call and return the answer."""
+    seen.update({"url": url, **kwargs})
+    return answer
+
+
 def test_probe_does_not_read_the_body_of_a_healthy_url(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -77,12 +84,7 @@ def test_probe_does_not_read_the_body_of_a_healthy_url(
 
     answer = requests.Response()
     monkeypatch.setattr(answer, "close", lambda: seen.update(closed=True))
-
-    def _fake_get(url, **kwargs):
-        seen.update({"url": url, **kwargs})
-        return answer
-
-    monkeypatch.setattr(requests, "get", _fake_get)
+    monkeypatch.setattr(requests, "get", partial(_answer_and_note, seen, answer))
     assert _live._probe("https://example.org/api", 3.0) is None
     assert seen["url"] == "https://example.org/api"
     assert seen["stream"] is True

@@ -5,7 +5,8 @@ blocked) and one set of status helpers, so the provider backends (gdacs,
 osm, ecmwf, bathymetry) and the `earthlens.testing` skip classifier stop each
 re-implementing the exception-chain walk, the `bool`-is-`int` guard, and the
 `NNN Server/Client Error` message parse. Each provider raises
-one of the two kinds (subclassing only where the provider name aids the traceback) and composes these helpers rather than restating them.
+one of the two kinds (subclassing only where the provider name aids the
+traceback) and composes these helpers rather than restating them.
 
 The split mirrors how a status is actually recovered:
 

@@ -45,6 +45,7 @@ import tempfile
 import xml.etree.ElementTree as ET
 import zipfile
 from collections.abc import Callable
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -298,6 +299,37 @@ def _checkout(commit: str, into: Path) -> Path:
     return tree
 
 
+def _run_tests(
+    commit: str, tests: list[str], *, install: list[str], current: str, scratch: Path
+) -> dict[str, str]:
+    """Run tests on a commit, with the packages that commit asks for.
+
+    Args:
+        commit: The commit to test.
+        tests: The paths of the tests.
+        install: The `uv run` command that installs the lane's packages.
+        current: The commit that is already checked out here.
+        scratch: A directory for the report and the other tree.
+
+    Returns:
+        dict[str, str]: The result per test. When the commit cannot be run it
+            prints why, and returns nothing.
+    """
+    report = scratch / f"{commit}.xml"
+    print(f"::group::Run {len(tests)} test(s) on {commit[:8]}", flush=True)
+    try:
+        tree = Path.cwd() if commit == current else _checkout(commit, scratch)
+        command = [*install, "pytest", *tests, "-m", "e2e", "-v"]
+        command += [f"--junitxml={report}", "--timeout", str(_TEST_LIMIT)]
+        subprocess.run(command, cwd=tree, timeout=_OLD_COMMIT_LIMIT, check=False)
+        found = results_of(report, tests)
+    except (subprocess.SubprocessError, OSError, ET.ParseError) as exc:
+        print(f"cannot compare with {commit[:8]}: {type(exc).__name__}: {exc}")
+        found = {}
+    print("::endgroup::", flush=True)
+    return found
+
+
 def _pytest_on(current: str, groups: str, extra: str, python: str) -> Runner:
     """Return a runner that installs a commit with uv and runs its own tests.
 
@@ -309,29 +341,13 @@ def _pytest_on(current: str, groups: str, extra: str, python: str) -> Runner:
             finds, which may have no wheels for the old lock.
 
     Returns:
-        Runner: Prints why, and returns nothing, when a commit cannot be run.
+        Runner: `_run_tests` with everything about the lane filled in.
     """
-    scratch = Path(tempfile.mkdtemp(prefix="live-recheck-"))
     layered = ["--with", extra] if extra else []
-
-    def run(commit: str, tests: list[str]) -> dict[str, str]:
-        report = scratch / f"{commit}.xml"
-        print(f"::group::Run {len(tests)} test(s) on {commit[:8]}", flush=True)
-        try:
-            tree = Path.cwd() if commit == current else _checkout(commit, scratch)
-            command = ["uv", "run", "--locked", "--python", python]
-            command += [*uv_arguments(groups), *layered]
-            command += ["pytest", *tests, "-m", "e2e", "-v", f"--junitxml={report}"]
-            command += ["--timeout", str(_TEST_LIMIT)]
-            subprocess.run(command, cwd=tree, timeout=_OLD_COMMIT_LIMIT, check=False)
-            found = results_of(report, tests)
-        except (subprocess.SubprocessError, OSError, ET.ParseError) as exc:
-            print(f"cannot compare with {commit[:8]}: {type(exc).__name__}: {exc}")
-            found = {}
-        print("::endgroup::", flush=True)
-        return found
-
-    return run
+    install = ["uv", "run", "--locked", "--python", python]
+    install += [*uv_arguments(groups), *layered]
+    scratch = Path(tempfile.mkdtemp(prefix="live-recheck-"))
+    return partial(_run_tests, install=install, current=current, scratch=scratch)
 
 
 def _read_json(path: Path) -> dict[str, dict[str, str]]:

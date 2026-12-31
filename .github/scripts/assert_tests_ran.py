@@ -192,21 +192,22 @@ def _with_verdict(kind: str, reason: str, check: dict[str, str]) -> tuple[str, s
 
 
 def _live_result(
-    case: ET.Element, checked: dict[str, dict[str, str]], today: dt.date
-) -> LiveResult | None:
-    """Return what is known about one test, or `None` when it did not go wrong.
+    case: ET.Element,
+    problem: ET.Element,
+    checked: dict[str, dict[str, str]],
+    today: dt.date,
+) -> LiveResult:
+    """Return what is known about one test that did not pass.
 
     Args:
-        case: One `<testcase>` of a JUnit report.
+        case: Its `<testcase>` in a JUnit report.
+        problem: The `<failure>` or `<error>` in it.
         checked: What `live_recheck.py` found per test, or `{}`.
         today: The current date, to count the days since the first failure.
 
     Returns:
-        LiveResult | None: The result with its cause, as far as known.
+        LiveResult: The result with its cause, as far as known.
     """
-    problem = next((c for c in case if c.tag in ("failure", "error")), None)
-    if problem is None:
-        return None
     told = {p.get("name"): p.get("value") or "" for p in case.iter("property")}
     check = checked.get(told.get("live_test", ""), {})
     message = (problem.get("message") or "").strip().partition("\n")[0]
@@ -236,9 +237,13 @@ def _live_results(
     Returns:
         list[LiveResult]: One entry per test.
     """
-    cases = (case for suite in _suites(report) for case in suite.iter("testcase"))
-    found = (_live_result(case, checked, today) for case in cases)
-    return [result for result in found if result is not None]
+    found: list[LiveResult] = []
+    for suite in _suites(report):
+        for case in suite.iter("testcase"):
+            problem = next((c for c in case if c.tag in ("failure", "error")), None)
+            if problem is not None:
+                found.append(_live_result(case, problem, checked, today))
+    return found
 
 
 def _escaped(text: str) -> str:
@@ -439,6 +444,34 @@ def _judge(report: Path, lane: str, checked: dict[str, dict[str, str]]) -> int:
     return code
 
 
+def _judge_file(report: Path, lane: str, checked: dict[str, dict[str, str]]) -> int:
+    """Judge a report that may be missing or cut off, and return the exit code.
+
+    Args:
+        report: Path to a pytest `--junitxml` report.
+        lane: The lane name, for the messages.
+        checked: What `live_recheck.py` found per test, or `{}`.
+
+    Returns:
+        int: The code of `_judge`, or 0 when there is no complete report.
+    """
+    code = 0
+    if not report.is_file():
+        # pytest died before writing one; its exit code carries the failure.
+        print(f"{lane}: no junit report at {report}; nothing to assert")
+    else:
+        try:
+            code = _judge(report, lane, checked)
+        except ET.ParseError as exc:
+            # pytest killed mid-write leaves a truncated report. That is the
+            # timeout's failure, and pytest's own exit code already carries it.
+            print(
+                f"{lane}: junit report at {report} is incomplete ({exc}); "
+                f"nothing to assert"
+            )
+    return code
+
+
 def main(argv: list[str]) -> int:
     """Check the report and explain the verdict on stdout.
 
@@ -458,24 +491,10 @@ def main(argv: list[str]) -> int:
             f"usage: {Path(__file__).name} <report.xml> <lane-name> [-]",
             file=sys.stderr,
         )
-        return 2
-    report, lane = Path(argv[0]), argv[1]
-    checked = _read_checked(sys.stdin.read()) if len(argv) == 3 else {}
-    if not report.is_file():
-        # pytest died before writing one; its exit code carries the failure.
-        print(f"{lane}: no junit report at {report}; nothing to assert")
-        code = 0
+        code = 2
     else:
-        try:
-            code = _judge(report, lane, checked)
-        except ET.ParseError as exc:
-            # pytest killed mid-write leaves a truncated report. That is the
-            # timeout's failure, and pytest's own exit code already carries it.
-            print(
-                f"{lane}: junit report at {report} is incomplete ({exc}); "
-                f"nothing to assert"
-            )
-            code = 0
+        checked = _read_checked(sys.stdin.read()) if len(argv) == 3 else {}
+        code = _judge_file(Path(argv[0]), argv[1], checked)
     return code
 
 

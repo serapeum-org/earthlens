@@ -74,7 +74,8 @@ MARKERS: dict[str, str] = {
     "openeo": "tests for the openEO server-side-processing backend (requires the `openeo` extra: openeo).",
     "osm": "tests for the OpenStreetMap backend (requires the `osm` extra: overpy + ohsome; two public keyless protocols — Overpass current-state via overpy, OSM history via ohsome; the non-e2e suite fakes both SDKs).",
     "osm_pbf": "tests for the OpenStreetMap `pbf` protocol (bulk Geofabrik `.osm.pbf` reads; the `osm` extra ships the default streaming pyosmium engine (osmium), while the in-memory pyrosm engine is opt-in via a manual `pip install pyrosm`; the non-e2e suite fakes the reader + HttpClient, the gated e2e downloads a small extract and installs pyrosm to exercise its engine).",
-    "own_test_data": "the live test names an object of the provider (a scene, a granule); when that is gone the test needs a new one, so its failure is never blamed on the server.",
+    "own_test_data": "the live test names an object of the provider (a scene, a granule); "
+    "when that is gone the test needs a new one, so its failure is never blamed on the server.",
     "overture": "tests for the Overture Maps vector backend (requires the `overture` extra: overturemaps).",
     "ptree": "e2e-only selector for the live P-Tree Himawari HSD FTP fetch (needs $JAXA_PTREE_USERNAME + $JAXA_PTREE_PASSWORD; 30-day rolling archive; the no-network ptree unit tests carry `@pytest.mark.jaxa + @pytest.mark.unit` instead so `-m ptree` does not pick them up).",
     "pvgis": "tests for the JRC PVGIS solar-radiation / PV time-series backend (keyless REST via core `requests` + `pandas`; no extra SDK).",
@@ -82,8 +83,10 @@ MARKERS: dict[str, str] = {
     "radar": "tests for the NEXRAD Level-II radar backend (requires the `radar` extra: boto3; unsigned unidata-nexrad-level2-chunks bucket).",
     "radklim": "tests for the DWD RADKLIM / RADOLAN radar-precipitation backend (no extra SDK — core requests + pyramids; anonymous DWD Open Data HTTPS; RADKLIM yearly NetCDF archives + operational HDF5/binary granules over Germany).",
     "real_band_names": "JRC tests that exercise the real band-naming helper instead of the offline stub.",
-    "requires_credentials": "`@pytest.mark.requires_credentials(available, reason=\"KEY is not set\")` - report the test as NO CREDENTIALS when `available` is false.",
-    "requires_host": "`@pytest.mark.requires_host(\"host\" | \"host:port\" | \"https://url\", timeout=10.0)` - probe the target once per session and report the test as UNAVAILABLE when it does not answer.",
+    "requires_credentials": "`@pytest.mark.requires_credentials(available, reason=\"KEY is not set\")` - "
+    "report the test as NO CREDENTIALS when `available` is false.",
+    "requires_host": "`@pytest.mark.requires_host(\"host\" | \"host:port\" | \"https://url\", timeout=10.0)` - "
+    "probe the target once per session and report the test as UNAVAILABLE when it does not answer.",
     "risk_indicators": "tests for the risk-indicators backend (GFDRR ThinkHazard! + INFORM Risk + Global Forest Watch; no extra SDK — core requests + pandas + pyramids; GFW datasets need GFW_API_KEY, ThinkHazard/INFORM are public).",
     "s3": "tests for the S3 backend (requires the `s3` extra: boto3).",
     "sensor_community": "tests for the Sensor.Community air-quality backend (crowdsourced low-cost sensors; no extra SDK — core `requests` + `pandas`; public archive + live JSON API, ODbL).",
@@ -92,7 +95,8 @@ MARKERS: dict[str, str] = {
     "soilgrids": "tests for the SoilGrids backend (ISRIC SoilGrids 2.0 soil properties via OGC WCS at maps.isric.org; no extra SDK — core requests + pyramids' Dataset.from_wcs; all public, CC-BY 4.0, no auth).",
     "solar_wind_atlas": "tests for the Solar & Wind Atlas backend (Global Solar Atlas + Global Wind Atlas climatology layers; no extra SDK — core requests + pyramids; GWA windowed /vsicurl COG read, GSA download-then-localise).",
     "stac": "tests for the STAC backend (requires the `stac` extra: pyramids-core[stac] → pystac-client + stac-asset).",
-    "timeout": "`@pytest.mark.timeout(seconds)` - give a slow live test more (or less) than its lane's `--timeout`; acted on by pytest-timeout, declared here so a run without that plugin still collects.",
+    "timeout": "`@pytest.mark.timeout(seconds)` - give a slow live test more (or less) than its lane's "
+    "`--timeout`; acted on by pytest-timeout, declared here so a run without that plugin still collects.",
     "tropycal": "tests for the Tropycal cyclone-track backend (requires the `tropycal` extra: tropycal, cartopy).",
     "unit": "in-process unit test, no network or filesystem outside tmp_path.",
     "usgs_water": "tests for the USGS NWIS / Water Data backend (requires the `usgs-water` extra: dataretrieval; anonymous access works).",
