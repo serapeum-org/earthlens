@@ -38,6 +38,12 @@ def seed_cmems_s3(monkeypatch: pytest.MonkeyPatch, s3_emulator):
     included — which is why the catalog JSON is seeded here too rather than
     left in the cassette: it lives on the same host as the data.
 
+    Two dates in that catalog differ from what CMEMS sent. The recorded dataset
+    version was due to retire on 2026-11-24 in favour of one the recording has no
+    data for, and the toolbox compares those dates with today's. So the recorded
+    version never retires here, and its successor is a century away. When
+    recording again, change them in the same way (#1520).
+
     Returns:
         The seeding client, so a test can add to or inspect the store.
     """

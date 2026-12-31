@@ -540,15 +540,6 @@ def pytest_runtest_call(item: pytest.Item) -> Generator[None, object, object]:
         raise
 
 
-def _may_meet_a_server(item: pytest.Item) -> bool:
-    """Return whether an outside server can be the cause of this test's failure.
-
-    True for a live `e2e` test, and for a `vcr` replay: one SDK
-    (`copernicusmarine`) still asks its live catalogue during a replay.
-    """
-    return any(item.get_closest_marker(name) is not None for name in ("e2e", "vcr"))
-
-
 def _live_result(exc: BaseException) -> tuple[str, str] | None:
     """Return the `(kind, reason)` a live test's exception amounts to.
 
@@ -583,7 +574,8 @@ def pytest_runtest_makereport(
     """Give a live test its real result: unavailable, blocked or no credentials.
 
     Covers the setup phase as well as the test, so an outage met by a fixture is
-    named too. A unit test is never excused.
+    named too. A test without the `e2e` marker, a replay included, reaches no server
+    and is never excused.
 
     Args:
         item: The test the report belongs to.
@@ -597,7 +589,7 @@ def pytest_runtest_makereport(
     if (
         report.failed
         and call.excinfo is not None
-        and _may_meet_a_server(item)
+        and item.get_closest_marker("e2e") is not None
         and getattr(report, "live_kind", None) is None
     ):
         found = _live_result(call.excinfo.value)

@@ -103,6 +103,11 @@ class TestReadOutcomes:
         report.write_text(old.replace("libs.providers.hazards.", ""), encoding="utf-8")
         assert recheck.results_of(report, [_OTHER, _TEST]) == {_OTHER: "passed"}
 
+    def test_a_skip_of_an_old_commit_is_not_a_pass(self, recheck, tmp_path):
+        """Commits from before #1520 skipped a test that met an outage."""
+        report = _report(tmp_path / "r.xml", (_TEST, "skipped", ""))
+        assert recheck.results_of(report, [_TEST]) == {_TEST: "skipped"}
+
 
 class TestVerdict:
     """The four cases of the table in `docs/testing-rules.md`."""

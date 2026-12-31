@@ -33,7 +33,6 @@ import os
 import pytest
 
 from earthlens.core import EarthLens
-from earthlens.testing import raise_unavailable
 
 #: Baltic/North Sea reprocessed L4 SST: a fixed, long-closed day.
 _DATASET = "cmems_obs-sst_bal_phy-temp_my_l4_P1D-m"
@@ -55,25 +54,16 @@ def test_a_real_request_parses(tmp_path, monkeypatch, seed_cmems_s3):
     ):
         monkeypatch.setenv(name, os.environ.get(name) or "placeholder")
 
-    try:
-        paths = EarthLens(
-            data_source="cmems",
-            start=_DATE,
-            end=_DATE,
-            variables={_DATASET: ["analysed_sst"]},
-            lat_lim=[55.0, 55.1],
-            lon_lim=[15.0, 15.1],
-            temporal_resolution="daily",
-            path=str(tmp_path),
-        ).download(progress_bar=False)
-    except RuntimeError as exc:
-        # The copernicusmarine toolbox resolves the dataset against the live
-        # CMEMS catalog even on a cassette replay, so a CMEMS outage raises
-        # NoServiceAvailable (wrapped here). That is the server's problem, so it is
-        # named as one; any other error re-raises and still fails the test.
-        if "NoServiceAvailable" in str(exc):
-            raise_unavailable(f"CMEMS service unavailable: {exc}")
-        raise
+    paths = EarthLens(
+        data_source="cmems",
+        start=_DATE,
+        end=_DATE,
+        variables={_DATASET: ["analysed_sst"]},
+        lat_lim=[55.0, 55.1],
+        lon_lim=[15.0, 15.1],
+        temporal_resolution="daily",
+        path=str(tmp_path),
+    ).download(progress_bar=False)
 
     assert paths, "a file-writing backend returns the paths it wrote"
     assert paths[0].suffix == ".nc", f"expected a NetCDF, got {paths}"
