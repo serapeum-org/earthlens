@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import datetime as dt
 import importlib.util
+import io
 import json
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -260,7 +261,9 @@ class TestMain:
         )
         assert "8 of 10" in capsys.readouterr().out, "the ratio was not still reported"
 
-    @pytest.mark.parametrize("argv", [[], ["only-one"], ["a", "b", "c", "d"]])
+    @pytest.mark.parametrize(
+        "argv", [[], ["only-one"], ["a", "b", "c"], ["a", "b", "-", "d"]]
+    )
     def test_wrong_argument_count_is_a_usage_error(self, guard, argv, capsys):
         """Anything but `<report> <lane>` exits 2 and prints usage to stderr."""
         assert guard.main(argv) == 2, f"expected usage exit 2 for {argv!r}"
@@ -528,7 +531,8 @@ class TestLiveResults:
         guard.main([str(report), "e2e (rest)"])
         text = summary.read_text(encoding="utf-8")
         assert "| UNAVAILABLE | jrc | `test_a` |  | down / maintenance |" in text, text
-        assert "`test_b`" in text and "test_c" not in text, text
+        assert "`test_b`" in text, text
+        assert "test_c" not in text, text
 
     def test_a_plain_failure_is_red(self, guard, tmp_path, capsys):
         """Without a check the result alone decides, and a failure is ours."""
@@ -553,26 +557,27 @@ class TestLiveResults:
         ],
     )
     def test_the_last_good_commit_decides(
-        self, guard, tmp_path, capsys, kind, verdict, code, says
+        self, guard, tmp_path, capsys, monkeypatch, kind, verdict, code, says
     ):
         """It clears our code of a failure, and charges it for a false outage."""
         week_ago = dt.datetime.now(dt.timezone.utc).date() - dt.timedelta(days=6)
         report = _live_report(tmp_path / "r.xml", ("nsi", "test_a", kind, "HTTP 500"))
         found = {"verdict": verdict, "good": "abcdef1234", "since": str(week_ago)}
-        checked = tmp_path / "checked.json"
-        checked.write_text(json.dumps({"nsi::test_a": found}), encoding="utf-8")
-        assert guard.main([str(report), "lane", str(checked)]) == code
+        checked = io.StringIO(json.dumps({"nsi::test_a": found}))
+        monkeypatch.setattr(guard.sys, "stdin", checked)
+        assert guard.main([str(report), "lane", "-"]) == code
         out = capsys.readouterr().out
-        assert says in out and "day 7" in out, out
+        assert says in out, out
+        assert "day 7" in out, out
 
-    @pytest.mark.parametrize("content", [None, "not json"])
-    def test_a_missing_check_changes_nothing(self, guard, tmp_path, content):
+    @pytest.mark.parametrize("content", ["", "{}", "not json", "[]"])
+    def test_an_unusable_check_changes_nothing(
+        self, guard, tmp_path, monkeypatch, content
+    ):
         """The check is an extra, so a lane without one is judged as before."""
         report = _live_report(tmp_path / "r.xml", ("jrc", "test_a", "unavailable", "x"))
-        checked = tmp_path / "checked.json"
-        if content is not None:
-            checked.write_text(content, encoding="utf-8")
-        assert guard.main([str(report), "lane", str(checked)]) == 0
+        monkeypatch.setattr(guard.sys, "stdin", io.StringIO(content))
+        assert guard.main([str(report), "lane", "-"]) == 0
 
     def test_the_kind_matches_the_one_pytest_writes(self, guard):
         """The script reads a literal, so it must stay in step with the hooks."""

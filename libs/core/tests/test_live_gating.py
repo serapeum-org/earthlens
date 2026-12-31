@@ -85,7 +85,8 @@ def test_probe_does_not_read_the_body_of_a_healthy_url(
     monkeypatch.setattr(requests, "get", _fake_get)
     assert _live._probe("https://example.org/api", 3.0) is None
     assert seen["url"] == "https://example.org/api"
-    assert seen["stream"] is True and seen["closed"] is True
+    assert seen["stream"] is True
+    assert seen["closed"] is True
     assert seen["timeout"] == 3.0
 
 

@@ -44,7 +44,6 @@ on:
 
 permissions:
   contents: read
-  actions: read # the history of the live tests is an artifact of the merge sweep
 
 jobs:
   detect:
@@ -237,6 +236,9 @@ jobs:
 
   e2e:
     needs: detect
+    permissions:
+      contents: read
+      actions: read # the history of the live tests is an artifact of the merge sweep
     if: >-
       needs.detect.outputs.matrix != '[]' &&
       github.repository == 'serapeum-org/earthlens'
@@ -398,7 +400,9 @@ jobs:
           # key nobody declared is red. Codes above 1 mean that pytest itself did
           # not finish, and those stand.
           if [ -f "$report" ]; then
-            python .github/scripts/assert_tests_ran.py "$report" "$LANE" "$checked" || judged=$?
+            [ -f "$checked" ] || echo '{}' > "$checked"
+            python .github/scripts/assert_tests_ran.py "$report" "$LANE" - < "$checked" \
+              || judged=$?
             if [ "$code" -le 1 ]; then
               code="${judged:-0}"
             fi

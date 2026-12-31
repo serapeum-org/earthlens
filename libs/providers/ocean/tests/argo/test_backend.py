@@ -154,8 +154,9 @@ def test_an_unreachable_data_server_is_named(
 ):
     """argopy hides why every file failed, so the backend says whose problem it is."""
     fake_argopy.raises = ValueError("Errors happened with all URLs, this could be ...")
+    backend = ARGO(**argo_kwargs())
     with pytest.raises(UpstreamUnavailableError, match="could not read any file"):
-        ARGO(**argo_kwargs()).download()
+        backend.download()
 
 
 def test_another_value_error_is_left_alone(
@@ -163,8 +164,9 @@ def test_another_value_error_is_left_alone(
 ):
     """Only that one message means the server; anything else is ours."""
     fake_argopy.raises = ValueError("bad box")
+    backend = ARGO(**argo_kwargs())
     with pytest.raises(ValueError, match="bad box"):
-        ARGO(**argo_kwargs()).download()
+        backend.download()
 
 
 def test_empty_via_empty_frame(

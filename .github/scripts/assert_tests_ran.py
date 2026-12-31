@@ -21,9 +21,9 @@ A test that simply failed keeps the lane red, unless `live_recheck.py` found tha
 the last good commit cannot pass it either: then the server is the cause.
 
 Usage:
-    python .github/scripts/assert_tests_ran.py <report.xml> <lane-name> [<checked.json>]
+    python .github/scripts/assert_tests_ran.py <report.xml> <lane-name> [-]
 
-The optional third argument is the output of `live_recheck.py check`.
+With `-` it reads the output of `live_recheck.py check` from standard input.
 
 Exits 0 when nothing is ours to fix, and when the report is missing, truncated,
 or holds no tests at all - "collected nothing" is pytest's exit code 5, which
@@ -166,10 +166,67 @@ def _suites(report: Path) -> list[ET.Element]:
     return [root] if root.tag == "testsuite" else root.findall("testsuite")
 
 
+def _with_verdict(kind: str, reason: str, check: dict[str, str]) -> tuple[str, str]:
+    """Let the last good commit correct what the error alone suggests.
+
+    A failure the old commit shares is the server's. An "outage" it does not share
+    is ours: a wrong request can be answered with a 500.
+
+    Args:
+        kind: The result of the test.
+        reason: Its one-line reason.
+        check: What `live_recheck.py` found about the test, or `{}`.
+
+    Returns:
+        tuple[str, str]: The corrected result, and the reason with the finding.
+    """
+    verdict = check.get("verdict")
+    if verdict is not None:
+        found = _VERDICTS[verdict].format(good=check.get("good", "")[:8])
+        reason = f"{reason} - {found}"
+        if verdict == "ours":
+            kind = _FAILED
+        elif kind == _FAILED:
+            kind = "unavailable"
+    return kind, reason
+
+
+def _live_result(
+    case: ET.Element, checked: dict[str, dict[str, str]], today: dt.date
+) -> LiveResult | None:
+    """Return what is known about one test, or `None` when it did not go wrong.
+
+    Args:
+        case: One `<testcase>` of a JUnit report.
+        checked: What `live_recheck.py` found per test, or `{}`.
+        today: The current date, to count the days since the first failure.
+
+    Returns:
+        LiveResult | None: The result with its cause, as far as known.
+    """
+    problem = next((c for c in case if c.tag in ("failure", "error")), None)
+    if problem is None:
+        return None
+    told = {p.get("name"): p.get("value") or "" for p in case.iter("property")}
+    check = checked.get(told.get("live_test", ""), {})
+    message = (problem.get("message") or "").strip().partition("\n")[0]
+    kind, reason = _with_verdict(
+        told.get("live_kind", _FAILED), told.get("live_reason", message), check
+    )
+    since = check.get("since")
+    return LiveResult(
+        backend=_backend(case.get("classname") or ""),
+        test=case.get("name") or "",
+        kind=kind,
+        reason=reason,
+        days=(today - dt.date.fromisoformat(since)).days + 1 if since else None,
+    )
+
+
 def _live_results(
     report: Path, checked: dict[str, dict[str, str]], today: dt.date
 ) -> list[LiveResult]:
-    """Return the live tests that did not pass, with the cause as far as known.
+    """Return the tests that did not pass, in report order.
 
     Args:
         report: Path to a pytest `--junitxml` report.
@@ -177,42 +234,11 @@ def _live_results(
         today: The current date, to count the days since the first failure.
 
     Returns:
-        list[LiveResult]: One entry per test, in report order.
+        list[LiveResult]: One entry per test.
     """
-    found: list[LiveResult] = []
-    for suite in _suites(report):
-        for case in suite.iter("testcase"):
-            told = {p.get("name"): p.get("value") or "" for p in case.iter("property")}
-            problem = next((c for c in case if c.tag in ("failure", "error")), None)
-            if problem is None:
-                continue
-            message = (problem.get("message") or "").strip()
-            kind = told.get("live_kind", _FAILED)
-            reason = told.get("live_reason", message.partition("\n")[0])
-            check = checked.get(told.get("live_test", ""), {})
-            verdict = check.get("verdict")
-            if verdict is not None:
-                # The comparison knows more than the error: a failure the old
-                # commit shares is the server's, and an "outage" it does not
-                # share is ours (a wrong request can be answered with a 500).
-                if verdict == "ours":
-                    kind = _FAILED
-                elif kind == _FAILED:
-                    kind = "unavailable"
-                told_by = _VERDICTS[verdict].format(good=check.get("good", "")[:8])
-                reason = f"{reason} - {told_by}"
-            since = check.get("since")
-            days = (today - dt.date.fromisoformat(since)).days + 1 if since else None
-            found.append(
-                LiveResult(
-                    backend=_backend(case.get("classname") or ""),
-                    test=case.get("name") or "",
-                    kind=kind,
-                    reason=reason,
-                    days=days,
-                )
-            )
-    return found
+    cases = (case for suite in _suites(report) for case in suite.iter("testcase"))
+    found = (_live_result(case, checked, today) for case in cases)
+    return [result for result in found if result is not None]
 
 
 def _escaped(text: str) -> str:
@@ -351,22 +377,22 @@ def _silent_backends(report: Path) -> list[str]:
     )
 
 
-def _read_checked(path: Path | None) -> dict[str, dict[str, str]]:
-    """Return what `live_recheck.py` wrote, or `{}` when it wrote nothing.
+def _read_checked(text: str) -> dict[str, dict[str, str]]:
+    """Return what `live_recheck.py` wrote, or `{}` when it wrote nothing usable.
 
     The check is an extra: without it a test is judged by its result alone.
 
     Args:
-        path: The file, or `None` when the caller has none.
+        text: The content of its output file.
 
     Returns:
         dict[str, dict[str, str]]: The findings per test path.
     """
     try:
-        found = json.loads(path.read_text(encoding="utf-8")) if path else {}
-    except (OSError, ValueError):
+        found = json.loads(text)
+    except ValueError:
         found = {}
-    return found
+    return found if isinstance(found, dict) else {}
 
 
 def _judge(report: Path, lane: str, checked: dict[str, dict[str, str]]) -> int:
@@ -418,23 +444,23 @@ def main(argv: list[str]) -> int:
 
     Args:
         argv: Command-line arguments after the program name: the report path,
-            the lane name used in the messages, and optionally the output of
-            `live_recheck.py check`.
+            the lane name used in the messages, and optionally `-` to read the
+            output of `live_recheck.py check` from standard input.
 
     Returns:
         int: 0 when nothing is ours to fix, or when there is no complete report
             to judge; 1 for a failure of ours, a missing credential nobody
-            declared, or a backend that contributed only skips; 2 when `argv` is
-            not two or three arguments.
+            declared, or a backend that contributed only skips; 2 for any other
+            arguments.
     """
-    if len(argv) not in (2, 3):
+    if len(argv) not in (2, 3) or argv[2:] not in ([], ["-"]):
         print(
-            f"usage: {Path(__file__).name} <report.xml> <lane-name> [<checked.json>]",
+            f"usage: {Path(__file__).name} <report.xml> <lane-name> [-]",
             file=sys.stderr,
         )
         return 2
     report, lane = Path(argv[0]), argv[1]
-    checked = _read_checked(Path(argv[2]) if len(argv) == 3 else None)
+    checked = _read_checked(sys.stdin.read()) if len(argv) == 3 else {}
     if not report.is_file():
         # pytest died before writing one; its exit code carries the failure.
         print(f"{lane}: no junit report at {report}; nothing to assert")

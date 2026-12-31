@@ -196,8 +196,9 @@ def test_all_coverages_failing_keeps_the_cause(
 ) -> None:
     """The first real error stays reachable, so an outage can be told apart (#1520)."""
     fake_from_wcs.fail_coverages = {f"clay_{d}_mean" for d in STD_DEPTHS}
+    backend = _backend(tmp_path, ["clay"])
     with pytest.raises(RuntimeError, match="all 6 requested") as caught:
-        _backend(tmp_path, ["clay"]).download()
+        backend.download()
     assert caught.value.__cause__ is not None
 
 

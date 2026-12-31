@@ -184,7 +184,8 @@ class TestVerdict:
         found = recheck.judge(
             {_TEST: ("failed", 1.0)}, {_TEST: {"good": _HEAD}}, _HEAD, runs
         )
-        assert found[_TEST] == "server" and runs.calls == []
+        assert found[_TEST] == "server"
+        assert runs.calls == []
 
     @pytest.mark.parametrize("now", ["passed", "skipped", "no credentials"])
     def test_other_results_need_no_check(self, recheck, now):
@@ -407,7 +408,8 @@ class TestRunningACommit:
         assert run(_GOOD, [_TEST]) == {_TEST: "passed"}
         (fetch, _), (add, _), (test, tree) = commands.seen
         assert fetch == ["git", "fetch", "--depth=1", "origin", _GOOD]
-        assert add[:4] == ["git", "worktree", "add", "--detach"] and add[-1] == _GOOD
+        assert add[:4] == ["git", "worktree", "add", "--detach"]
+        assert add[-1] == _GOOD
         assert Path(add[4]) == tree
         assert test[:5] == ["uv", "run", "--locked", "--python", "3.12"]
         assert test[5:11] == _LANE_ARGUMENTS
@@ -421,7 +423,8 @@ class TestRunningACommit:
         run = recheck._pytest_on(_HEAD, "groups: dev", "", "3.12")
         assert run(_HEAD, [_TEST]) == {_TEST: "failed"}
         ((command, tree),) = commands.seen
-        assert tree == Path.cwd() and "--with" not in command
+        assert tree == Path.cwd()
+        assert "--with" not in command
 
     def test_a_commit_that_cannot_run_says_so(self, recheck, monkeypatch, capsys):
         """No report means no verdict, and the lane goes on."""

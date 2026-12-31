@@ -140,6 +140,23 @@ def results_of(report: Path, tests: list[str]) -> dict[str, str]:
     return found
 
 
+def _comparable(result: str, seconds: float, good: object) -> bool:
+    """Return whether a second look at a test can say something new.
+
+    Args:
+        result: The result of the test on the current code.
+        seconds: How long it took.
+        good: Its last good commit according to the history, or `None`.
+
+    Returns:
+        bool: `True` for a result in doubt that did not take very long, or that
+            failed, when the history names a full commit hash.
+    """
+    waited = result != "failed" and seconds > _LONG_WAIT
+    known = _COMMIT.fullmatch(str(good)) is not None
+    return result in _IN_DOUBT and not waited and known
+
+
 def judge(
     outcomes: dict[str, tuple[str, float]],
     history: dict[str, dict[str, str]],
@@ -158,30 +175,21 @@ def judge(
         dict[str, str]: `server`, `ours` or `recovered` per test. A test without
             an entry could not be compared.
     """
-    verdicts: dict[str, str] = {}
     by_commit: dict[str, list[str]] = {}
     for test, (result, seconds) in outcomes.items():
         good = history.get(test, {}).get("good")
-        waited = result != "failed" and seconds > _LONG_WAIT
-        if result not in _IN_DOUBT or waited:
-            continue
-        if not _COMMIT.fullmatch(str(good)):
-            continue
-        if good == commit:
-            verdicts[test] = "server"
-        else:
+        if good is not None and _comparable(result, seconds, good):
             by_commit.setdefault(good, []).append(test)
-    suspects: list[str] = []
+    # It passed on this very commit before, so the code is not the cause.
+    verdicts = dict.fromkeys(by_commit.pop(commit, []), "server")
+    before: dict[str, str] = {}
     for good, tests in by_commit.items():
-        for test, result in run(good, tests).items():
-            if result == "passed":
-                suspects.append(test)
-            else:
-                verdicts[test] = "server"
-    if suspects:
-        again = run(commit, suspects)
-        for test, result in again.items():
-            verdicts[test] = "recovered" if result == "passed" else "ours"
+        before.update(run(good, tests))
+    verdicts.update({t: "server" for t, result in before.items() if result != "passed"})
+    suspects = [test for test, result in before.items() if result == "passed"]
+    again = run(commit, suspects) if suspects else {}
+    for test, result in again.items():
+        verdicts[test] = "recovered" if result == "passed" else "ours"
     return verdicts
 
 

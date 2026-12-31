@@ -130,7 +130,8 @@ class TestProbe:
     def test_a_url_that_lands_on_the_page_is_down(self, down_server):
         """The reason names the page, so a reader can open it."""
         reason = _live._probe(f"{down_server}/data", 10.0)
-        assert reason is not None and "temporarily unavailable" in reason, reason
+        assert reason is not None
+        assert "temporarily unavailable" in reason, reason
         assert "/notice" in reason
 
     def test_an_error_status_still_counts_as_reachable(self, monkeypatch):

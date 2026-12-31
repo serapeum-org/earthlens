@@ -21,7 +21,6 @@ name: Tests - E2E (full live sweep on merge)
 
 permissions:
   contents: read
-  actions: read # the history of the live tests is an artifact of the merge sweep
 
 # No pull_request trigger here (per-PR e2e is the tests-e2e-<theme>.yml callers),
 # so key the group on the run id: every run (a merge to `main` or a dispatch) gets
@@ -49,12 +48,18 @@ jobs:
   # collected behind it down with it, silently (#925). Lane-level splitting
   # inside each theme bounds the blast radius further still.
   core:
+    permissions:
+      contents: read
+      actions: read # the history of the live tests
     uses: ./.github/workflows/tests-e2e-core.yml
     with:
       run_all: true
     secrets: inherit
 
   atmosphere:
+    permissions:
+      contents: read
+      actions: read # the history of the live tests
     uses: ./.github/workflows/tests-e2e-reusable.yml
     with:
       theme: atmosphere
@@ -64,6 +69,9 @@ jobs:
     secrets: inherit
 
   ocean:
+    permissions:
+      contents: read
+      actions: read # the history of the live tests
     uses: ./.github/workflows/tests-e2e-reusable.yml
     with:
       theme: ocean
@@ -71,6 +79,9 @@ jobs:
     secrets: inherit
 
   imagery:
+    permissions:
+      contents: read
+      actions: read # the history of the live tests
     uses: ./.github/workflows/tests-e2e-reusable.yml
     with:
       theme: imagery
@@ -81,6 +92,9 @@ jobs:
     secrets: inherit
 
   land:
+    permissions:
+      contents: read
+      actions: read # the history of the live tests
     uses: ./.github/workflows/tests-e2e-reusable.yml
     with:
       theme: land
@@ -88,6 +102,9 @@ jobs:
     secrets: inherit
 
   hazards:
+    permissions:
+      contents: read
+      actions: read # the history of the live tests
     uses: ./.github/workflows/tests-e2e-reusable.yml
     with:
       theme: hazards
@@ -100,6 +117,9 @@ jobs:
   # problem has lasted. An artifact lives 90 days, and every sweep writes a new one.
   history:
     needs: [core, atmosphere, ocean, imagery, land, hazards]
+    permissions:
+      contents: read
+      actions: read # the previous history
     if: ${{ always() && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10

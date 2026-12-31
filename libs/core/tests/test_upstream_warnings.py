@@ -302,8 +302,9 @@ class TestRaiseHelpers:
 
     def test_a_real_failure_is_raised_unchanged(self):
         """A request-shaping error stays the failure it is."""
+        wrong = ValueError("bad bbox")
         with pytest.raises(ValueError, match="bad bbox"):
-            raise_upstream(ValueError("bad bbox"))
+            raise_upstream(wrong)
 
     def test_a_keyless_403_is_a_block(self):
         """Nothing to authenticate, so the service refuses the caller."""
@@ -320,8 +321,9 @@ class TestRaiseHelpers:
 
     def test_a_keyless_endpoint_can_be_down_too(self):
         """Any other server problem goes through the shared rule."""
+        broken = _http_error(503)
         with pytest.raises(UpstreamUnavailableError, match="HTTP 503"):
-            raise_public_endpoint(_http_error(503))
+            raise_public_endpoint(broken)
 
 
 #: A lane whose only problems are servers and a missing key.
@@ -448,7 +450,8 @@ class TestLiveResults:
         """No failure and no skip: exit code 0."""
         result, _ = calm
         assert result.returncode == 0, result.stdout
-        assert " skipped" not in result.stdout and " failed" not in result.stdout
+        assert " skipped" not in result.stdout
+        assert " failed" not in result.stdout
 
     @pytest.mark.parametrize(
         "test, kind, reason",
@@ -469,7 +472,8 @@ class TestLiveResults:
             for line in result.stdout.splitlines()
             if line.startswith(f"{kind.upper()} ") and f"::{test}:" in line
         ]
-        assert len(listed) == 1 and reason in listed[0], result.stdout
+        assert len(listed) == 1
+        assert reason in listed[0], result.stdout
         assert _kinds(report)[test] == kind
 
     def test_every_live_test_can_be_found_again(self, calm, red):
@@ -487,14 +491,16 @@ class TestLiveResults:
     def test_other_outcomes_are_untouched(self, calm):
         """A pass stays a pass, and an `xfail` that meets an outage stays one."""
         result, report = calm
-        assert "2 passed" in result.stdout and "1 xfailed" in result.stdout
+        assert "2 passed" in result.stdout
+        assert "1 xfailed" in result.stdout
         assert not {"test_fine", "test_with_key", "test_known"} & set(_kinds(report))
 
     def test_a_failure_of_ours_is_still_red(self, red):
         """One real failure keeps the exit code, beside the named outage."""
         result, _ = red
         assert result.returncode == 1, result.stdout
-        assert "6 failed" in result.stdout and "2 unavailable" in result.stdout
+        assert "6 failed" in result.stdout
+        assert "2 unavailable" in result.stdout
 
     @pytest.mark.parametrize(
         "test, ours",
@@ -533,7 +539,8 @@ class TestLiveResults:
         """The lane goes on after the limit, and stays green."""
         result, report = _run_lane(tmp_path, _HANGING_LANE)
         assert result.returncode == 0, result.stdout
-        assert "1 passed" in result.stdout and "1 unavailable" in result.stdout
+        assert "1 passed" in result.stdout
+        assert "1 unavailable" in result.stdout
         assert _kinds(report) == {"test_hangs": "unavailable"}
 
     def test_a_unit_test_is_never_excused(self, red):
