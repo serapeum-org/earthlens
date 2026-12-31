@@ -87,7 +87,7 @@ outage as every item being empty. `earthlens.ecmwf` marks
 
 ### Errors of an outside server
 
-Every problem of an outside server inherits from one class, `UpstreamError`, so one clause catches them all:
+When earthlens itself recognises that a server is down or limits you, it raises an `UpstreamError`:
 
 ```python
 from earthlens.base import UpstreamBlockedError, UpstreamError
@@ -100,8 +100,19 @@ except UpstreamError as exc:
     print("the server is down:", exc)               # retry later
 ```
 
-A key that is missing or rejected is not one of them; that is `AuthenticationError`, and `MissingCredentialsError`
-when no key is configured at all.
+Two cases raise it today:
+
+- **An outage page.** Any backend that downloads through the shared HTTP client raises `UpstreamUnavailableError` when
+  the server sends the request to a "temporarily unavailable" page.
+- **A backend with its own rule:** `argo`, `bathymetry`, `ecmwf`, `gdacs`, `jaxa`, `mswep`, `osm` and `pvgis`.
+
+!!! note "Other errors still come through unchanged"
+    A dropped connection or a `503` in any other backend reaches you as the error of the library underneath, usually a
+    `requests.RequestException`. Catch that as well if your code has to survive every outage.
+
+A key that is missing or rejected is never an `UpstreamError`; that is an `AuthenticationError`.
+`MissingCredentialsError` is its subclass for a key that is not configured at all. The backends do not raise it yet, only
+the live tests do.
 
 ::: earthlens.base.UpstreamError
 

@@ -52,8 +52,9 @@ __all__ = [
 class UpstreamError(RuntimeError):
     """Any problem of an outside server, whatever the server did wrong.
 
-    The one parent every such error inherits from, so `except UpstreamError`
-    covers them all. Raise one of its two kinds rather than this class:
+    The parent of every error that earthlens raises when it recognises one. The
+    errors of other libraries, such as `requests.ConnectionError`, do not inherit
+    from it. Raise one of its two kinds rather than this class:
     `UpstreamUnavailableError` when the server is down, and
     `UpstreamBlockedError` when it answers but refuses to serve us.
 
