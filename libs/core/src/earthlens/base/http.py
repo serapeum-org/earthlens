@@ -51,6 +51,8 @@ import requests
 from loguru import logger
 from tqdm import tqdm
 
+from earthlens.base.upstream import UpstreamUnavailableError, outage_notice_url
+
 #: A `requests`-style timeout: either a single float applied to both the
 #: connect and read phases, or a `(connect, read)` pair that bounds them
 #: separately. A short connect budget fails a dead or blocked host in seconds
@@ -2541,11 +2543,24 @@ class HttpClient:
 
         Returns:
             requests.Response: The raw response (no status check).
+
+        Raises:
+            UpstreamUnavailableError: When the host sends the request to an outage
+                page instead of answering it, so the page is never taken for data.
         """
         verb = getattr(self._session, method.lower(), None)
         if callable(verb):
-            return cast("requests.Response", verb(url, **kwargs))
-        return self._session.request(method, url, **kwargs)
+            response = cast("requests.Response", verb(url, **kwargs))
+        else:
+            response = self._session.request(method, url, **kwargs)
+        notice = outage_notice_url(response)
+        if notice is not None:
+            response.close()
+            raise UpstreamUnavailableError(
+                f"{urlsplit(url).hostname} is temporarily unavailable: "
+                f"it redirects to {notice}"
+            )
+        return response
 
 
 class IncompleteDownloadError(requests.ConnectionError):

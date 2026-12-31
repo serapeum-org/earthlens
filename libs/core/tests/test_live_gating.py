@@ -67,20 +67,25 @@ def test_probe_uses_a_tcp_connect_for_a_bare_host(
     assert seen == [("example.org", 443), ("example.org", 8080)], seen
 
 
-def test_probe_uses_head_for_a_url(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A URL target is probed with `HEAD`, following redirects."""
+def test_probe_does_not_read_the_body_of_a_healthy_url(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A URL is probed with a streamed `GET`, which is closed unread."""
     import requests
 
     seen: dict[str, object] = {}
 
-    def _fake_head(url, **kwargs):
-        seen.update({"url": url, **kwargs})
-        return object()
+    answer = requests.Response()
+    monkeypatch.setattr(answer, "close", lambda: seen.update(closed=True))
 
-    monkeypatch.setattr(requests, "head", _fake_head)
+    def _fake_get(url, **kwargs):
+        seen.update({"url": url, **kwargs})
+        return answer
+
+    monkeypatch.setattr(requests, "get", _fake_get)
     assert _live._probe("https://example.org/api", 3.0) is None
     assert seen["url"] == "https://example.org/api"
-    assert seen["allow_redirects"] is True
+    assert seen["stream"] is True and seen["closed"] is True
     assert seen["timeout"] == 3.0
 
 

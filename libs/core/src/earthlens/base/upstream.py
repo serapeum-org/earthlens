@@ -19,6 +19,9 @@ The split mirrors how a status is actually recovered:
   refuse a status buried mid-string;
 * `http_status` composes the three into the common "status behind a
   failure" one-liner.
+
+`outage_notice_url` covers the case with no failure at all: a server that sends
+every request to a "temporarily unavailable" page and answers `200`.
 """
 
 from __future__ import annotations
@@ -26,7 +29,11 @@ from __future__ import annotations
 import re
 import urllib.error
 from collections.abc import Iterator
-from typing import ClassVar
+from typing import TYPE_CHECKING, ClassVar
+from urllib.parse import urlsplit
+
+if TYPE_CHECKING:
+    import requests
 
 __all__ = [
     "UpstreamBlockedError",
@@ -35,6 +42,7 @@ __all__ = [
     "exception_chain",
     "http_status",
     "is_http_status",
+    "outage_notice_url",
     "response_status",
     "status_in_message",
 ]
@@ -143,6 +151,70 @@ class UpstreamBlockedError(UpstreamError):
     """
 
     kind: ClassVar[str] = "blocked"
+
+
+#: How an outage page announces itself, in its text or in its address.
+_OUTAGE_NOTICE = re.compile(r"temporar(?:ily|y)[\s_-]+unavailab", re.IGNORECASE)
+
+
+def outage_notice_url(response: requests.Response) -> str | None:
+    """Return the outage page a request was redirected to, or `None`.
+
+    Some services do not fail during a shutdown: they redirect every request to a
+    web page that says so and answer `200`, which looks like a good download. All
+    three signs must be there, so that a page which merely mentions an outage is
+    not mistaken for one: the request ended on another host, the answer is a web
+    page, and its address or text says "temporarily unavailable". A service that
+    moved for good says no such thing, and still fails as it should.
+
+    Args:
+        response: The final response of a request. A test double without a
+            redirect history is never an outage page.
+
+    Returns:
+        The address of the page, or `None`.
+
+    Examples:
+        - A data address that ends on a notice of another host:
+            ```python
+            >>> import requests
+            >>> from earthlens.base import outage_notice_url
+            >>> asked, landed = requests.Response(), requests.Response()
+            >>> asked.url = "https://data.example.org/file.zip"
+            >>> landed.url = "https://www.example.org/temporary-unavailability"
+            >>> landed.headers["Content-Type"] = "text/html"
+            >>> landed.history = [asked]
+            >>> outage_notice_url(landed)
+            'https://www.example.org/temporary-unavailability'
+
+            ```
+        - The same page, asked for directly, is just a page:
+            ```python
+            >>> import requests
+            >>> from earthlens.base import outage_notice_url
+            >>> page = requests.Response()
+            >>> page.url = "https://www.example.org/temporary-unavailability"
+            >>> page.headers["Content-Type"] = "text/html"
+            >>> outage_notice_url(page) is None
+            True
+
+            ```
+    """
+    notice = None
+    history = getattr(response, "history", None)
+    if history:
+        moved = urlsplit(response.url).hostname != urlsplit(history[0].url).hostname
+        html = "text/html" in response.headers.get("Content-Type", "").lower()
+        if (
+            moved
+            and html
+            and (
+                _OUTAGE_NOTICE.search(response.url)
+                or _OUTAGE_NOTICE.search(response.text)
+            )
+        ):
+            notice = response.url
+    return notice
 
 
 def is_http_status(value: object) -> bool:

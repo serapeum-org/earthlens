@@ -41,6 +41,7 @@ from earthlens.base import (
     UpstreamError,
     UpstreamUnavailableError,
     exception_chain,
+    outage_notice_url,
     response_status,
     status_in_message,
 )
@@ -338,17 +339,25 @@ def _is_socket_blocked(exc: BaseException) -> bool:
 def _probe(target: str, timeout: float) -> str | None:
     """Return `None` when `target` answers, else the reason it did not.
 
-    A URL is probed with a `HEAD` and *any* HTTP answer counts as reachable —
-    even a 500. Whether the service works is the test's business, and the
-    `pytest_runtest_makereport` hook already classifies that; this only answers
-    "is the host there at all". A bare host (optionally `host:port`) is probed
-    with a TCP connect.
+    A URL is probed with a `GET`, and *any* HTTP answer counts as reachable, even
+    a 500: whether the service works is the test's business, and the
+    `pytest_runtest_makereport` hook already classifies that. The one exception is
+    an outage page, which says itself that the host is down; reading it is why
+    this is not a `HEAD`. The body is only read for such a page. A bare host
+    (optionally `host:port`) is probed with a TCP connect.
     """
+    reason = None
     try:
         if "://" in target:
             import requests
 
-            requests.head(target, timeout=timeout, allow_redirects=True)
+            response = requests.get(target, timeout=timeout, stream=True)
+            notice = outage_notice_url(response)
+            response.close()
+            if notice is not None:
+                reason = (
+                    f"{target} is temporarily unavailable: it redirects to {notice}"
+                )
         else:
             host, _, port = target.partition(":")
             socket.create_connection((host, int(port or 443)), timeout=timeout).close()
@@ -357,8 +366,8 @@ def _probe(target: str, timeout: float) -> str | None:
         # not that the host is down. Let that surface as the error it is.
         if _is_socket_blocked(exc):
             raise
-        return f"{target} unreachable ({type(exc).__name__})"
-    return None
+        reason = f"{target} unreachable ({type(exc).__name__})"
+    return reason
 
 
 def require_reachable(target: str, *, timeout: float = _PROBE_TIMEOUT) -> None:
@@ -373,7 +382,7 @@ def require_reachable(target: str, *, timeout: float = _PROBE_TIMEOUT) -> None:
     it runs only for selected tests and probes each target once per session.
 
     Args:
-        target: A URL (`https://host/path`, probed with `HEAD`), a bare host
+        target: A URL (`https://host/path`, probed with `GET`), a bare host
             (probed with a TCP connect to 443), or `host:port`.
         timeout: Seconds to wait for the probe.
 

@@ -140,6 +140,7 @@ class TestDeafricaE2E:
 
 @pytest.mark.stac
 @pytest.mark.e2e
+@pytest.mark.requires_host("https://explorer.dea.ga.gov.au/stac")
 class TestDeaE2E:
     """Digital Earth Australia — anonymous, ap-southeast-2."""
 

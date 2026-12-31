@@ -12,50 +12,29 @@ Run with:
 
 from __future__ import annotations
 
-import urllib.error
-import urllib.request
 from pathlib import Path
 
 import numpy as np
 import pytest
 
 from earthlens.earthlens import EarthLens
-from earthlens.testing import raise_unavailable
 
-pytestmark = [pytest.mark.e2e, pytest.mark.jrc]
+#: The two product trees the tests read. GDAL reads the first one itself, so an
+#: outage page has to be recognised here rather than by our own HTTP client.
+_JEODPP = "https://jeodpp.jrc.ec.europa.eu/ftp/jrc-opendata"
+pytestmark = [
+    pytest.mark.e2e,
+    pytest.mark.jrc,
+    pytest.mark.requires_host(
+        f"{_JEODPP}/CEMS-EFAS/flood_hazard/",
+        f"{_JEODPP}/FLOODS/sea_level_forecasts/probabilistic_data_driven/",
+    ),
+]
 
 #: A tiny Rhine-delta AOI (Netherlands) — inside the EFHM coverage, small
 #: enough to window-read in seconds.
 _LAT_LIM = [51.8, 52.0]
 _LON_LIM = [4.8, 5.0]
-
-
-#: The two product trees the e2e tests read from; both must answer.
-_PROBE_URLS = (
-    "https://jeodpp.jrc.ec.europa.eu/ftp/jrc-opendata/CEMS-EFAS/flood_hazard/",
-    "https://jeodpp.jrc.ec.europa.eu/ftp/jrc-opendata/FLOODS/sea_level_forecasts/"
-    "probabilistic_data_driven/",
-)
-
-
-def _jrc_reachable() -> bool:
-    """Return whether both JRC product trees answer a quick request."""
-    for url in _PROBE_URLS:
-        try:
-            request = urllib.request.Request(url, method="HEAD")
-            with urllib.request.urlopen(request, timeout=15) as response:
-                if response.status != 200:
-                    return False
-        except (urllib.error.URLError, OSError):
-            return False
-    return True
-
-
-@pytest.fixture(autouse=True)
-def _skip_when_offline() -> None:
-    """Report the outage when the JRC host is unreachable."""
-    if not _jrc_reachable():
-        raise_unavailable("JRC jeodpp unreachable (offline)")
 
 
 class TestEfhmLiveFetch:

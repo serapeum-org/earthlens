@@ -100,6 +100,7 @@ from earthlens.base.upstream import (
     exception_chain,
     http_status,
     is_http_status,
+    outage_notice_url,
     response_status,
     status_in_message,
 )
@@ -162,6 +163,7 @@ __all__ = [
     "mask_to_geometry",
     "native_parameters",
     "normalize_aoi",
+    "outage_notice_url",
     "prefer_ipv4",
     "redact_url",
     "render_fragment",
