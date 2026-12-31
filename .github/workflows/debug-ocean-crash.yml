@@ -1,7 +1,7 @@
 name: Debug - ocean crash (temporary)
 
-# Temporary, removed before the merge: finds what damages the memory of the
-# ocean suite, which aborts at exit after every test has passed.
+# Temporary, removed before the merge: proves that the load order of
+# pyramids-lazy and rasterio decides whether the process aborts at exit.
 on:
   pull_request:
 
@@ -13,20 +13,10 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  crash:
+  load-order:
     if: github.head_ref == 'fix/1520-upstream-error-warnings'
     runs-on: ubuntu-latest
-    timeout-minutes: 75
-    strategy:
-      fail-fast: false
-      matrix:
-        mode: [bisect, malloc-check, valgrind]
-    name: ${{ matrix.mode }}
-    env:
-      T: libs/providers/ocean/tests
-      FLAGS: >-
-        -c libs/providers/ocean/pyproject.toml -m "not e2e" -q -p no:cacheprovider
-        --disable-socket --allow-unix-socket --allow-hosts=127.0.0.1,::1
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: serapeum-org/github-actions/actions/python-setup/uv@38c111084f99d5ff5f4a1e63bedce48fe33a10c0 # uv/v1.2.1
@@ -35,42 +25,33 @@ jobs:
           install-groups: "groups: dev, extras: all"
           verify-lock: true
           version: "0.11.29"
-      - name: Bisect by test folder
-        if: matrix.mode == 'bisect'
+      - name: Minimal programs and the ocean suite
         run: |
           set +e
-          wire="$T/cmems/test_wire.py"
+          py=.venv/bin/python
+          use="from rasterio.warp import transform; print(transform('EPSG:4326', 'EPSG:3857', [10], [50]))"
           try() {
             name=$1
             shift
-            eval ".venv/bin/python -m pytest $FLAGS $*" > out.txt 2>&1
-            echo "RESULT $name exit=$? | $(grep -E ' passed' out.txt | tail -1) | $(grep -E 'corrupted|double free|invalid' out.txt | tail -1)"
+            "$@" > out.txt 2>&1
+            echo "RESULT $name exit=$? | $(tail -2 out.txt | tr '\n' ' ' | cut -c1-300)"
           }
-          try all "$T"
-          try all-again "$T"
-          try without-replay "$T --ignore=$wire"
-          for d in argo caravan erddap nwm obis usgs_water; do try "replay+$d" "$wire $T/$d"; done
-          for d in argo caravan erddap nwm obis usgs_water; do try "all-but-$d" "$T --ignore=$T/$d"; done
-          try cmems "$T/cmems"
-      - name: Check the memory at every free
-        if: matrix.mode == 'malloc-check'
-        run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq gdb > /dev/null
-          set +e
-          eval "gdb -q -batch -ex 'set pagination off' -ex 'handle SIGPIPE nostop' \
-            -ex 'set environment LD_PRELOAD libc_malloc_debug.so.0' -ex 'set environment MALLOC_CHECK_ 3' \
-            -ex 'set environment PYTHONMALLOC malloc' -ex run -ex 'echo \n=== NATIVE BACKTRACE ===\n' -ex 'bt 60' \
-            --args .venv/bin/python -X faulthandler -m pytest $FLAGS $T" 2>&1 | grep -v '^\[New Thread\|^\[Thread' | tail -150
-      - name: Find the bad write
-        if: matrix.mode == 'valgrind'
-        run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq valgrind > /dev/null
-          set +e
-          eval "PYTHONMALLOC=malloc timeout 3900 valgrind --tool=memcheck --leak-check=no --undef-value-errors=no \
-            --num-callers=40 --error-limit=no --log-file=vg.txt .venv/bin/python -m pytest $FLAGS $T" 2>&1 | tail -15
-          echo "=== ERRORS"
-          grep -cE 'Invalid (write|read|free)' vg.txt
-          grep -E -A42 'Invalid (write|free)|Mismatched' vg.txt | head -400
-          echo "=== READS"
-          grep -E -A14 'Invalid read' vg.txt | head -120
-          tail -8 vg.txt
+          programs() {
+            for i in 1 2 3; do
+              try "$1 lazy-then-rasterio #$i" $py -c "import pyramids_lazy, rasterio; $use"
+              try "$1 rasterio-then-lazy #$i" $py -c "import rasterio, pyramids_lazy; $use"
+              try "$1 core-then-rasterio #$i" $py -c "import pyramids.dataset, rasterio; $use"
+              try "$1 rasterio-only #$i" $py -c "import rasterio; $use"
+            done
+            try "$1 lazy-then-pyproj" $py -c "import pyramids_lazy, pyproj; print(pyproj.Transformer.from_crs(4326, 3857, always_xy=True).transform(10, 50))"
+            try "$1 lazy-then-pyogrio" $py -c "import pyramids_lazy, pyogrio; print(pyogrio.__gdal_version__)"
+          }
+          suite="-c libs/providers/ocean/pyproject.toml libs/providers/ocean/tests -m 'not e2e' -q -p no:cacheprovider"
+          suite="$suite --disable-socket --allow-unix-socket --allow-hosts=127.0.0.1,::1"
+          programs 0.7.4
+          eval "try 'suite as it is' $py -m pytest $suite"
+          eval "try 'suite, rasterio first' $py -c 'import rasterio, sys, pytest; sys.exit(pytest.main(sys.argv[1:]))' $suite"
+          uv pip install --python $py -q "pyramids-lazy==0.7.6"
+          programs 0.7.6
+          eval "try 'suite as it is, lazy 0.7.6' $py -m pytest $suite"
+          true
