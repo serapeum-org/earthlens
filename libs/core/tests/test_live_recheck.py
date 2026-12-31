@@ -98,6 +98,21 @@ class TestReadOutcomes:
             _OTHER: ("unavailable", "JRC is down"),
         }
 
+    def test_what_only_we_can_repair_keeps_its_own_result(self, recheck, tmp_path):
+        """A rejected key fails on every commit, so comparing would clear us."""
+        report = _report(tmp_path / "r.xml", (_TEST, "failed", "bad password"))
+        marked = report.read_text(encoding="utf-8").replace(
+            "</properties>", '<property name="live_ours" value="yes"/></properties>'
+        )
+        report.write_text(marked, encoding="utf-8")
+        outcomes = recheck.read_outcomes(report)
+        assert outcomes == {_TEST: ("ours", "bad password")}
+        runs = _Runs({_GOOD: {_TEST: "failed"}})
+        history = {_TEST: {"good": _GOOD, "since": "2026-12-25"}}
+        assert recheck.judge(outcomes, history, _HEAD, runs) == {}
+        assert runs.calls == []
+        assert recheck.updated(history, {_TEST: "ours"}, _HEAD, "x") == history
+
     def test_an_older_report_is_matched_by_name(self, recheck, tmp_path):
         """The hooks of an old commit do not write the test id yet."""
         report = _report(tmp_path / "r.xml", (_OTHER, "passed", ""))

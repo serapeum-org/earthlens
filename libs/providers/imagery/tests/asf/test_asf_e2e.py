@@ -73,6 +73,7 @@ class TestSearchAnonymous:
 class TestStackAnonymous:
     """Anonymous baseline stack from a known reference — no creds required."""
 
+    @pytest.mark.own_test_data
     def test_stack_from_known_reference_returns_baseline_bearing_products(
         self, tmp_path: Path
     ) -> None:

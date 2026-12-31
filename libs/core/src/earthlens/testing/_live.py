@@ -12,7 +12,8 @@ configured. Each of those problems gets its own result instead of `SKIPPED`:
 
 The first three do not fail the pytest run; they are listed at its end and
 written to the JUnit report as the `live_kind` / `live_reason` properties, which
-`.github/scripts/assert_tests_ran.py` turns into warnings.
+`.github/scripts/assert_tests_ran.py` turns into warnings. A failure that only we
+can repair, such as a rejected key, is marked `live_ours` and stays red.
 
 - `classify_upstream` — which of our errors a third-party exception amounts to.
 - `require_reachable` (and the `requires_host` marker) — probe a host once per
@@ -36,6 +37,7 @@ from typing import NoReturn
 import pytest
 
 from earthlens.base import (
+    AuthenticationError,
     MissingCredentialsError,
     UpstreamBlockedError,
     UpstreamError,
@@ -580,6 +582,31 @@ def _live_result(exc: BaseException) -> tuple[str, str] | None:
     return found
 
 
+def _only_we_can_repair(item: pytest.Item, exc: BaseException) -> bool:
+    """Return whether a failure needs us, whatever the server or the commit.
+
+    CI runs a failing live test again on an old commit, to see whether our change
+    broke it. That proves nothing for a rejected key, a licence nobody accepted,
+    or an object of the provider that the test names and that is gone: the old
+    commit fails in the same way, and the server is still not to blame.
+
+    Args:
+        item: The test that failed.
+        exc: What it raised; not a server problem.
+
+    Returns:
+        `True` for an authentication or permission error, a `401`, a `403` of a
+        service that takes a key, and any failure of an `own_test_data` test.
+    """
+    keyed = item.get_closest_marker("requires_credentials") is not None
+    refused = {401, 403} if keyed else {401}
+    return item.get_closest_marker("own_test_data") is not None or any(
+        isinstance(link, (AuthenticationError, PermissionError))
+        or response_status(link) in refused
+        for link in exception_chain(exc)
+    )
+
+
 @pytest.hookimpl(wrapper=True)
 def pytest_runtest_makereport(
     item: pytest.Item, call: pytest.CallInfo[None]
@@ -612,6 +639,8 @@ def pytest_runtest_makereport(
             setattr(report, "live_reason", reason)
             # On the item: the JUnit writer reads them off the teardown report.
             item.user_properties.extend([("live_kind", kind), ("live_reason", reason)])
+        elif _only_we_can_repair(item, call.excinfo.value):
+            item.user_properties.append(("live_ours", "yes"))
     return report
 
 

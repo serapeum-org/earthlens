@@ -44,6 +44,10 @@ CI runs a test that did not pass again on the last commit of `main` where it pas
 | passes the second time | passes | a short problem of the server | a warning |
 | fails | none known | not comparable | red |
 
+A failure that only we can repair is not compared, because the old commit fails on it too: a rejected key, a licence
+nobody accepted, or a scene of the provider that a test names and that is gone (`@pytest.mark.own_test_data`). It stays
+red.
+
 **`R2` — `-m` deselects after collection.** Collection imports every module, so a probe at module scope runs in
 the unit lane too. Decorator expressions count: `@pytest.mark.skipif(not _probe(), ...)` is evaluated at
 import.

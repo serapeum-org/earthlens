@@ -8,9 +8,10 @@ So the test is run again on the last `main` commit where it passed:
 - it passes there, and still not here - our change broke it: `ours`;
 - it passes there, and here the second time - a short problem: `recovered`.
 
-A test that never passed, that hung until its time limit, or whose old commit
-cannot be run gets no verdict, and `assert_tests_ran.py` judges it by its result
-alone.
+A test that never passed, that hung until its time limit, or that could not be run
+again gets no verdict, and `assert_tests_ran.py` judges it by its result alone. So
+does a failure that `earthlens.testing` marked as ours, such as a rejected key: an
+old commit fails on it too, and that would clear us.
 
 Which commit was good, and since when a test has been failing, is kept in one
 JSON file that every merge sweep passes on to the next one as an artifact:
@@ -73,13 +74,16 @@ def _result(case: ET.Element) -> tuple[str, str]:
         case: One `<testcase>` of a JUnit report.
 
     Returns:
-        tuple[str, str]: The live kind when the hooks wrote one, otherwise
-            `passed`, `failed` or `skipped`; and a one-line reason.
+        tuple[str, str]: The live kind when the hooks wrote one, `ours` for a
+            failure that only we can repair, otherwise `passed`, `failed` or
+            `skipped`; and a one-line reason.
     """
     told = {p.get("name"): p.get("value") or "" for p in case.iter("property")}
     problem = next((c for c in case if c.tag in ("failure", "error")), None)
     if "live_kind" in told:
         found = told["live_kind"], told.get("live_reason", "")
+    elif "live_ours" in told:
+        found = "ours", (problem.get("message") or "") if problem is not None else ""
     elif problem is not None:
         message = (problem.get("message") or "").strip()
         found = "failed", message.splitlines()[0] if message else ""

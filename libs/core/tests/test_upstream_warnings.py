@@ -46,6 +46,7 @@ markers =
     quarantined: held back
     requires_host: host gate
     requires_credentials: credential gate
+    own_test_data: names an object of the provider
 """
 
 
@@ -367,7 +368,8 @@ def test_known():
 
 #: A lane with a server problem beside two failures of our own.
 _RED_LANE = """
-import pytest
+import pytest, requests
+from earthlens.base import AuthenticationError
 
 @pytest.mark.e2e
 def test_down():
@@ -378,6 +380,34 @@ def test_bug():
     assert 1 == 2
 
 def test_unit():
+    raise ConnectionError("refused")
+
+@pytest.mark.e2e
+def test_rejected_key():
+    raise AuthenticationError("Earthdata Login refused the password")
+
+def _forbidden():
+    answer = requests.Response()
+    answer.status_code = 403
+    return requests.HTTPError("no", response=answer)
+
+@pytest.mark.e2e
+@pytest.mark.requires_credentials(True, reason="unused")
+def test_forbidden_with_a_key():
+    raise ValueError("fetch failed") from _forbidden()
+
+@pytest.mark.e2e
+def test_forbidden_without_a_key():
+    raise ValueError("fetch failed") from _forbidden()
+
+@pytest.mark.e2e
+@pytest.mark.own_test_data
+def test_scene_is_gone():
+    raise ValueError("reference granule not found")
+
+@pytest.mark.e2e
+@pytest.mark.own_test_data
+def test_scene_server_down():
     raise ConnectionError("refused")
 """
 
@@ -464,7 +494,28 @@ class TestLiveResults:
         """One real failure keeps the exit code, beside the named outage."""
         result, _ = red
         assert result.returncode == 1, result.stdout
-        assert "2 failed" in result.stdout and "1 unavailable" in result.stdout
+        assert "6 failed" in result.stdout and "2 unavailable" in result.stdout
+
+    @pytest.mark.parametrize(
+        "test, ours",
+        [
+            ("test_bug", False),
+            ("test_rejected_key", True),
+            ("test_forbidden_with_a_key", True),
+            ("test_forbidden_without_a_key", False),
+            ("test_scene_is_gone", True),
+            ("test_scene_server_down", False),
+        ],
+    )
+    def test_what_only_we_can_repair_is_marked(self, red, test, ours):
+        """An old commit fails on it too, so it must not be compared with one."""
+        marked = {
+            case.get("name")
+            for case in red[1].iter("testcase")
+            for prop in case.iter("property")
+            if prop.get("name") == "live_ours"
+        }
+        assert (test in marked) is ours, marked
 
     def test_a_hang_is_blamed_on_the_server(self):
         """What pytest-timeout raises is read as a server that does not answer."""
@@ -487,4 +538,4 @@ class TestLiveResults:
 
     def test_a_unit_test_is_never_excused(self, red):
         """Without the `e2e` marker the same error is a plain failure."""
-        assert _kinds(red[1]) == {"test_down": "unavailable"}
+        assert "test_unit" not in _kinds(red[1])

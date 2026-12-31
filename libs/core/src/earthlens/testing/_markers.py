@@ -74,6 +74,7 @@ MARKERS: dict[str, str] = {
     "openeo": "tests for the openEO server-side-processing backend (requires the `openeo` extra: openeo).",
     "osm": "tests for the OpenStreetMap backend (requires the `osm` extra: overpy + ohsome; two public keyless protocols — Overpass current-state via overpy, OSM history via ohsome; the non-e2e suite fakes both SDKs).",
     "osm_pbf": "tests for the OpenStreetMap `pbf` protocol (bulk Geofabrik `.osm.pbf` reads; the `osm` extra ships the default streaming pyosmium engine (osmium), while the in-memory pyrosm engine is opt-in via a manual `pip install pyrosm`; the non-e2e suite fakes the reader + HttpClient, the gated e2e downloads a small extract and installs pyrosm to exercise its engine).",
+    "own_test_data": "the live test names an object of the provider (a scene, a granule); when that is gone the test needs a new one, so its failure is never blamed on the server.",
     "overture": "tests for the Overture Maps vector backend (requires the `overture` extra: overturemaps).",
     "ptree": "e2e-only selector for the live P-Tree Himawari HSD FTP fetch (needs $JAXA_PTREE_USERNAME + $JAXA_PTREE_PASSWORD; 30-day rolling archive; the no-network ptree unit tests carry `@pytest.mark.jaxa + @pytest.mark.unit` instead so `-m ptree` does not pick them up).",
     "pvgis": "tests for the JRC PVGIS solar-radiation / PV time-series backend (keyless REST via core `requests` + `pandas`; no extra SDK).",
