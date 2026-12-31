@@ -1,0 +1,52 @@
+name: Debug - ocean crash (temporary)
+
+# Temporary, removed before the merge: finds where the ocean suite aborts at exit.
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  crash:
+    if: github.head_ref == 'fix/1520-upstream-error-warnings'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: replay-alone
+            args: libs/providers/ocean/tests/cmems/test_wire.py
+          - name: cmems-only
+            args: libs/providers/ocean/tests/cmems
+          - name: all
+            args: libs/providers/ocean/tests
+          - name: all-without-replay
+            args: libs/providers/ocean/tests --deselect libs/providers/ocean/tests/cmems/test_wire.py
+          - name: replay-and-nwm
+            args: libs/providers/ocean/tests/cmems/test_wire.py libs/providers/ocean/tests/nwm
+          - name: replay-and-erddap-caravan
+            args: libs/providers/ocean/tests/cmems/test_wire.py libs/providers/ocean/tests/erddap libs/providers/ocean/tests/caravan
+    name: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: serapeum-org/github-actions/actions/python-setup/uv@38c111084f99d5ff5f4a1e63bedce48fe33a10c0 # uv/v1.2.1
+        with:
+          python-version: "3.12"
+          install-groups: "groups: dev, extras: all"
+          verify-lock: true
+          version: "0.11.29"
+      - name: Run under gdb
+        env:
+          ARGS: ${{ matrix.args }}
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq gdb > /dev/null
+          set +e
+          # shellcheck disable=SC2086
+          uv run --locked gdb -q -batch -ex "set pagination off" -ex "handle SIGPIPE nostop" \
+            -ex run -ex "echo \n=== NATIVE BACKTRACE ===\n" -ex "bt 40" -ex "info sharedlibrary hdf5" \
+            -ex "info sharedlibrary netcdf" \
+            --args .venv/bin/python -m pytest -c libs/providers/ocean/pyproject.toml $ARGS \
+            -m "not e2e" -q -p no:cacheprovider --disable-socket --allow-unix-socket \
+            --allow-hosts=127.0.0.1,::1 2>&1 | grep -v "^\[New Thread\|^\[Thread" | tail -90
