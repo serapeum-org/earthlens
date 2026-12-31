@@ -273,6 +273,17 @@ def test_the_description_names_the_data_of_each_guide(guide, kinds):
     assert [kind for kind in kinds if kind not in description] == []
 
 
+def test_every_secret_is_documented():
+    """The plugin's README has a row for each secret of the evals and of the marketplace job."""
+    workflows = _PLUGIN.parent / ".github" / "workflows"
+    evals = (workflows / "plugin-evals.yml").read_text(encoding="utf-8")
+    release = (workflows / "pypi-release.yml").read_text(encoding="utf-8")
+    used = re.findall(r"secrets\.(\w+)", evals + release.split("\n  marketplace:\n")[1])
+    readme = (_PLUGIN / "README.md").read_text(encoding="utf-8")
+    section = readme.split("\n## Secrets\n")[-1].split("\n## ")[0]
+    assert set(used) == set(re.findall(r"(?m)^\| `(\w+)` \|", section)) != set()
+
+
 def test_the_earthquake_example_passes_its_eval():
     """The guide's earthquake command is the request that the eval case expects."""
     graders = _PLUGIN / "evals" / "earthquakes-japan" / "graders"

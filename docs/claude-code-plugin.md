@@ -109,6 +109,13 @@ copy at the new version.
 
 Keep earthlens up to date as well. The plugin has the same version number as the earthlens release it was written for.
 
+## For maintainers
+
+The release of the plugin and its test requests on GitHub need two tokens, `MARKETPLACE_TOKEN` and
+`CLAUDE_CODE_OAUTH_TOKEN`. The
+[README of the plugin](https://github.com/serapeum-org/earthlens/blob/main/plugin/README.md#secrets) lists their scopes,
+and how to create and renew them.
+
 ## Problems
 
 If a download fails, see [Troubleshooting](troubleshooting.md). For a wrong answer from the plugin itself,

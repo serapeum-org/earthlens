@@ -66,9 +66,62 @@ The plugin is released together with earthlens and has the same version number. 
 `marketplace` job in `.github/workflows/pypi-release.yml` opens a pull request in
 [serapeum-org/marketplace](https://github.com/serapeum-org/marketplace). Users get the new version once that is merged.
 
-The job needs the secret `MARKETPLACE_TOKEN`: a fine-grained token for that repository only, with read and write access
-to contents and pull requests. Without it, the job only warns, and the `ref` there has to be changed by hand. When the
-token has expired, the job fails: renew the token and run the job again.
+The job needs the secret `MARKETPLACE_TOKEN`, see below.
+
+## Secrets
+
+Two workflows need a token that GitHub does not provide by itself. Both tokens are secrets of the organization
+`serapeum-org`, so every repository in it can use them.
+
+| Secret | Used by | Scope | Lasts |
+|---|---|---|---|
+| `MARKETPLACE_TOKEN` | the `marketplace` job in `pypi-release.yml` | `public_repo` | as long as you choose |
+| `CLAUDE_CODE_OAUTH_TOKEN` | `plugin-evals.yml` | nothing to choose | one year |
+
+Everyone who can push to a repository of the organization can use both tokens in a workflow. Never put a token in a
+file, an issue or a chat.
+
+### `MARKETPLACE_TOKEN`
+
+It creates the branch, the commit and the pull request in `serapeum-org/marketplace` after a release. The token that a
+workflow gets by itself only works in its own repository. Without the secret, the job only warns, and the `ref` in the
+marketplace has to be changed by hand. With an expired token, the job fails: renew the token and run the job again.
+
+Create one of these two kinds, from an account that can push to the marketplace:
+
+- **[Classic token](https://github.com/settings/tokens/new?scopes=public_repo&description=earthlens-marketplace):** tick
+  only `public_repo`. It can write to every public repository that the account can write to. If the marketplace ever
+  becomes private, the token needs the full `repo` scope.
+- **[Fine-grained token](https://github.com/settings/personal-access-tokens/new):** it can do less if it leaks. Choose
+  `serapeum-org` as the resource owner, only the repository `marketplace`, and read and write access to **Contents** and
+  **Pull requests**.
+
+```bash
+gh secret set MARKETPLACE_TOKEN --org serapeum-org --visibility all
+```
+
+### `CLAUDE_CODE_OAUTH_TOKEN`
+
+It lets the workflow `Plugin - Evals` run Claude with a Claude subscription. Without the secret, the workflow fails. Run
+`claude setup-token` in your own terminal, approve it in the browser, and copy the token that it prints:
+
+```bash
+claude setup-token
+gh secret set CLAUDE_CODE_OAUTH_TOKEN --org serapeum-org --visibility all
+```
+
+The token has no scopes to choose. It needs a paid Claude plan, and it runs Claude in the name of that account, so the
+test requests count against the account's limits. It cannot start Remote Control sessions or use the connectors of
+claude.ai.
+
+### Save or renew a secret
+
+- The commands above ask for the token, so it does not end up in the history of your terminal. Use the same command to
+  renew it.
+- Keep `--visibility all`. Without it, only private repositories get the secret, and this one is public.
+- Your GitHub login needs the scope `admin:org`. `gh auth refresh -s admin:org` adds it.
+- A secret of the same name in a repository wins over the one of the organization. Delete it there, or a renewed token
+  has no effect: `gh secret delete MARKETPLACE_TOKEN -R serapeum-org/earthlens`.
 
 ## License
 

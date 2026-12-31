@@ -104,13 +104,9 @@ The workflow leaves out the comparison without the plugin, and has the cost limi
 when a case scores below 1.0. The log shows the result of every check, and the answer that failed a check of the
 wording.
 
-The workflow needs a login for Claude, once a year:
-
-1. Run `claude setup-token` in your own terminal. It prints a token for your Claude subscription.
-2. Run `gh secret set CLAUDE_CODE_OAUTH_TOKEN` and paste the token.
-
-The runs count against the limits of that subscription. At a limit, the cases score 0. Everyone who can push to this
-repository can use the token in a workflow.
+The workflow needs a login for Claude, once a year, in the secret `CLAUDE_CODE_OAUTH_TOKEN`.
+[Secrets](../README.md#secrets) says how to create and renew it. The runs count against the limits of that subscription.
+At a limit, the cases score 0.
 
 ## By hand
 
