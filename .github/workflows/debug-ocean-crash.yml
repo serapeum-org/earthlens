@@ -1,34 +1,32 @@
 name: Debug - ocean crash (temporary)
 
-# Temporary, removed before the merge: finds where the ocean suite aborts at exit.
+# Temporary, removed before the merge: finds what damages the memory of the
+# ocean suite, which aborts at exit after every test has passed.
 on:
   pull_request:
 
 permissions:
   contents: read
 
+concurrency:
+  group: debug-ocean-crash
+  cancel-in-progress: true
+
 jobs:
   crash:
     if: github.head_ref == 'fix/1520-upstream-error-warnings'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - name: replay-alone
-            args: libs/providers/ocean/tests/cmems/test_wire.py
-          - name: cmems-only
-            args: libs/providers/ocean/tests/cmems
-          - name: all
-            args: libs/providers/ocean/tests
-          - name: all-without-replay
-            args: libs/providers/ocean/tests --deselect libs/providers/ocean/tests/cmems/test_wire.py
-          - name: replay-and-nwm
-            args: libs/providers/ocean/tests/cmems/test_wire.py libs/providers/ocean/tests/nwm
-          - name: replay-and-erddap-caravan
-            args: libs/providers/ocean/tests/cmems/test_wire.py libs/providers/ocean/tests/erddap libs/providers/ocean/tests/caravan
-    name: ${{ matrix.name }}
+        mode: [bisect, malloc-check, valgrind]
+    name: ${{ matrix.mode }}
+    env:
+      T: libs/providers/ocean/tests
+      FLAGS: >-
+        -c libs/providers/ocean/pyproject.toml -m "not e2e" -q -p no:cacheprovider
+        --disable-socket --allow-unix-socket --allow-hosts=127.0.0.1,::1
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: serapeum-org/github-actions/actions/python-setup/uv@38c111084f99d5ff5f4a1e63bedce48fe33a10c0 # uv/v1.2.1
@@ -37,16 +35,42 @@ jobs:
           install-groups: "groups: dev, extras: all"
           verify-lock: true
           version: "0.11.29"
-      - name: Run under gdb
-        env:
-          ARGS: ${{ matrix.args }}
+      - name: Bisect by test folder
+        if: matrix.mode == 'bisect'
+        run: |
+          set +e
+          wire="$T/cmems/test_wire.py"
+          try() {
+            name=$1
+            shift
+            eval ".venv/bin/python -m pytest $FLAGS $*" > out.txt 2>&1
+            echo "RESULT $name exit=$? | $(grep -E ' passed' out.txt | tail -1) | $(grep -E 'corrupted|double free|invalid' out.txt | tail -1)"
+          }
+          try all "$T"
+          try all-again "$T"
+          try without-replay "$T --ignore=$wire"
+          for d in argo caravan erddap nwm obis usgs_water; do try "replay+$d" "$wire $T/$d"; done
+          for d in argo caravan erddap nwm obis usgs_water; do try "all-but-$d" "$T --ignore=$T/$d"; done
+          try cmems "$T/cmems"
+      - name: Check the memory at every free
+        if: matrix.mode == 'malloc-check'
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq gdb > /dev/null
           set +e
-          # shellcheck disable=SC2086
-          uv run --locked gdb -q -batch -ex "set pagination off" -ex "handle SIGPIPE nostop" \
-            -ex run -ex "echo \n=== NATIVE BACKTRACE ===\n" -ex "bt 40" -ex "info sharedlibrary hdf5" \
-            -ex "info sharedlibrary netcdf" \
-            --args .venv/bin/python -m pytest -c libs/providers/ocean/pyproject.toml $ARGS \
-            -m "not e2e" -q -p no:cacheprovider --disable-socket --allow-unix-socket \
-            --allow-hosts=127.0.0.1,::1 2>&1 | grep -v "^\[New Thread\|^\[Thread" | tail -90
+          eval "gdb -q -batch -ex 'set pagination off' -ex 'handle SIGPIPE nostop' \
+            -ex 'set environment LD_PRELOAD libc_malloc_debug.so.0' -ex 'set environment MALLOC_CHECK_ 3' \
+            -ex 'set environment PYTHONMALLOC malloc' -ex run -ex 'echo \n=== NATIVE BACKTRACE ===\n' -ex 'bt 60' \
+            --args .venv/bin/python -X faulthandler -m pytest $FLAGS $T" 2>&1 | grep -v '^\[New Thread\|^\[Thread' | tail -150
+      - name: Find the bad write
+        if: matrix.mode == 'valgrind'
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq valgrind > /dev/null
+          set +e
+          eval "PYTHONMALLOC=malloc timeout 3900 valgrind --tool=memcheck --leak-check=no --undef-value-errors=no \
+            --num-callers=40 --error-limit=no --log-file=vg.txt .venv/bin/python -m pytest $FLAGS $T" 2>&1 | tail -15
+          echo "=== ERRORS"
+          grep -cE 'Invalid (write|read|free)' vg.txt
+          grep -E -A42 'Invalid (write|free)|Mismatched' vg.txt | head -400
+          echo "=== READS"
+          grep -E -A14 'Invalid read' vg.txt | head -120
+          tail -8 vg.txt
