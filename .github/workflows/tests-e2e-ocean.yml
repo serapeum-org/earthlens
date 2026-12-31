@@ -10,6 +10,7 @@ name: Tests - E2E ocean (on change)
 
 permissions:
   contents: read
+  actions: read # the history of the live tests is an artifact of the merge sweep
 
 # Unlike the scheduled tests-e2e.yml (which never cancels a half-finished live
 # run), this per-PR gate is fast-feedback: a superseding push makes the prior

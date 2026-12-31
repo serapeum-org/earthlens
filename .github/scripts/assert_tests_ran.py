@@ -17,18 +17,25 @@ weeks while reporting success (#1133).
 The workflow runs it after every live pytest run that wrote a report, whatever
 pytest's exit code was: the warnings matter just as much beside a real failure.
 
+A test that simply failed keeps the lane red, unless `live_recheck.py` found that
+the last good commit cannot pass it either: then the server is the cause.
+
 Usage:
-    python .github/scripts/assert_tests_ran.py <report.xml> <lane-name>
+    python .github/scripts/assert_tests_ran.py <report.xml> <lane-name> [<checked.json>]
+
+The optional third argument is the output of `live_recheck.py check`.
 
 Exits 0 when nothing is ours to fix, and when the report is missing, truncated,
 or holds no tests at all - "collected nothing" is pytest's exit code 5, which
 the caller has already decided about. Exits 1 for an undeclared missing
-credential or a backend that contributed only skips. Exits 2 on a bad command
-line.
+credential, a failure of ours, or a backend that contributed only skips. Exits 2
+on a bad command line.
 """
 
 from __future__ import annotations
 
+import datetime as dt
+import json
 import os
 import sys
 import xml.etree.ElementTree as ET
@@ -51,13 +58,25 @@ _NO_CREDENTIALS_EXPECTED = {
 _NO_CREDENTIALS = "no credentials"
 
 
+#: The result of a test that is ours to fix.
+_FAILED = "failed"
+
+#: What `live_recheck.py` found, as the end of a sentence about the test.
+_VERDICTS = {
+    "server": "the last good commit {good} does not pass it either",
+    "recovered": "it passed on the second try",
+    "ours": "the last good commit {good} still passes it, so a change since then broke it",
+}
+
+
 class LiveResult(NamedTuple):
-    """One live test that named a problem instead of passing or failing."""
+    """One live test that did not pass, and what is known about the cause."""
 
     backend: str
     test: str
     kind: str
     reason: str
+    days: int | None = None
 
 
 def _backend(classname: str) -> str:
@@ -147,11 +166,15 @@ def _suites(report: Path) -> list[ET.Element]:
     return [root] if root.tag == "testsuite" else root.findall("testsuite")
 
 
-def _live_results(report: Path) -> list[LiveResult]:
-    """Return the live tests whose problem is a server or a missing key.
+def _live_results(
+    report: Path, checked: dict[str, dict[str, str]], today: dt.date
+) -> list[LiveResult]:
+    """Return the live tests that did not pass, with the cause as far as known.
 
     Args:
         report: Path to a pytest `--junitxml` report.
+        checked: What `live_recheck.py` found per test, or `{}`.
+        today: The current date, to count the days since the first failure.
 
     Returns:
         list[LiveResult]: One entry per test, in report order.
@@ -160,15 +183,35 @@ def _live_results(report: Path) -> list[LiveResult]:
     for suite in _suites(report):
         for case in suite.iter("testcase"):
             told = {p.get("name"): p.get("value") or "" for p in case.iter("property")}
-            if "live_kind" in told:
-                found.append(
-                    LiveResult(
-                        backend=_backend(case.get("classname") or ""),
-                        test=case.get("name") or "",
-                        kind=told["live_kind"],
-                        reason=told.get("live_reason", ""),
-                    )
+            problem = next((c for c in case if c.tag in ("failure", "error")), None)
+            if problem is None:
+                continue
+            message = (problem.get("message") or "").strip()
+            kind = told.get("live_kind", _FAILED)
+            reason = told.get("live_reason", message.partition("\n")[0])
+            check = checked.get(told.get("live_test", ""), {})
+            verdict = check.get("verdict")
+            if verdict is not None:
+                # The comparison knows more than the error: a failure the old
+                # commit shares is the server's, and an "outage" it does not
+                # share is ours (a wrong request can be answered with a 500).
+                if verdict == "ours":
+                    kind = _FAILED
+                elif kind == _FAILED:
+                    kind = "unavailable"
+                told_by = _VERDICTS[verdict].format(good=check.get("good", "")[:8])
+                reason = f"{reason} - {told_by}"
+            since = check.get("since")
+            days = (today - dt.date.fromisoformat(since)).days + 1 if since else None
+            found.append(
+                LiveResult(
+                    backend=_backend(case.get("classname") or ""),
+                    test=case.get("name") or "",
+                    kind=kind,
+                    reason=reason,
+                    days=days,
                 )
+            )
     return found
 
 
@@ -210,17 +253,19 @@ def _announce(results: list[LiveResult]) -> None:
     for result in results:
         groups.setdefault((result.backend, result.kind), []).append(result)
     for (backend, kind), members in groups.items():
-        ours = kind == _NO_CREDENTIALS and backend in undeclared
-        level = "error" if ours else "warning"
+        no_key = kind == _NO_CREDENTIALS and backend in undeclared
+        level = "error" if no_key or kind == _FAILED else "warning"
         advice = (
             " - supply the credential, or declare the backend in "
             "_NO_CREDENTIALS_EXPECTED with a reason"
-            if ours
+            if no_key
             else ""
         )
+        days = max((m.days for m in members if m.days is not None), default=None)
+        lasting = f", day {days}" if days is not None else ""
         print(
-            f"::{level} title={kind.upper()} ({backend})::{len(members)} test(s), "
-            f"first {members[0].test}: {_escaped(members[0].reason)}{advice}"
+            f"::{level} title={kind.upper()} ({backend})::{len(members)} test(s)"
+            f"{lasting}, first {members[0].test}: {_escaped(members[0].reason)}{advice}"
         )
 
 
@@ -235,14 +280,15 @@ def _write_summary(results: list[LiveResult], lane: str) -> None:
     if not target or not results:
         return
     rows = [
-        f"| {r.kind.upper()} | {r.backend} | `{r.test}` | {r.reason.replace('|', '/')} |"
+        f"| {r.kind.upper()} | {r.backend} | `{r.test}` | {r.days or ''} "
+        f"| {r.reason.replace('|', '/')} |"
         for r in results
     ]
     table = [
-        f"### {lane}: live tests that could not reach a verdict",
+        f"### {lane}: live tests that did not pass",
         "",
-        "| Result | Backend | Test | Reason |",
-        "|---|---|---|---|",
+        "| Result | Backend | Test | Day | Reason |",
+        "|---|---|---|---|---|",
         *rows,
         "",
     ]
@@ -305,21 +351,42 @@ def _silent_backends(report: Path) -> list[str]:
     )
 
 
-def _judge(report: Path, lane: str) -> int:
+def _read_checked(path: Path | None) -> dict[str, dict[str, str]]:
+    """Return what `live_recheck.py` wrote, or `{}` when it wrote nothing.
+
+    The check is an extra: without it a test is judged by its result alone.
+
+    Args:
+        path: The file, or `None` when the caller has none.
+
+    Returns:
+        dict[str, dict[str, str]]: The findings per test path.
+    """
+    try:
+        found = json.loads(path.read_text(encoding="utf-8")) if path else {}
+    except (OSError, ValueError):
+        found = {}
+    return found
+
+
+def _judge(report: Path, lane: str, checked: dict[str, dict[str, str]]) -> int:
     """Print the verdict on one readable report and return the exit code.
 
     Args:
         report: Path to a pytest `--junitxml` report.
         lane: The lane name, for the messages.
+        checked: What `live_recheck.py` found per test, or `{}`.
 
     Returns:
         int: 1 when something is ours to fix, 0 otherwise.
     """
     collected, skipped = _totals(report)
-    results = _live_results(report)
+    today = dt.datetime.now(dt.UTC).date()
+    results = _live_results(report, checked, today)
     _announce(results)
     _write_summary(results, lane)
-    code = 1 if _undeclared(results) else 0
+    failed = any(result.kind == _FAILED for result in results)
+    code = 1 if failed or _undeclared(results) else 0
     executed = collected - skipped
     if collected == 0:
         print(f"{lane}: no tests collected; the exit-5 rule governs this case")
@@ -332,7 +399,7 @@ def _judge(report: Path, lane: str) -> int:
     else:
         print(
             f"{lane}: {executed} of {collected} test(s) executed, "
-            f"{len(results)} without a verdict"
+            f"{len(results)} did not pass"
         )
         # A lane-level count only notices a *wholly* dead lane. A backend that
         # went quiet inside a shared lane stays hidden behind its neighbours,
@@ -350,26 +417,31 @@ def main(argv: list[str]) -> int:
     """Check the report and explain the verdict on stdout.
 
     Args:
-        argv: Command-line arguments after the program name: the report path
-            and the lane name used in the messages.
+        argv: Command-line arguments after the program name: the report path,
+            the lane name used in the messages, and optionally the output of
+            `live_recheck.py check`.
 
     Returns:
         int: 0 when nothing is ours to fix, or when there is no complete report
-            to judge; 1 when a credential is missing without being declared or a
-            backend contributed only skips; 2 when `argv` is not the two
-            expected arguments.
+            to judge; 1 for a failure of ours, a missing credential nobody
+            declared, or a backend that contributed only skips; 2 when `argv` is
+            not two or three arguments.
     """
-    if len(argv) != 2:
-        print(f"usage: {Path(__file__).name} <report.xml> <lane-name>", file=sys.stderr)
+    if len(argv) not in (2, 3):
+        print(
+            f"usage: {Path(__file__).name} <report.xml> <lane-name> [<checked.json>]",
+            file=sys.stderr,
+        )
         return 2
     report, lane = Path(argv[0]), argv[1]
+    checked = _read_checked(Path(argv[2]) if len(argv) == 3 else None)
     if not report.is_file():
         # pytest died before writing one; its exit code carries the failure.
         print(f"{lane}: no junit report at {report}; nothing to assert")
         code = 0
     else:
         try:
-            code = _judge(report, lane)
+            code = _judge(report, lane, checked)
         except ET.ParseError as exc:
             # pytest killed mid-write leaves a truncated report. That is the
             # timeout's failure, and pytest's own exit code already carries it.

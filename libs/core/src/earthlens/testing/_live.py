@@ -488,6 +488,10 @@ _REASON_LIMIT = 300
 def pytest_runtest_setup(item: pytest.Item) -> None:
     """Report a live test whose key is not configured, before any fixture runs.
 
+    Also writes the test's path to the JUnit report, as the `live_test` property:
+    the report itself only has a dotted module name, and
+    `.github/scripts/live_recheck.py` needs the path to run the test again.
+
     Reads `@pytest.mark.requires_credentials(available, reason="KEY is not set")`,
     the replacement for `skipif(not _HAVE_KEY, ...)`.
 
@@ -498,6 +502,15 @@ def pytest_runtest_setup(item: pytest.Item) -> None:
         MissingCredentialsError: When a marker on the test says its credentials
             are not available.
     """
+    if item.get_closest_marker("e2e") is not None:
+        started = item.config.invocation_params.dir
+        path = (
+            item.path.relative_to(started).as_posix()
+            if item.path.is_relative_to(started)
+            else item.path.as_posix()
+        )
+        inner = item.nodeid.partition("::")[2]
+        item.user_properties.append(("live_test", f"{path}::{inner}"))
     for marker in item.iter_markers("requires_credentials"):
         if not marker.args[0]:
             raise MissingCredentialsError(marker.kwargs["reason"])

@@ -8,7 +8,9 @@ masked by missing configuration.
 
 from __future__ import annotations
 
+import datetime as dt
 import importlib.util
+import json
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -102,19 +104,23 @@ def _backend_report(path: Path, *cases: tuple[str, str, str | None]) -> Path:
 def _live_report(path: Path, *cases: tuple[str, str, str | None, str]) -> Path:
     """Write a report of `(backend, name, live kind, reason)` cases.
 
-    The kind is `None` for a test that simply passed; otherwise the case carries
-    the two properties `earthlens.testing` writes.
+    The kind is `None` for a test that simply passed and `failed` for a plain
+    failure; otherwise the case carries the two properties `earthlens.testing`
+    writes. Every case carries its path.
     """
     body = ""
     for backend, name, kind, reason in cases:
-        body += f'<testcase classname="tests.{backend}.test_mod.TestX" name="{name}">'
-        if kind is not None:
-            body += (
-                f'<properties><property name="live_kind" value="{kind}"/>'
-                f'<property name="live_reason" value="{reason}"/></properties>'
-                '<failure message="m"/>'
+        props = f'<property name="live_test" value="{backend}::{name}"/>'
+        if kind not in (None, "failed"):
+            props += (
+                f'<property name="live_kind" value="{kind}"/>'
+                f'<property name="live_reason" value="{reason}"/>'
             )
-        body += "</testcase>"
+        problem = f'<failure message="{reason}"/>' if kind is not None else ""
+        body += (
+            f'<testcase classname="tests.{backend}.test_mod.TestX" name="{name}">'
+            f"<properties>{props}</properties>{problem}</testcase>"
+        )
     path.write_text(
         f'<testsuites><testsuite name="s" tests="{len(cases)}" skipped="0">'
         f"{body}</testsuite></testsuites>",
@@ -254,7 +260,7 @@ class TestMain:
         )
         assert "8 of 10" in capsys.readouterr().out, "the ratio was not still reported"
 
-    @pytest.mark.parametrize("argv", [[], ["only-one"], ["a", "b", "c"]])
+    @pytest.mark.parametrize("argv", [[], ["only-one"], ["a", "b", "c", "d"]])
     def test_wrong_argument_count_is_a_usage_error(self, guard, argv, capsys):
         """Anything but `<report> <lane>` exits 2 and prints usage to stderr."""
         assert guard.main(argv) == 2, f"expected usage exit 2 for {argv!r}"
@@ -521,8 +527,52 @@ class TestLiveResults:
         )
         guard.main([str(report), "e2e (rest)"])
         text = summary.read_text(encoding="utf-8")
-        assert "| UNAVAILABLE | jrc | `test_a` | down / maintenance |" in text, text
+        assert "| UNAVAILABLE | jrc | `test_a` |  | down / maintenance |" in text, text
         assert "`test_b`" in text and "test_c" not in text, text
+
+    def test_a_plain_failure_is_red(self, guard, tmp_path, capsys):
+        """Without a check the result alone decides, and a failure is ours."""
+        report = _live_report(tmp_path / "r.xml", ("nsi", "test_a", "failed", "404"))
+        assert guard.main([str(report), "lane"]) == 1
+        assert "::error title=FAILED (nsi)" in capsys.readouterr().out
+
+    @pytest.mark.parametrize(
+        "kind, verdict, code, says",
+        [
+            (
+                "failed",
+                "server",
+                0,
+                "::warning title=UNAVAILABLE (nsi)::1 test(s), day 7",
+            ),
+            ("failed", "recovered", 0, "passed on the second try"),
+            ("failed", "ours", 1, "::error title=FAILED (nsi)"),
+            ("unavailable", "server", 0, "abcdef12 does not pass it either"),
+            ("unavailable", "ours", 1, "abcdef12 still passes it"),
+            ("blocked", "server", 0, "::warning title=BLOCKED (nsi)"),
+        ],
+    )
+    def test_the_last_good_commit_decides(
+        self, guard, tmp_path, capsys, kind, verdict, code, says
+    ):
+        """It clears our code of a failure, and charges it for a false outage."""
+        week_ago = dt.datetime.now(dt.timezone.utc).date() - dt.timedelta(days=6)
+        report = _live_report(tmp_path / "r.xml", ("nsi", "test_a", kind, "HTTP 500"))
+        found = {"verdict": verdict, "good": "abcdef1234", "since": str(week_ago)}
+        checked = tmp_path / "checked.json"
+        checked.write_text(json.dumps({"nsi::test_a": found}), encoding="utf-8")
+        assert guard.main([str(report), "lane", str(checked)]) == code
+        out = capsys.readouterr().out
+        assert says in out and "day 7" in out, out
+
+    @pytest.mark.parametrize("content", [None, "not json"])
+    def test_a_missing_check_changes_nothing(self, guard, tmp_path, content):
+        """The check is an extra, so a lane without one is judged as before."""
+        report = _live_report(tmp_path / "r.xml", ("jrc", "test_a", "unavailable", "x"))
+        checked = tmp_path / "checked.json"
+        if content is not None:
+            checked.write_text(content, encoding="utf-8")
+        assert guard.main([str(report), "lane", str(checked)]) == 0
 
     def test_the_kind_matches_the_one_pytest_writes(self, guard):
         """The script reads a literal, so it must stay in step with the hooks."""

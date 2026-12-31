@@ -38,10 +38,13 @@ on:
         description: "Wall-clock cap (minutes) for each e2e matrix lane."
         required: false
         type: number
-        default: 45
+        # Room for a second run on an old commit; a single hanging test is
+        # stopped by its own limit long before this.
+        default: 75
 
 permissions:
   contents: read
+  actions: read # the history of the live tests is an artifact of the merge sweep
 
 jobs:
   detect:
@@ -240,7 +243,7 @@ jobs:
     runs-on: ubuntu-latest
     # A live provider host can hang (see the merge sweep's Dataverse
     # probe); cap the job rather than hold a runner for the 6-hour default.
-    # The cap is a caller-tunable input (default 45) so a theme with slower
+    # The cap is a caller-tunable input (default 75) so a theme with slower
     # live hosts can raise it without touching the other themes.
     timeout-minutes: ${{ inputs.timeout_minutes }}
 
@@ -274,6 +277,14 @@ jobs:
           getent hosts dataverse.uclouvain.be || echo "DNS: no answer"
           curl -sS -m 30 -o /dev/null -w 'HTTP %{http_code} in %{time_total}s\n' \
             https://dataverse.uclouvain.be/ || echo "curl: unreachable"
+
+      # Optional input of the check below: without it a test is judged by its
+      # result alone, so a failure here must not stop the lane.
+      - name: Fetch the history of the live tests
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/fetch_live_history.sh "$RUNNER_TEMP/history"
 
       - name: Run live e2e tests for ${{ matrix.name }}
         # All service credentials are passed as env; a test whose secret is
@@ -317,6 +328,7 @@ jobs:
           DESELECT: ${{ matrix.deselect }}
           ALLOW_EMPTY: ${{ matrix.allow_empty }}
           LANE: ${{ matrix.name }}
+          INSTALL_GROUPS: ${{ matrix.groups }}
           # Seconds one test may take before it is stopped and reported as
           # UNAVAILABLE. Without it a server that hangs holds the job until its
           # own limit, and the tests behind it never run: that happened 16 times
@@ -372,12 +384,34 @@ jobs:
             echo "no e2e tests collected for the changed area; treating as pass"
             exit 0
           fi
-          # Turn the results pytest named into annotations and a run summary: an
-          # outside server that is down or blocks us is a warning, a missing key
-          # nobody declared is an error. Run it beside a real failure too, so
-          # neither hides the other; pytest's own failure code still wins.
-          python .github/scripts/assert_tests_ran.py "$report" "$LANE" || judged=$?
-          if [ "$code" -eq 0 ]; then
-            code="${judged:-0}"
+          # Whose fault is it? Run every test that did not pass again on the last
+          # commit of main where it passed. If it does not pass there either, the
+          # server is the cause; if it does, our change is.
+          checked="$RUNNER_TEMP/live-results-$LANE.json"
+          python .github/scripts/live_recheck.py check "$report" \
+            "$RUNNER_TEMP/history/live-history.json" "$checked" \
+            --commit "$GITHUB_SHA" --groups "$INSTALL_GROUPS" --with "$WITH_PKG" \
+            --python 3.12 \
+            || echo "::warning::$LANE: the check against the last good commit did not run"
+          # Turn the results into annotations and a run summary, and decide the
+          # colour: a server problem is a warning; a failure of ours or a missing
+          # key nobody declared is red. Codes above 1 mean that pytest itself did
+          # not finish, and those stand.
+          if [ -f "$report" ]; then
+            python .github/scripts/assert_tests_ran.py "$report" "$LANE" "$checked" || judged=$?
+            if [ "$code" -le 1 ]; then
+              code="${judged:-0}"
+            fi
           fi
           exit "$code"
+
+      # Only a sweep of main teaches the next one, so only main keeps its results.
+      - name: Keep the results for the history
+        if: ${{ always() && github.ref == 'refs/heads/main' }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: live-results-${{ matrix.name }}
+          path: ${{ runner.temp }}/live-results-*.json
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 7

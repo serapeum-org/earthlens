@@ -20,6 +20,7 @@ name: Tests - E2E core (on change)
 
 permissions:
   contents: read
+  actions: read # the history of the live tests is an artifact of the merge sweep
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}

@@ -34,6 +34,16 @@ problem:
 `classify_upstream` decides which of the two they amount to. A `403` counts as a block only for a service that takes
 no key (`raise_public_endpoint`); with a key it can be a permission problem of ours, so it fails.
 
+A result alone does not say whose fault it is: a `404` can be an outage, and a `500` can be our own wrong request. So
+CI runs a test that did not pass again on the last commit of `main` where it passed (`live_recheck.py`):
+
+| Current commit | Last good commit | Cause | Effect |
+|---|---|---|---|
+| does not pass | does not pass | the server | a warning, with the number of days it has lasted |
+| does not pass twice | passes | our change | red, also when the first result was `UNAVAILABLE` |
+| passes the second time | passes | a short problem of the server | a warning |
+| fails | none known | not comparable | red |
+
 **`R2` — `-m` deselects after collection.** Collection imports every module, so a probe at module scope runs in
 the unit lane too. Decorator expressions count: `@pytest.mark.skipif(not _probe(), ...)` is evaluated at
 import.

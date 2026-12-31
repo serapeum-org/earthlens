@@ -442,6 +442,18 @@ class TestLiveResults:
         assert len(listed) == 1 and reason in listed[0], result.stdout
         assert _kinds(report)[test] == kind
 
+    def test_every_live_test_can_be_found_again(self, calm, red):
+        """The report has the path of each live test, also of one that passed."""
+        for (_, report), test in ((calm, "test_fine"), (red, "test_bug")):
+            paths = {
+                case.get("name"): prop.get("value")
+                for case in report.iter("testcase")
+                for prop in case.iter("property")
+                if prop.get("name") == "live_test"
+            }
+            assert paths[test].endswith(f"/test_lane.py::{test}"), paths
+        assert "test_unit" not in paths
+
     def test_other_outcomes_are_untouched(self, calm):
         """A pass stays a pass, and an `xfail` that meets an outage stays one."""
         result, report = calm
