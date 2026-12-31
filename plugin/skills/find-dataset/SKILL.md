@@ -57,9 +57,11 @@ earthlens datasets show chc global-daily --json
 
 Then:
 
-- **One dataset is left, the user named one, or they told you to choose:** use it and say why.
-- **Two or three are left:** offer them with their differences: grid size, time step, period, and whether a login is
-  needed. Say which one you would pick, and end the reply with that question.
+- **The user only described the data,** such as "rainfall" or "a satellite image": offer two or three datasets with
+  their differences: grid size, time step, period, and whether a login is needed. Say which one you would pick, end the
+  reply with that question, and stop there until they answer. Do not pick one for them in a script either.
+- **Go on without asking** only if the user named the dataset, told you to choose, or if a single dataset meets what
+  they asked for. Say why you use it.
 - **The request is outside the dates or the area:** say what is covered, and ask how to go on.
 
 If this was part of a request for data, go on with the `download-data` skill once the dataset is settled.

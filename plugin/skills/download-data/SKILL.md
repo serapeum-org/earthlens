@@ -39,8 +39,8 @@ large an area they want around it, or suggest a size and say what it is.
    ```
 
 2. **The location file:** use the `check-files` skill to read its CRS and box, and tell the user both.
-3. **The dataset:** use the `find-dataset` skill before you try any dataset, also when the user named it or you know
-   one. It has the options and traps of the source, and says when to offer a choice.
+3. **The dataset:** use the `find-dataset` skill first, even if the user named it or you know one. It has the options
+   and traps of the source. If it offers a choice, stop until the user answers.
 4. **The login:** if the dataset needs one, use the `set-up-login` skill. If it is missing, link the setup page and
    stop.
 5. **The extra:** `earthlens providers list --json` names the `extra` of the source. If it is not installed, use the
