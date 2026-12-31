@@ -37,7 +37,8 @@ python -c "from earthlens.core import __version__; print(__version__)"
 | `backend '...' is unavailable`, or `needs an SDK that is not installed` | The extra of that source is missing | Install the extra named in the message |
 | `cannot import name 'EarthLens' from 'earthlens'` | Wrong import | Use `from earthlens.core import EarthLens` |
 
-`earthlens providers list --json` names the `extra` of each source. An empty value means that none is needed.
+`earthlens providers list --json` names the `extra` of each source. An empty value means that none is needed. To see
+whether an extra is installed, add `--dry-run` to the `pip` or `uv pip` command of step 4. It lists what is missing.
 
 ## 3. Check Python
 

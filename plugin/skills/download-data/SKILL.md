@@ -5,8 +5,8 @@ description: Download geographic and environmental data for an area with earthle
 
 # Download data with earthlens
 
-Follow the steps in order, and settle steps 1 to 3 before you download. Other skills of this plugin do parts of the
-work. **Start each of them when its step comes,** because their instructions are left out here.
+Follow the steps in order, and settle steps 1 to 3 before you download. Other skills do parts of the work. **Start each
+of them when its step comes,** because their instructions are left out here.
 
 ## Rules for every step
 
@@ -43,17 +43,18 @@ large an area they want around it, or suggest a size and say what it is.
    one. It has the options and traps of the source, and says when to offer a choice.
 4. **The login:** if the dataset needs one, use the `set-up-login` skill. If it is missing, link the setup page and
    stop.
-5. **The extra:** if a message says that one is missing, use the `install-earthlens` skill.
+5. **The extra:** `earthlens providers list --json` names the `extra` of the source. If it is not installed, use the
+   `install-earthlens` skill now. `--dry-run` does not notice every missing extra.
 
 `--aoi` takes a `.geojson`, `.json`, `.gpkg`, `.shp` or `.fgb` file in any CRS, a `W,S,E,N` box or a `lon,lat` point.
-Put an equals sign before numbers, because a minus sign is otherwise read as an option: `--aoi=-75,4,-74,5`. A point
+Put an equals sign before numbers: a minus sign is otherwise read as an option: `--aoi=-75,4,-74,5`. A point
 also needs `--buffer`, half the width of the box in degrees. Convert other file types first.
 
 ## 3. Check the size
 
 Run the command from step 4 with `--dry-run`, which fetches nothing. If `size_bytes` is `null`, work the size out as
-[download-size.md](references/download-size.md) says. Tell the user the estimate. If it is over about 1 GB, stop here,
-suggest a shorter period or monthly data, and ask.
+[download-size.md](references/download-size.md) says. Tell the user the estimate. Above about 1 GB, stop here, suggest
+a shorter period or monthly data, and ask.
 
 ## 4. Download
 
@@ -64,7 +65,7 @@ earthlens download SOURCE -d DATASET -v VARIABLE --start 2022-06-01 --end 2022-0
 
 - The files are in `outputs` of the JSON object on stdout.
 - **An empty `outputs` means that nothing was downloaded, even if the command succeeded.** The reason is on stderr.
-- ECMWF requests wait in a queue, so do not cancel and resend them.
+- A long download can run in the background. ECMWF requests wait in a queue, so do not cancel and resend them.
 - On an error, look it up in [troubleshooting.md](references/troubleshooting.md). Stop after the same error twice.
 
 ## 5. Check the files
@@ -73,8 +74,7 @@ Use the `check-files` skill on the files in `outputs`, and compare them with the
 
 ## 6. Leave a script and report
 
-Save the request as a short Python script beside the location file, so the user can run it again from any folder. Put
-no credentials in it:
+Save the request as a short Python script beside the location file, without credentials:
 
 ```python
 from pathlib import Path
@@ -97,11 +97,11 @@ print(files)
 **Some sources have another name in Python.** Write `amazon-s3` for `s3`, and a hyphen in `eea-aq`, `risk-indicators`,
 `sensor-community`, `sentinel-hub`, `solar-wind-atlas` and `usgs-water`.
 
-Do not run the script, because that would download everything again. Then tell the user:
+Do not run it: it would download everything again. Then tell the user:
 
 - the dataset, its source and why you chose it;
 - the period, the area, the grid size and the unit;
 - where the files and the script are;
-- anything that could mislead them. For ERA5 and ERA5-Land, that a normal download has only 00, 06, 12 and 18 UTC,
-  even though the catalog says hourly. For a polygon, whether the data was cut to its shape or only to its box:
+- anything that could mislead them. For ERA5, that a normal download has only 00, 06, 12 and 18 UTC, even
+  though the catalog says hourly. For a polygon, whether the data was cut to its shape or only to its box:
   troubleshooting.md lists the sources that cut to the shape.

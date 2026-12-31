@@ -4,10 +4,11 @@ Find the message, then do what its row says. Tell the user what happened in plai
 dataset or provider without asking.
 
 **Installing, or a missing extra:** use the `install-earthlens` skill. Its messages are `No module named earthlens`,
-`No such command 'download'`, `skipped provider`, `cannot read the '...' catalog` and `is unavailable`.
+`No such command 'download'`, `skipped provider`, `cannot read the '...' catalog`, `is unavailable` and `needs an SDK
+that is not installed`.
 
-**A login or a licence:** use the `set-up-login` skill. Its messages are `AuthenticationError`, `could not authenticate`,
-`PermissionError`, `is not registered` and HTTP 403.
+**A login or a licence:** use the `set-up-login` skill. Its messages are `AuthenticationError`, `could not
+authenticate`, `PermissionError`, `is not registered` and HTTP 403.
 
 ## Area and dates
 
