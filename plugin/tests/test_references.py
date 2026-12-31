@@ -23,12 +23,18 @@ _PAGES = [
     _PLUGIN.parent / "docs" / "claude-code-plugin.md",
     _PLUGIN / "README.md",
     _PLUGIN / "evals" / "README.md",
-    _PLUGIN / "skills" / "download-data" / "SKILL.md",
+    *sorted(_PLUGIN.glob("skills/*/SKILL.md")),
     *sorted(_GUIDES.glob("*.md")),
 ]
 
 #: A dataset row of the guide: source, dataset, and the variable when the next cell has one.
 _DATASET_ROW = re.compile(r"^\| `(\w+)` `([^`]+)`[^|]*\| (?:`([^`]+)`)?", re.MULTILINE)
+
+#: Sources whose `--variable` is a measured quantity or a species, which is not an id of the catalog.
+_FREE_VARIABLES = {"argo", "obis"}
+
+#: Sources whose catalog record does not list the variables of a dataset.
+_UNLISTED_VARIABLES = {"caravan"}
 
 
 def _commands(page: Path) -> list[str]:
@@ -70,7 +76,7 @@ def _command_names(command: str) -> tuple[set[str], set[tuple[str, str, str | No
         variables = _values(words, "--variable", "-v")
         for dataset in _values(words, "--dataset", "-d"):
             datasets.update((source, dataset, name) for name in variables or [None])
-        if variables and not _values(words, "--dataset", "-d"):
+        if not _values(words, "--dataset", "-d") and source not in _FREE_VARIABLES:
             # `fdsn` takes its dataset, a seismic network, as the variable.
             datasets.update((source, variable, None) for variable in variables)
     elif words[:2] == ["datasets", "show"] and len(names) > 1 and names[1] == words[2]:
@@ -85,20 +91,28 @@ def _option_keys(command: str) -> set[str]:
 
 
 def _named_datasets() -> list[tuple[str, str, str | None]]:
-    """Return each source, dataset and variable from the guide's tables and the commands."""
-    guide = (_GUIDES / "choosing-a-dataset.md").read_text(encoding="utf-8")
+    """Return each source, dataset and variable from the guides' tables and the commands."""
+    guides = "\n".join(
+        page.read_text(encoding="utf-8") for page in _GUIDES.glob("*.md")
+    )
     named = {
         (source, dataset, variable or None)
-        for source, dataset, variable in _DATASET_ROW.findall(guide)
+        for source, dataset, variable in _DATASET_ROW.findall(guides)
     }
     return sorted(named.union(*(_command_names(c)[1] for c in _COMMANDS)), key=str)
 
 
 @cache
-def _sources() -> set[str]:
-    """Return every source id and alias that earthlens knows."""
+def _listed_sources() -> list[dict[str, Any]]:
+    """Return the record of every source that earthlens lists."""
     output = CliRunner().invoke(app, ["providers", "list", "--json"]).stdout
     rows: list[dict[str, Any]] = json.loads(output)
+    return rows
+
+
+def _sources() -> set[str]:
+    """Return every source id and alias that earthlens knows."""
+    rows = _listed_sources()
     return {name for row in rows for name in (row["provider"], *row["aliases"])}
 
 
@@ -142,6 +156,7 @@ def test_commands_are_read_from_a_page(tmp_path):
         ("download gee --dataset=A --variable=B4", {"gee"}, {("gee", "A", "B4")}),
         ("download chc -d A", {"chc"}, {("chc", "A", None)}),
         ("download fdsn -v USGS", {"fdsn"}, {("fdsn", "USGS", None)}),
+        ("download argo -v float:6902746", {"argo"}, set()),
         ("datasets show chc A --json", {"chc"}, {("chc", "A", None)}),
         ("datasets show fdsn <catalog>", {"fdsn"}, set()),
         ("datasets show <source> A", set(), set()),
@@ -201,7 +216,30 @@ def test_dataset_exists(source, dataset, variable):
     """Every dataset is in the catalog, and has the variable that is named with it."""
     result = CliRunner().invoke(app, ["datasets", "show", source, dataset, "--json"])
     assert result.exit_code == 0, result.output
-    assert variable is None or f'"{variable}"' in result.stdout
+    checked = variable is not None and source not in _UNLISTED_VARIABLES
+    assert not checked or f'"{variable}"' in result.stdout
+
+
+def test_every_source_is_in_a_dataset_guide():
+    """Every source that earthlens lists is in one of the guides for choosing a dataset."""
+    others = {"credentials.md", "troubleshooting.md"}
+    pages = [page for page in _GUIDES.glob("*.md") if page.name not in others]
+    text = "\n".join(page.read_text(encoding="utf-8") for page in pages)
+    listed = {row["provider"] for row in _listed_sources()}
+    named = {name for name in listed if re.search(rf"`{name}`|download {name}\b", text)}
+    assert len(listed) >= 60
+    assert listed - named == set()
+
+
+def test_the_names_that_python_needs_are_explained():
+    """The skill gives the Python name of each source whose name works only in the shell."""
+    skill = _GUIDES.parent.joinpath("SKILL.md").read_text(encoding="utf-8")
+    known = set(EarthLens.DataSources)
+    others = [row for row in _listed_sources() if row["provider"] not in known]
+    assert others
+    for row in others:
+        names = known.intersection(row["aliases"])
+        assert any(f"`{name}`" in skill for name in names), row["provider"]
 
 
 def test_the_earthquake_example_passes_its_eval():
@@ -220,7 +258,7 @@ def test_the_evals_workflow_runs_the_documented_command():
     documented = next(block for block in blocks if "--tag live " in block)
     path = _PLUGIN.parent / ".github" / "workflows" / "plugin-evals.yml"
     workflow = path.read_text(encoding="utf-8")
-    for option in (r"--extra (\w+)", r"WebFetch\(domain:(.+?)\)"):
+    for option in (r"--extra ([\w-]+)", r"WebFetch\(domain:(.+?)\)"):
         assert re.findall(option, workflow) == re.findall(option, documented) != []
     steps = yaml.safe_load(workflow)["jobs"]["evals"]["steps"]
     with_secret = [step for step in steps if "secrets." in str(step)]

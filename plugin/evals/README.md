@@ -28,13 +28,18 @@ sudo install -d -o "$USER" /srv/earthlens-eval
 export UV_PROJECT_ENVIRONMENT=/srv/earthlens-eval/env TMPDIR=/srv/earthlens-eval/tmp
 mkdir -p "$TMPDIR"
 uv run --locked --no-dev --no-editable --reinstall \
-    --extra s3 --extra stac --extra fdsn --extra ecmwf --extra gee \
+    --extra s3 --extra stac --extra fdsn --extra usgs-water --extra ecmwf --extra gee \
     claude plugin eval plugin --tag live --scaffold --no-publish --max-cost-usd 10 \
     --allow-tools Bash Write \
     "WebFetch(domain:copernicus-dem-90m.s3.eu-central-1.amazonaws.com)" \
     "WebFetch(domain:earth-search.aws.element84.com)" \
     "WebFetch(domain:sentinel-cogs.s3.us-west-2.amazonaws.com)" \
-    "WebFetch(domain:earthquake.usgs.gov)"
+    "WebFetch(domain:earthquake.usgs.gov)" \
+    "WebFetch(domain:maps.isric.org)" \
+    "WebFetch(domain:psl.noaa.gov)" \
+    "WebFetch(domain:api.waterdata.usgs.gov)" \
+    "WebFetch(domain:waterservices.usgs.gov)" \
+    "WebFetch(domain:www.geoboundaries.org)"
 ```
 
 `uv run` puts the `earthlens` from this checkout on the path. Three parts of the command are easy to leave out:
@@ -66,9 +71,8 @@ Live cases run in a sandbox, which has three effects:
 - They cannot read your home folder. Keep the checkout, its environment and its Python somewhere else
   (`UV_PYTHON_INSTALL_DIR` sets the folder for a Python that uv installs).
 
-> With 0.37.0, the five `live` cases score 1.0 in three of three runs, in Ubuntu 24.04 on WSL2. The two `live-key` cases
-> have not passed in the sandbox: `gee-sentinel2` cannot get its key there, see "Logins", and `era5-temperature` has not
-> run.
+> The ten `live` cases run on GitHub, see below. The two `live-key` cases have not passed in the sandbox:
+> `gee-sentinel2` cannot get its key there, see "Logins", and `era5-temperature` has not run.
 
 Results go to `plugin/evals/results/`, which git ignores.
 
@@ -145,8 +149,8 @@ Never put a key in a case file.
 ## Add a case
 
 1. Copy a folder. `prompt.md` holds the request and the limits, and `case.yaml` names the setup script.
-2. Take location files from `files/`: a polygon (`basin.geojson`), the same polygon as a shapefile in UTM
-   (`basin_utm.shp`), and a single point (`station.geojson`).
+2. Take files from `files/`: a polygon (`basin.geojson`), the same polygon as a shapefile in UTM (`basin_utm.shp`), a
+   single point (`station.geojson`), and 71 days of rain (`daily_rain.nc`).
 3. Tag it `chat`, `live` or `live-key`. A `chat` case must not list `Bash` in `allowed_tools`.
 4. Add one file per check in `graders/`. Prefer checks on files and commands. Use an `llm` check only for wording.
    Claude often does several steps in one command, and `tool_order` only accepts separate ones. To check a step, look

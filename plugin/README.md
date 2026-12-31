@@ -32,7 +32,8 @@ release. Then ask for data, for example:
 
 > Get me daily CHIRPS rainfall for `basin.geojson`, June 2022.
 
-You can also start the skill yourself with `/earthlens:download-data`.
+You can also start the skill yourself with `/earthlens:download-data`. A second skill, `/earthlens:summarise-data`,
+turns files with many time steps into daily, monthly, seasonal or yearly values.
 
 ## Layout
 
@@ -43,8 +44,11 @@ plugin/
     SKILL.md                      the workflow
     references/                   guides that Claude opens when it needs them
     scripts/inspect_file.py       reports what is in a location file or a downloaded file
+  skills/summarise-data/
+    SKILL.md                      how to choose a summary, and what to report
+    scripts/summarise.py          makes one file per day, month, season or year
   evals/                          requests to Claude with checks, run by hand
-  tests/                          tests for the script, the version, and the names the skill uses
+  tests/                          tests for the scripts, the version, and the names the skills use
 ```
 
 ## Check a change

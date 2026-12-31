@@ -77,7 +77,7 @@ jobs:
           mkdir "$FOLDER/tmp"
           cp -r "$GITHUB_WORKSPACE" "$FOLDER/repo"
           uv sync --locked --no-dev --no-install-workspace --no-build \
-            --extra s3 --extra stac --extra fdsn --extra ecmwf --extra gee
+            --extra s3 --extra stac --extra fdsn --extra usgs-water --extra ecmwf --extra gee
           uv build --all-packages --wheel --out-dir "$FOLDER/wheels"
           uv pip install --python "$UV_PROJECT_ENVIRONMENT" --no-deps --no-build "$FOLDER"/wheels/*.whl
 
@@ -131,6 +131,11 @@ jobs:
                 "WebFetch(domain:earth-search.aws.element84.com)"
                 "WebFetch(domain:sentinel-cogs.s3.us-west-2.amazonaws.com)"
                 "WebFetch(domain:earthquake.usgs.gov)"
+                "WebFetch(domain:maps.isric.org)"
+                "WebFetch(domain:psl.noaa.gov)"
+                "WebFetch(domain:api.waterdata.usgs.gov)"
+                "WebFetch(domain:waterservices.usgs.gov)"
+                "WebFetch(domain:www.geoboundaries.org)"
               )
             fi
             # Both models are fixed, so that a new default of Claude Code does not change the scores.

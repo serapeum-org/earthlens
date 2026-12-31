@@ -30,7 +30,7 @@ dataset or provider without asking.
 | Message | Meaning | What to do |
 |---|---|---|
 | `aoi file not found` | Wrong path | Check the path with the user |
-| `temporal_resolution should be either 'daily' or 'monthly'` | `ecmwf` has no hourly option | See the ERA5 section of [choosing-a-dataset.md](choosing-a-dataset.md) |
+| `temporal_resolution should be either 'daily' or 'monthly'` | `ecmwf` has no hourly option | See [ERA5 time steps](atmosphere.md#era5-time-steps) |
 | `Earth Engine requests cover whole days` | `gee` does not take a time of day | Remove the time from the dates |
 | `requires buffer=` | A single point has no area | Ask how large an area they need, or state the size you chose, then pass `--buffer` in degrees |
 | `denotes an antimeridian crossing` | The area crosses 180° longitude | Split it into two requests, as the message explains |

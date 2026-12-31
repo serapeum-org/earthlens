@@ -59,6 +59,15 @@ You can be less exact. These also work:
 For the first one, Claude offers you a choice of datasets. You can also start the skill yourself with
 `/earthlens:download-data`.
 
+## Monthly and yearly values
+
+Claude can also turn files with many time steps into daily, monthly, seasonal or yearly values:
+
+> Make monthly totals from the CHIRPS files in data/chirps.
+
+It writes one GeoTIFF per period. It also tells you which periods are not complete, for example when your files end in
+the middle of a month. The skill for this is `/earthlens:summarise-data`.
+
 ## When Claude asks first
 
 - **The request is not complete**, for example a single point with no size for the area.
