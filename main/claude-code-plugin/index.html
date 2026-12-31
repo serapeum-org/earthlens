@@ -100,7 +100,7 @@
   
 
   <meta name="panzoom-theme" content="material">
-<meta name="panzoom-data" content='{"selectors": [".d2", ".mermaid"], "initial_zoom_level": 1.0}'> </head>
+<meta name="panzoom-data" content='{"selectors": [".mermaid", ".d2"], "initial_zoom_level": 1.0}'> </head>
   
   
     
@@ -814,6 +814,17 @@
     <span class="md-ellipsis">
       
         Your first request
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#monthly-and-yearly-values" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Monthly and yearly values
       
     </span>
   </a>
@@ -23927,6 +23938,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#monthly-and-yearly-values" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Monthly and yearly values
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#when-claude-asks-first" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -24059,6 +24081,13 @@ saves a short Python script, so that you can repeat the download without Claude.
 </blockquote>
 <p>For the first one, Claude offers you a choice of datasets. You can also start the skill yourself with
 <code>/earthlens:download-data</code>.</p>
+<h2 id="monthly-and-yearly-values"><a class="toclink" href="#monthly-and-yearly-values">Monthly and yearly values</a><a class="headerlink" href="#monthly-and-yearly-values" title="Permanent link">#</a></h2>
+<p>Claude can also turn files with many time steps into daily, monthly, seasonal or yearly values:</p>
+<blockquote>
+<p>Make monthly totals from the CHIRPS files in data/chirps.</p>
+</blockquote>
+<p>It writes one GeoTIFF per period. It also tells you which periods are not complete, for example when your files end in
+the middle of a month. The skill for this is <code>/earthlens:summarise-data</code>.</p>
 <h2 id="when-claude-asks-first"><a class="toclink" href="#when-claude-asks-first">When Claude asks first</a><a class="headerlink" href="#when-claude-asks-first" title="Permanent link">#</a></h2>
 <ul>
 <li><strong>The request is not complete</strong>, for example a single point with no size for the area.</li>
