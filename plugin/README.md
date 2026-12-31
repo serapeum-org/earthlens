@@ -71,15 +71,18 @@ The job needs the secret `MARKETPLACE_TOKEN`, see below.
 ## Secrets
 
 Two workflows need a token that GitHub does not provide by itself. Both tokens are secrets of the organization
-`serapeum-org`, so every repository in it can use them.
+`serapeum-org`.
 
 | Secret | Used by | Scope | Lasts |
 |---|---|---|---|
 | `MARKETPLACE_TOKEN` | the `marketplace` job in `pypi-release.yml` | `public_repo` | as long as you choose |
 | `CLAUDE_CODE_OAUTH_TOKEN` | `plugin-evals.yml` | nothing to choose | one year |
 
-Everyone who can push to a repository of the organization can use both tokens in a workflow. Never put a token in a
-file, an issue or a chat.
+**Who can use them:** both are saved for all repositories. So everyone who can push to any repository of the organization
+can use them in a workflow, also a collaborator from outside. Only this repository needs them today. To limit a secret to
+it, use `--repos earthlens` instead of `--visibility all` in the commands below.
+
+Never put a token in a file, an issue or a chat.
 
 ### `MARKETPLACE_TOKEN`
 
@@ -118,7 +121,8 @@ claude.ai.
 
 - The commands above ask for the token, so it does not end up in the history of your terminal. Use the same command to
   renew it.
-- Keep `--visibility all`. Without it, only private repositories get the secret, and this one is public.
+- Keep `--visibility all` or `--repos earthlens`. Without either, only private repositories get the secret, and this one
+  is public.
 - Your GitHub login needs the scope `admin:org`. `gh auth refresh -s admin:org` adds it.
 - A secret of the same name in a repository wins over the one of the organization. Delete it there, or a renewed token
   has no effect: `gh secret delete MARKETPLACE_TOKEN -R serapeum-org/earthlens`.
