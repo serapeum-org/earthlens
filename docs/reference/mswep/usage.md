@@ -103,10 +103,11 @@ NetCDF.read_file(paths[0]).selection.subset("precipitation", bbox=(-20, 0, 55, 4
 ## Errors worth catching
 
 ```python
-from earthlens.mswep import DownloadQuotaExceededError, RateLimitedError
+from earthlens.mswep import DownloadQuotaExceededError, DriveUnavailableError, RateLimitedError
 ```
 
 - `DownloadQuotaExceededError` — Drive's **per-file** cap, counted across everyone holding the share. Not
   cleared by retrying; wait ~24 h or use `rclone`.
-- `RateLimitedError` — throttling or a transient 5xx, already retried with back-off before it surfaces.
+- `RateLimitedError` — Drive throttles you; already retried with back-off before it surfaces.
+- `DriveUnavailableError` — a dropped connection or a `5xx`, retried in the same way.
 - `ProvisionalValueError` — the request resolved onto a catalog value that has not been verified.
