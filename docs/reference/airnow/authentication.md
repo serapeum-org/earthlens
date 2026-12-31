@@ -47,4 +47,4 @@ Store the key as a CI secret (e.g. a GitHub Actions repository secret
 `AIRNOW_API_KEY`) and export it into the job environment; the backend
 picks it up via the env-var path with no code change. The gated live
 e2e test (`tests/airnow/test_airnow_e2e.py`) is marked `airnow` and
-skips cleanly when the variable is absent.
+reports `NO CREDENTIALS` when the variable is absent.

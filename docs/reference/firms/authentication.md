@@ -59,8 +59,8 @@ env:
   FIRMS_MAP_KEY: ${{ secrets.FIRMS_MAP_KEY }}
 ```
 
-The live e2e test (`tests/firms/test_firms_e2e.py`) skips cleanly when
-`FIRMS_MAP_KEY` is unset, so CI without the secret stays green.
+The live e2e test (`tests/firms/test_firms_e2e.py`) reports `NO CREDENTIALS`
+when `FIRMS_MAP_KEY` is unset, which fails the CI lane.
 
 ## 4. The transaction quota
 

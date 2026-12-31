@@ -111,8 +111,8 @@ A named profile is also supported via `aws_profile="my-profile"` (for a signed
 profile other than the default chain).
 
 > **Cost & safety:** you are billed for requester-pays downloads; never commit
-> credentials; the gated e2e tests (`tests/s3/test_e2e.py`) skip automatically
-> when no credential chain is found, so CI never runs them.
+> credentials; the requester-pays e2e tests (`tests/s3/test_e2e.py`) report
+> `NO CREDENTIALS` when no credential chain is found, so CI never pays for them.
 
 ## The auth class
 
