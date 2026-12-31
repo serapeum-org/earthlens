@@ -124,7 +124,7 @@ jobs:
           land)
             providers=(
             '{"name":"iucn","path":"libs/providers/land/(src/earthlens|tests)/iucn/","marker":"e2e and iucn","groups":"groups: dev","pkg":"libs/providers/land/tests/iucn"}'
-            '{"name":"wdpa","path":"libs/providers/land/(src/earthlens|tests)/wdpa/","marker":"e2e and wdpa","groups":"groups: dev","pkg":"libs/providers/land/tests/wdpa","allow_all_skipped":true}'
+            '{"name":"wdpa","path":"libs/providers/land/(src/earthlens|tests)/wdpa/","marker":"e2e and wdpa","groups":"groups: dev","pkg":"libs/providers/land/tests/wdpa"}'
             )
             catchall_marker="e2e and not iucn and not wdpa"
             catchall_deselect=""
@@ -137,11 +137,7 @@ jobs:
             '{"name":"osm-pbf","path":"libs/providers/hazards/(src/earthlens|tests)/osm/","marker":"e2e and osm_pbf","groups":"groups: dev, extras: osm","pkg":"libs/providers/hazards/tests/osm","with_pkg":"pyrosm>=0.11.0"}'
             # GDIS rides NASA Earthdata Cloud, so it needs an Earthdata Login
             # whose account has also accepted the SEDAC data-use agreement.
-            # `allow_all_skipped` because a repo without that credential skips
-            # the whole lane legitimately — the same declared exemption the
-            # wdpa lane carries, replacing the `if: env.EARTHDATA_TOKEN != ''`
-            # step guard the merge sweep used to express it with.
-            '{"name":"gdis","path":"libs/providers/hazards/(src/earthlens|tests)/emdat/","marker":"e2e and emdat and gdis","groups":"groups: dev, extras: emdat","pkg":"libs/providers/hazards/tests/emdat","allow_all_skipped":true}'
+            '{"name":"gdis","path":"libs/providers/hazards/(src/earthlens|tests)/emdat/","marker":"e2e and emdat and gdis","groups":"groups: dev, extras: emdat","pkg":"libs/providers/hazards/tests/emdat"}'
             )
             catchall_marker="e2e and not emdat and not osm and not osm_pbf and not gdis"
             catchall_deselect=""
@@ -204,7 +200,7 @@ jobs:
           for row in "${providers[@]}"; do
             path_re="$(jq -r '.path' <<< "$row")"
             if [ "$run_all" -eq 1 ] || echo "$changed" | grep -Eq "$path_re"; then
-              includes+=("$(jq -c '{name, marker, groups, pkg, deselect: "", allow_empty: false, allow_all_skipped: (.allow_all_skipped // false), with_pkg: (.with_pkg // "")}' <<< "$row")")
+              includes+=("$(jq -c '{name, marker, groups, pkg, deselect: "", allow_empty: false, with_pkg: (.with_pkg // "")}' <<< "$row")")
             fi
           done
 
@@ -225,7 +221,7 @@ jobs:
               --arg name "$catchall_name" --arg marker "$catchall_marker" \
               --arg groups "groups: dev, extras: all" --arg deselect "$catchall_deselect" \
               --arg pkg "$catchall_pkg" --argjson allow_empty true \
-              '{name:$name, marker:$marker, groups:$groups, pkg:$pkg, deselect:$deselect, allow_empty:$allow_empty, allow_all_skipped:false, with_pkg:""}')")
+              '{name:$name, marker:$marker, groups:$groups, pkg:$pkg, deselect:$deselect, allow_empty:$allow_empty, with_pkg:""}')")
           fi
 
           if [ "${#includes[@]}" -eq 0 ]; then
@@ -280,8 +276,8 @@ jobs:
             https://dataverse.uclouvain.be/ || echo "curl: unreachable"
 
       - name: Run live e2e tests for ${{ matrix.name }}
-        # All service credentials are passed as env; a lane whose secret is
-        # unset self-skips (or is marker-gated). Tests are scoped to this
+        # All service credentials are passed as env; a test whose secret is
+        # unset reports NO CREDENTIALS. Tests are scoped to this
         # theme's package so a marker cannot pull in another theme's suite.
         # Exit code 5 (no tests collected for the changed area) is treated as a
         # pass; --locked fails rather than silently re-resolving on lock drift.
@@ -320,7 +316,6 @@ jobs:
           MARKER: ${{ matrix.marker }}
           DESELECT: ${{ matrix.deselect }}
           ALLOW_EMPTY: ${{ matrix.allow_empty }}
-          ALLOW_ALL_SKIPPED: ${{ matrix.allow_all_skipped }}
           LANE: ${{ matrix.name }}
           # Opt-in SDKs to layer on top of the locked env for this lane only, via
           # `uv run --with`. The osm_pbf lane uses it to install `pyrosm` (an
@@ -333,8 +328,9 @@ jobs:
           # whole package would import sibling backends' test modules (some
           # hard-import an SDK this lane's narrow extra does not install). The
           # catch-all installs extras: all and targets the whole package.
-          # -rs prints each skip's reason, so an upstream-availability skip (see
-          # earthlens.testing.pytest_runtest_call) is legible in the log.
+          # -rs prints each skip's reason. A test that could not run because of a
+          # server or a missing key is not a skip: earthlens.testing lists those
+          # at the end of the run, by name.
           # The GEE key arrives as JSON, but `ee.ServiceAccountCredentials` takes a
           # *filename*; handing it the content made `open()` fail and print the key
           # into a public log. Materialise it and pass a path instead.
@@ -369,11 +365,12 @@ jobs:
             echo "no e2e tests collected for the changed area; treating as pass"
             exit 0
           fi
-          # earthlens.testing's in-process guard already fails a lane masked by
-          # *upstream* outages, but it counts only skips carrying its
-          # availability prefix - so a lane skipped for missing credentials
-          # exits 0 and reports green. Catch that, unless declared empty.
-          if [ "$code" -eq 0 ] && [ "$ALLOW_ALL_SKIPPED" != "true" ]; then
-            python .github/scripts/assert_tests_ran.py "$report" "$LANE" || exit 1
+          # Turn the results pytest named into annotations and a run summary: an
+          # outside server that is down or blocks us is a warning, a missing key
+          # nobody declared is an error. Run it beside a real failure too, so
+          # neither hides the other; pytest's own failure code still wins.
+          python .github/scripts/assert_tests_ran.py "$report" "$LANE" || judged=$?
+          if [ "$code" -eq 0 ]; then
+            code="${judged:-0}"
           fi
           exit "$code"

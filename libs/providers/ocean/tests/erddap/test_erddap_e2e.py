@@ -2,7 +2,7 @@
 
 Hits the real NOAA CoastWatch ERDDAP (public, no auth), so these are
 gated on the `e2e` + `erddap` markers plus a quick network-reachability
-skip (a default `pytest` run skips them). They prove the two realisation
+check (a default `pytest` run skips them). They prove the two realisation
 paths the A1 gate pinned actually work against a live server: a griddap
 `.nc` download readable by pyramids, and a tabledap `to_pandas()` frame.
 
@@ -19,14 +19,14 @@ import pandas as pd
 import pytest
 
 from earthlens.earthlens import EarthLens
-from earthlens.testing import skip_on_public_endpoint_block
+from earthlens.testing import raise_public_endpoint
 
 pytestmark = [pytest.mark.e2e, pytest.mark.erddap]
 
 _HOST = "coastwatch.pfeg.noaa.gov"
 
 
-_offline_skip = pytest.mark.requires_host(_HOST)
+_needs_host = pytest.mark.requires_host(_HOST)
 
 
 #: Every shipped griddap row paired with a window inside its real coverage and
@@ -41,7 +41,7 @@ _GRIDDAP_CASES = [
 ]
 
 
-@_offline_skip
+@_needs_host
 @pytest.mark.parametrize("dataset, variable, start, end", _GRIDDAP_CASES)
 def test_griddap_fetches_readable_netcdf(tmp_path, dataset, variable, start, end):
     """Every shipped griddap dataset writes a pyramids-readable NetCDF in-coverage."""
@@ -56,8 +56,8 @@ def test_griddap_fetches_readable_netcdf(tmp_path, dataset, variable, start, end
             lon_lim=[150.0, 151.0],
             path=str(tmp_path),
         ).download()
-    except Exception as exc:  # noqa: BLE001 - keyless-host throttle -> skip
-        skip_on_public_endpoint_block(exc)
+    except Exception as exc:  # noqa: BLE001 - a keyless host's 403 is a block
+        raise_public_endpoint(exc)
 
     assert isinstance(result, list) and result
     nc_path = result[0]
@@ -68,7 +68,7 @@ def test_griddap_fetches_readable_netcdf(tmp_path, dataset, variable, start, end
     assert NetCDF.read_file(str(nc_path)) is not None
 
 
-@_offline_skip
+@_needs_host
 def test_griddap_out_of_coverage_raises(tmp_path: Path):
     """A request past a dataset's coverage raises a clear out-of-coverage error."""
     with pytest.raises(ValueError, match="outside the dataset's coverage"):
@@ -84,7 +84,7 @@ def test_griddap_out_of_coverage_raises(tmp_path: Path):
         ).download()
 
 
-@_offline_skip
+@_needs_host
 def test_tabledap_ndbc_buoys(tmp_path: Path):
     """A small NDBC buoy tabledap pull returns a pandas DataFrame."""
     try:
@@ -98,8 +98,8 @@ def test_tabledap_ndbc_buoys(tmp_path: Path):
             lon_lim=[-123.0, -122.0],
             path=str(tmp_path),
         ).download()
-    except Exception as exc:  # noqa: BLE001 - keyless-host throttle -> skip
-        skip_on_public_endpoint_block(exc)
+    except Exception as exc:  # noqa: BLE001 - a keyless host's 403 is a block
+        raise_public_endpoint(exc)
 
     assert isinstance(df, pd.DataFrame)
     assert not df.empty

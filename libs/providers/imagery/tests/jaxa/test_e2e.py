@@ -7,12 +7,12 @@ Three tracks:
   pyramids. Skipped when the SDK is not installed.
 * **`gportal` (credentialed)** — issues a 1-product search against a
   GCOM-C/SGLI dataset and, when credentials are available, SFTP-downloads
-  it. Skipped without `$GPORTAL_USERNAME` + `$GPORTAL_PASSWORD`.
+  it. Needs `$GPORTAL_USERNAME` + `$GPORTAL_PASSWORD`.
 * **`ptree` (credentialed)** — downloads one recent 10-minute Himawari-9
   AHI B13 IR observation (10 full-disk segments, ~10 MB total) from
   `ftp.ptree.jaxa.jp` via stdlib `ftplib`. Selected under
-  `pytest -m "jaxa and ptree and e2e"`; the test itself runtime-skips
-  when `$JAXA_PTREE_USERNAME` + `$JAXA_PTREE_PASSWORD` are unset.
+  `pytest -m "jaxa and ptree and e2e"`; it needs
+  `$JAXA_PTREE_USERNAME` + `$JAXA_PTREE_PASSWORD`.
 
 Tests are marked `e2e` and skipped by default (the suite runs with
 `-m "not e2e"`); they only run under `pytest -m "jaxa and e2e"`.
@@ -57,8 +57,8 @@ def test_jaxa_earth_authless_fetch_lives(tmp_path: Path) -> None:
 
 
 @pytest.mark.slow
-@pytest.mark.skipif(
-    not (os.environ.get("GPORTAL_USERNAME") and os.environ.get("GPORTAL_PASSWORD")),
+@pytest.mark.requires_credentials(
+    bool(os.environ.get("GPORTAL_USERNAME") and os.environ.get("GPORTAL_PASSWORD")),
     reason="needs $GPORTAL_USERNAME + $GPORTAL_PASSWORD",
 )
 @pytest.mark.xfail(
@@ -93,8 +93,8 @@ def test_gportal_search_lives() -> None:
 
 
 @pytest.mark.slow
-@pytest.mark.skipif(
-    not (os.environ.get("GPORTAL_USERNAME") and os.environ.get("GPORTAL_PASSWORD")),
+@pytest.mark.requires_credentials(
+    bool(os.environ.get("GPORTAL_USERNAME") and os.environ.get("GPORTAL_PASSWORD")),
     reason="needs $GPORTAL_USERNAME + $GPORTAL_PASSWORD",
 )
 def test_gportal_sftp_download_lives(tmp_path: Path) -> None:
@@ -134,6 +134,12 @@ def test_gportal_sftp_download_lives(tmp_path: Path) -> None:
 
 @pytest.mark.slow
 @pytest.mark.ptree
+@pytest.mark.requires_credentials(
+    bool(
+        os.environ.get("JAXA_PTREE_USERNAME") and os.environ.get("JAXA_PTREE_PASSWORD")
+    ),
+    reason="needs $JAXA_PTREE_USERNAME + $JAXA_PTREE_PASSWORD",
+)
 def test_ptree_ftp_download_lives(tmp_path: Path) -> None:
     """A live P-Tree fetch downloads all 10 HSD segments for one B13 slot.
 
@@ -144,14 +150,8 @@ def test_ptree_ftp_download_lives(tmp_path: Path) -> None:
     Himawari-9 AHI **B13** IR band for a recent 10-minute slot into
     `tmp_path`. B13 is R20 (2 km), so 10 segments run ~10 MB total —
     small enough for CI. The test asserts every filename matches the
-    A1-pinned HSD pattern and lands non-empty on disk. Runtime-skips
-    when the credentials are absent (the `ptree` marker still controls
-    selection).
+    A1-pinned HSD pattern and lands non-empty on disk.
     """
-    if not (
-        os.environ.get("JAXA_PTREE_USERNAME") and os.environ.get("JAXA_PTREE_PASSWORD")
-    ):
-        pytest.skip("needs $JAXA_PTREE_USERNAME + $JAXA_PTREE_PASSWORD")
     import datetime as dt
     import re
 

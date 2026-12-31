@@ -20,7 +20,7 @@ import numpy as np
 import pytest
 
 from earthlens.earthlens import EarthLens
-from earthlens.testing import skip_live_unavailable, skip_on_public_endpoint_block
+from earthlens.testing import raise_public_endpoint, raise_unavailable
 
 pytestmark = [pytest.mark.e2e, pytest.mark.bathymetry]
 
@@ -45,7 +45,7 @@ def _erddap_reachable() -> bool:
 def _skip_when_offline() -> None:
     """Skip the live tests cleanly when the ERDDAP host is unreachable."""
     if not _erddap_reachable():
-        skip_live_unavailable("NOAA ERDDAP unreachable (offline)")
+        raise_unavailable("NOAA ERDDAP unreachable (offline)")
 
 
 def _elevation_stats(path: Path) -> tuple[float, float]:
@@ -71,8 +71,8 @@ class TestBathymetryLiveFetch:
                 lon_lim=_LON_LIM,
                 path=str(tmp_path),
             ).download(progress_bar=False)
-        except Exception as exc:  # noqa: BLE001 - keyless-host throttle -> skip
-            skip_on_public_endpoint_block(exc)
+        except Exception as exc:  # noqa: BLE001 - a keyless host's 403 is a block
+            raise_public_endpoint(exc)
 
         assert len(paths) == 1, f"expected one GeoTIFF, got {paths}"
         assert paths[0].suffix == ".tif" and paths[0].exists()
@@ -91,8 +91,8 @@ class TestBathymetryLiveFetch:
                 lon_lim=_LON_LIM,
                 path=str(tmp_path),
             ).download(progress_bar=False)
-        except Exception as exc:  # noqa: BLE001 - keyless-host throttle -> skip
-            skip_on_public_endpoint_block(exc)
+        except Exception as exc:  # noqa: BLE001 - a keyless host's 403 is a block
+            raise_public_endpoint(exc)
 
         assert len(paths) == 1, f"expected one GeoTIFF, got {paths}"
         low, high = _elevation_stats(paths[0])

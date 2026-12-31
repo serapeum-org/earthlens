@@ -52,7 +52,7 @@ Examples:
 
 from __future__ import annotations
 
-from earthlens.ecmwf._helpers import CadsUnavailableError
+from earthlens.ecmwf._helpers import CadsBlockedError, CadsUnavailableError
 from earthlens.ecmwf.backend import (
     ECMWF,
     ERA5_GRID_DEGREES,
@@ -66,6 +66,7 @@ __all__ = [
     "Dataset",
     "Variable",
     "AuthenticationError",
+    "CadsBlockedError",
     "CadsUnavailableError",
     "ERA5_GRID_DEGREES",
     "CATALOG_PATH",

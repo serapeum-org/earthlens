@@ -7,7 +7,7 @@ HTTPS and reads its building footprints — no credentials. Gated behind the `e2
 (CI injects it with `uv run --with pyrosm`). A default `pytest` run skips it, a
 missing engine SDK skips these tests (via `skipif`, not a collection-time
 `importorskip`, so a skip is reported per test rather than during collection),
-and a transport failure skips rather than fails. The extract is cached under the
+and a transport failure is reported as the server's, not ours. The extract is cached under the
 test's `tmp_path` so the run is self-contained.
 
 Run with:
@@ -24,7 +24,7 @@ import pytest
 
 from earthlens.earthlens import EarthLens
 from earthlens.osm._pbf import download_extract, read_pbf
-from earthlens.testing import skip_on_upstream
+from earthlens.testing import raise_upstream
 
 # Gate each engine on its own SDK, as a per-test skipif rather than a
 # module-level `importorskip` — the latter reports during *collection*, before
@@ -79,8 +79,8 @@ class TestPbfLive:
                 cache_dir=str(tmp_path / "geofabrik"),
                 engine="pyrosm",
             ).download(progress_bar=False)
-        except Exception as exc:  # noqa: BLE001 - transport -> skip, else re-raise
-            skip_on_upstream(exc)
+        except Exception as exc:  # noqa: BLE001 - named when the server is at fault
+            raise_upstream(exc)
         assert len(fc) >= 1, "expected at least one building footprint"
         assert fc.crs.to_epsg() == 4326
         # the identity column is normalised to `osm_id` (from pyrosm's `id`).
@@ -103,8 +103,8 @@ class TestPbfPyosmiumLive:
             path = download_extract(
                 "europe/malta", tmp_path / "geofabrik", progress=False
             )
-        except Exception as exc:  # noqa: BLE001 - transport -> skip, else re-raise
-            skip_on_upstream(exc)
+        except Exception as exc:  # noqa: BLE001 - named when the server is at fault
+            raise_upstream(exc)
         bbox = (_LON_LIM[0], _LAT_LIM[0], _LON_LIM[1], _LAT_LIM[1])
         buildings = read_pbf(
             path, pyrosm_method="get_buildings", bbox=bbox, engine="pyosmium"

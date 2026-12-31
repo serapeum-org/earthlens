@@ -32,6 +32,7 @@ from earthlens.base.abstractdatasource import (
 from earthlens.base.auth import (
     AbstractAuth,
     AuthenticationError,
+    MissingCredentialsError,
     SingleSecretAuth,
 )
 from earthlens.base.cache import (
@@ -93,6 +94,8 @@ from earthlens.base.spatial import (
     windowed_bbox_crop,
 )
 from earthlens.base.upstream import (
+    UpstreamBlockedError,
+    UpstreamError,
     UpstreamUnavailableError,
     exception_chain,
     http_status,
@@ -118,6 +121,7 @@ __all__ = [
     "IncompleteDownloadError",
     "LazyClientMixin",
     "METRES_PER_DEGREE",
+    "MissingCredentialsError",
     "NON_RETRYABLE_EXCEPTIONS",
     "OutputKind",
     "PolygonAoiWarning",
@@ -132,6 +136,8 @@ __all__ = [
     "TemporalExtent",
     "Timeout",
     "UnsolicitedPartialContentError",
+    "UpstreamBlockedError",
+    "UpstreamError",
     "UpstreamUnavailableError",
     "WHOLE_WINDOW",
     "aoi_tag",

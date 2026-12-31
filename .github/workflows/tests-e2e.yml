@@ -12,7 +12,7 @@ name: Tests - E2E (full live sweep on merge)
 # dedicated job collected all six members — ~9,400 tests — to execute about
 # seven). Delegating removes the second definition rather than re-syncing it:
 # the lanes, their extras, their timeouts, the `--junitxml` + assert_tests_ran
-# guard and the `allow_empty` / `allow_all_skipped` declarations now have one
+# check and the `allow_empty` declaration now have one
 # home, and `run_all: true` is the only thing this file says that a PR run
 # does not.
 #

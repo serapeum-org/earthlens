@@ -21,7 +21,7 @@ import pytest
 from earthlens.earthlens import EarthLens
 from earthlens.fdsn import FDSN, Catalog
 from earthlens.fdsn.events import ATTRIBUTE_COLUMNS
-from earthlens.testing import skip_live_unavailable, skip_on_upstream
+from earthlens.testing import raise_unavailable, raise_upstream
 
 # A historically very active window + box: the 2011 Tohoku sequence off
 # the Pacific coast of Japan, which has many M5+ events on record.
@@ -41,8 +41,8 @@ def _skip_on_outage(exc: Exception) -> NoReturn:
     """Skip when obspy reports an outage, and raise `exc` otherwise."""
     outage = _OUTAGE.search(f"{type(exc).__name__}: {exc}")
     if outage:
-        skip_live_unavailable(outage.group(0))
-    skip_on_upstream(exc)
+        raise_unavailable(outage.group(0))
+    raise_upstream(exc)
 
 
 @pytest.mark.e2e

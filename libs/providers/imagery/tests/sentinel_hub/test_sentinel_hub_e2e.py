@@ -1,9 +1,8 @@
 """Live end-to-end tests for the Sentinel Hub backend (network; gated by -m e2e).
 
 Hits the real Sentinel Hub deployment on CDSE, which needs an OAuth2
-client-credentials pair minted in the CDSE Dashboard. The tests skip cleanly when
-`SH_CLIENT_ID` / `SH_CLIENT_SECRET` are not both set, so the default
-`-m "not e2e"` run (and CI without secrets) never fails on them.
+client-credentials pair minted in the CDSE Dashboard. The tests report
+`NO CREDENTIALS` when `SH_CLIENT_ID` / `SH_CLIENT_SECRET` are not both set.
 
 CI / headless setup: create an OAuth client (Grant Type `Client Credentials`) at
 https://shapps.dataspace.copernicus.eu/dashboard/#/account/settings and set
@@ -26,7 +25,7 @@ pytest.importorskip(
 
 from earthlens.earthlens import EarthLens  # noqa: E402
 
-_SKIP_REASON = (
+_NO_CREDENTIALS_REASON = (
     "no Sentinel Hub credentials (set SENTINELHUB_CLIENT_ID / "
     "SENTINELHUB_CLIENT_SECRET; mint an OAuth client_credentials pair in the "
     "CDSE Dashboard)"
@@ -66,7 +65,7 @@ _POLYGON = {
 
 @pytest.mark.sentinel_hub
 @pytest.mark.e2e
-@pytest.mark.skipif(not _has_credentials(), reason=_SKIP_REASON)
+@pytest.mark.requires_credentials(_has_credentials(), reason=_NO_CREDENTIALS_REASON)
 class TestSentinelHubLive:
     """Live Process / Statistical / local-tiling renders against CDSE."""
 

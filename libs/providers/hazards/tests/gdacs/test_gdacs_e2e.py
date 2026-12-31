@@ -19,7 +19,7 @@ import pytest
 from earthlens.earthlens import EarthLens
 from earthlens.gdacs import GDACS
 from earthlens.gdacs.events import ATTRIBUTE_COLUMNS
-from earthlens.testing import skip_on_upstream
+from earthlens.testing import raise_upstream
 
 # A recent ~30-day window: GDACS is a live alert feed, so very old
 # windows can be sparse. Earthquakes are the most frequent hazard, so a
@@ -46,8 +46,8 @@ class TestGdacsLiveQuery:
                 lon_lim=[-180.0, 180.0],
                 path=str(tmp_path),
             ).download(progress_bar=False)
-        except Exception as exc:  # noqa: BLE001 - upstream -> skip, else re-raise
-            skip_on_upstream(exc)
+        except Exception as exc:  # noqa: BLE001 - named when the server is at fault
+            raise_upstream(exc)
 
         for column in ATTRIBUTE_COLUMNS:
             assert column in fc.columns, f"missing column {column!r}"
@@ -74,8 +74,8 @@ class TestGdacsLiveQuery:
                     lon_lim=[-180.0, 180.0],
                     path=str(tmp_path),
                 ).download(progress_bar=False)
-        except Exception as exc:  # noqa: BLE001 - upstream -> skip, else re-raise
-            skip_on_upstream(exc)
+        except Exception as exc:  # noqa: BLE001 - named when the server is at fault
+            raise_upstream(exc)
         # Every call carries all six hazard types in one `eventlist`, so any
         # repeat is a retry of the same combined query, not a per-hazard split.
         # (A single transient burp now retries rather than fans out, so counting

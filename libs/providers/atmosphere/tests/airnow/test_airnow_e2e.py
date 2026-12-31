@@ -1,8 +1,8 @@
 """Live end-to-end test for the AirNow air-quality backend.
 
 Hits the real AirNow `/aq/data/` service, which requires a free API key,
-so this test is gated behind both the `e2e` pytest marker and a skip on a
-missing `AIRNOW_API_KEY` (mirrors the OpenAQ e2e gate). A default
+so this test is gated behind both the `e2e` pytest marker and a
+`requires_credentials` marker for `AIRNOW_API_KEY` (mirrors the OpenAQ e2e gate). A default
 `pytest` invocation skips it.
 
 Run with:
@@ -47,7 +47,9 @@ def _recent_day() -> tuple[str, str]:
 
 @pytest.mark.e2e
 @pytest.mark.airnow
-@pytest.mark.skipif(not _HAVE_KEY, reason="set AIRNOW_API_KEY to run live AirNow e2e")
+@pytest.mark.requires_credentials(
+    _HAVE_KEY, reason="set AIRNOW_API_KEY to run live AirNow e2e"
+)
 class TestAirnowLiveQuery:
     """Live AirNow queries (require a free AIRNOW_API_KEY)."""
 

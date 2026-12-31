@@ -3,7 +3,7 @@
 Hits the real FIRMS area CSV API, so these tests are gated behind the
 `e2e` pytest marker *and* the presence of a `FIRMS_MAP_KEY` environment
 variable. A default `pytest` invocation skips them; a run without the
-key skips cleanly rather than failing.
+key reports `NO CREDENTIALS`.
 
 The query is kept to a single sensor over a single ≤10-day chunk
 (≈1 FIRMS transaction, well under the quota). It asserts the schema and
@@ -49,7 +49,7 @@ _FRP_NOISE_FLOOR = -1.0
 
 @pytest.mark.e2e
 @pytest.mark.firms
-@pytest.mark.skipif(not _HAS_KEY, reason="FIRMS_MAP_KEY not set")
+@pytest.mark.requires_credentials(_HAS_KEY, reason="FIRMS_MAP_KEY not set")
 class TestFirmsLiveQuery:
     """Live FIRMS area-CSV queries (needs a free MAP_KEY)."""
 

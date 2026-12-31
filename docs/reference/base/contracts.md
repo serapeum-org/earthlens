@@ -85,6 +85,30 @@ data for your window — not a refusal by the upstream to serve anything at all.
 outage as every item being empty. `earthlens.ecmwf` marks
 [`CadsUnavailableError`](../ecmwf/datastores.md#when-a-store-is-throttling) fatal for exactly that reason.
 
+### Errors of an outside server
+
+Every problem of an outside server inherits from one class, `UpstreamError`, so one clause catches them all:
+
+```python
+from earthlens.base import UpstreamBlockedError, UpstreamError
+
+try:
+    paths = lens.download()
+except UpstreamBlockedError as exc:
+    print("the server limits or blocks us:", exc)   # wait, ask for less, or ask the provider
+except UpstreamError as exc:
+    print("the server is down:", exc)               # retry later
+```
+
+A key that is missing or rejected is not one of them; that is `AuthenticationError`, and `MissingCredentialsError`
+when no key is configured at all.
+
+::: earthlens.base.UpstreamError
+
+::: earthlens.base.UpstreamUnavailableError
+
+::: earthlens.base.UpstreamBlockedError
+
 ## Streaming and connection pooling
 
 - **Downloads are streamed and atomic.** Six whole-body `.content` writes were replaced with streamed writes to a

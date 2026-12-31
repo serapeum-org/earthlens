@@ -23,7 +23,7 @@ import pytest
 from geopandas import GeoDataFrame
 
 from earthlens.earthlens import EarthLens
-from earthlens.testing import skip_live_unavailable
+from earthlens.testing import raise_unavailable
 
 pytestmark = [pytest.mark.e2e, pytest.mark.radar]
 
@@ -65,7 +65,7 @@ def test_recent_volume_downloads_and_inventories(tmp_path: Path) -> None:
         # The chunk feed is real-time and a site does go down for maintenance;
         # an empty window is an availability condition, not a regression, and
         # must be diagnosed as one so the lane is not reported as a config gap.
-        skip_live_unavailable(f"{_SITE} published no volume in the 20-minute window")
+        raise_unavailable(f"{_SITE} published no volume in the 20-minute window")
 
     assert (inventory["station_id"] == _SITE).all(), inventory["station_id"].unique()
     written = [Path(p) for p in inventory["path"] if p]

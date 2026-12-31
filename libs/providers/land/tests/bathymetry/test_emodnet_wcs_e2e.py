@@ -19,7 +19,7 @@ import numpy as np
 import pytest
 
 from earthlens.earthlens import EarthLens
-from earthlens.testing import skip_live_unavailable, skip_on_upstream
+from earthlens.testing import raise_unavailable, raise_upstream
 
 pytestmark = [pytest.mark.e2e, pytest.mark.bathymetry]
 
@@ -46,7 +46,7 @@ def _wcs_reachable() -> bool:
 def _skip_when_offline() -> None:
     """Skip the live test cleanly when the EMODnet WCS host is unreachable."""
     if not _wcs_reachable():
-        skip_live_unavailable("EMODnet Bathymetry WCS unreachable (offline)")
+        raise_unavailable("EMODnet Bathymetry WCS unreachable (offline)")
 
 
 def _elevation_stats(path: Path) -> tuple[float, float]:
@@ -72,8 +72,8 @@ class TestEmodnetLiveFetch:
                 lon_lim=_LON_LIM,
                 path=str(tmp_path),
             ).download(progress_bar=False)
-        except Exception as exc:  # noqa: BLE001 - service -> skip, else re-raise
-            skip_on_upstream(exc)
+        except Exception as exc:  # noqa: BLE001 - named when the server is at fault
+            raise_upstream(exc)
 
         assert len(paths) == 1, f"expected one GeoTIFF, got {paths}"
         assert paths[0].suffix == ".tif", f"expected a .tif, got {paths[0]}"

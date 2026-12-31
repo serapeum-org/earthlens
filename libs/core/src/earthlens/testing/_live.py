@@ -1,13 +1,25 @@
-"""Live-test gating: the availability classifier, the skip helpers and the guards.
+"""Live-test results: name what went wrong, so nothing hides behind a skip.
 
-One idiom for "do not run this live test right now", so both masked-lane guards
-can tell an upstream outage from an unconfigured backend:
+A live `e2e` test depends on servers we do not run and on keys that may not be
+configured. Each of those problems gets its own result instead of `SKIPPED`:
 
-- `require_reachable` (and the `requires_host` marker that calls it) —
-  probe a host once per session and skip, prefixed, when it is unreachable.
-- `skip_on_upstream` — classify an exception a test caught itself and
-  either skip, prefixed, or re-raise it unchanged.
-- `skip_live_unavailable` — the raw prefixed skip the two above build on.
+| Result           | Raised as                  | Meaning                               |
+|------------------|----------------------------|---------------------------------------|
+| `UNAVAILABLE`    | `UpstreamUnavailableError` | the server is down or unreachable     |
+| `BLOCKED`        | `UpstreamBlockedError`     | the server refuses to serve us        |
+| `NO CREDENTIALS` | `MissingCredentialsError`  | a key is not configured               |
+| `FAILED`         | anything else              | a defect of ours, or a real change    |
+
+The first three do not fail the pytest run; they are listed at its end and
+written to the JUnit report as the `live_kind` / `live_reason` properties, which
+`.github/scripts/assert_tests_ran.py` turns into warnings.
+
+- `classify_upstream` — which of our errors a third-party exception amounts to.
+- `require_reachable` (and the `requires_host` marker) — probe a host once per
+  session, and report it when it does not answer.
+- `requires_credentials` — the marker for a test that needs a key.
+- `raise_unavailable` / `raise_upstream` / `raise_public_endpoint` — for a test
+  that judges the failure itself.
 
 Split out of the former single-module `earthlens.testing`; import from
 `earthlens.testing`, not from here.
@@ -24,6 +36,9 @@ from typing import NoReturn
 import pytest
 
 from earthlens.base import (
+    MissingCredentialsError,
+    UpstreamBlockedError,
+    UpstreamError,
     UpstreamUnavailableError,
     exception_chain,
     response_status,
@@ -32,12 +47,14 @@ from earthlens.base import (
 from earthlens.testing._tagging import tag_items_by_directory
 
 # HTTP statuses that mean "the service, not the request, is the problem":
-# 408 request timeout, 425 too early, 429 rate limited, and every 5xx. 403 is
+# 408 request timeout, 425 too early, and every 5xx. 429 is the service limiting
+# us, so it is a block rather than an outage (`_BLOCKED_HTTP_STATUS`). 403 is
 # deliberately excluded: it is ambiguous (a real auth/permission regression vs a
 # public endpoint throttling a CI runner), and masking an auth failure in a gate
 # is worse than an occasional throttle false-red — a throttled endpoint should
 # return 429 or be handled by that test.
-_TRANSIENT_HTTP_STATUS: frozenset[int] = frozenset({408, 425, 429, 500, 502, 503, 504})
+_TRANSIENT_HTTP_STATUS: frozenset[int] = frozenset({408, 425, 500, 502, 503, 504})
+_BLOCKED_HTTP_STATUS = 429
 
 # Substrings (matched case-insensitively) that mark an availability failure in a
 # wrapped or third-party exception whose type/status we cannot read directly
@@ -83,184 +100,191 @@ except ImportError:  # pragma: no cover - requests is always present under test
     _NETWORK_EXC = (ConnectionError, TimeoutError, urllib.error.URLError)
 
 
-def is_upstream_unavailable(exc: BaseException) -> str | None:
-    """Classify `exc` as an external-service availability failure, or not.
+def _verdict_from_link(link: Exception) -> tuple[UpstreamError | None, bool]:
+    """Judge one exception of a chain.
 
-    Walks the exception's cause/context chain and returns a short reason when the
-    failure looks like the upstream service being unreachable or rate-limiting the
-    caller — a connection/timeout error, an HTTP `408` / `425` / `429` / `5xx`, or
-    a known transient message such as `Empty reply from server`. It returns `None`
-    for anything else, so an assertion on the returned data, a `400`/`403`/`404`
-    (including a `urllib.error.HTTPError`, read via `.code`), or a request-shaping
-    error (for example a CDS constraint mismatch) stays a real failure.
+    Args:
+        link: The exception to judge, without looking at its cause.
+
+    Returns:
+        `(verdict, settled)` — the error it amounts to (or `None`), and whether
+        the walk should stop here. A definite HTTP answer such as a `404` settles
+        the matter with no verdict: the request reached the service.
+    """
+    verdict: UpstreamError | None = None
+    status = response_status(link)
+    if status is None:
+        # Anchored, so a response body echoed by a pytest-rewritten
+        # `AssertionError` cannot spoof a status mid-string.
+        status = status_in_message(str(link), anchored=True)
+    settled = status is not None
+    if isinstance(link, UpstreamError):
+        # The backend already judged its own failure; keep its verdict, except
+        # that a `429` is always the service limiting us.
+        blocked = (
+            isinstance(link, UpstreamBlockedError)
+            or link.status_code == _BLOCKED_HTTP_STATUS
+        )
+        cls = UpstreamBlockedError if blocked else UpstreamUnavailableError
+        verdict = cls(f"{type(link).__name__}: {link}", link.status_code)
+    elif status == _BLOCKED_HTTP_STATUS:
+        verdict = UpstreamBlockedError(f"upstream returned HTTP {status}", status)
+    elif status in _TRANSIENT_HTTP_STATUS:
+        verdict = UpstreamUnavailableError(f"upstream returned HTTP {status}", status)
+    elif status is None and isinstance(link, _NETWORK_EXC):
+        verdict = UpstreamUnavailableError(
+            f"upstream unreachable ({type(link).__name__}): {link}"
+        )
+    elif status is None and not isinstance(link, (AssertionError, ValueError)):
+        # Message-sniff only third-party/wrapped exceptions. An AssertionError
+        # (pytest rewrites its message to include response text) or a ValueError
+        # (a real request/logic error, e.g. a CRS or CDS-constraint failure)
+        # could echo a service phrase and be excused by mistake.
+        message = str(link).lower()
+        signature = next((s for s in _TRANSIENT_SIGNATURES if s in message), None)
+        if signature is not None:
+            verdict = UpstreamUnavailableError(f"upstream unavailable ({signature})")
+    return verdict, settled or verdict is not None
+
+
+def classify_upstream(exc: BaseException) -> UpstreamError | None:
+    """Return the outside-server error `exc` amounts to, or `None` for a real failure.
+
+    Third-party libraries raise their own errors for a dead or busy server, and
+    those cannot inherit from ours. This walks the exception's cause/context
+    chain and returns the matching member of our family: a connection or timeout
+    error, a `408` / `425` / `5xx`, or a known message becomes an
+    `UpstreamUnavailableError`; a `429` becomes an `UpstreamBlockedError`.
+
+    Anything else — an assertion on the returned data, a `400` / `403` / `404`, a
+    request-shaping error — stays a real failure.
 
     Args:
         exc: The exception raised by a live call.
 
     Returns:
-        A human-readable skip reason, or `None` when `exc` is not an availability
-        problem.
+        A new `UpstreamError` whose message names the signal, or `None`.
 
     Examples:
-        - A dropped connection is an availability failure, named by its type:
+        - A dropped connection means the server is unavailable:
             ```python
             >>> import requests
-            >>> from earthlens.testing import is_upstream_unavailable
-            >>> is_upstream_unavailable(requests.ConnectionError("boom"))
-            'upstream unreachable (ConnectionError)'
+            >>> from earthlens.testing import classify_upstream
+            >>> verdict = classify_upstream(requests.ConnectionError("boom"))
+            >>> verdict.kind, str(verdict)
+            ('unavailable', 'upstream unreachable (ConnectionError): boom')
 
             ```
-        - A request error is not, so it stays a real failure:
+        - A rate limit means it blocks us:
             ```python
-            >>> from earthlens.testing import is_upstream_unavailable
-            >>> is_upstream_unavailable(ValueError("does not match any constraint")) is None
+            >>> from earthlens.testing import classify_upstream
+            >>> classify_upstream(Exception("429 Client Error: Too Many Requests")).kind
+            'blocked'
+
+            ```
+        - A request error is neither:
+            ```python
+            >>> from earthlens.testing import classify_upstream
+            >>> classify_upstream(ValueError("does not match any constraint")) is None
             True
 
             ```
     """
+    verdict: UpstreamError | None = None
     for link in exception_chain(exc):
-        # A backend that already judged its own failure an availability problem
-        # raised the shared typed error; honour that verdict directly rather than
-        # re-deriving it from a status or message.
-        if isinstance(link, UpstreamUnavailableError):
-            return f"upstream unavailable ({type(link).__name__})"
-        # Status next: a `urllib.error.HTTPError` is also a `URLError` (in
-        # `_NETWORK_EXC`), so classifying it by type would skip a real 4xx as
-        # "unreachable". A definite non-transient status (400 / 403 / 404 / ...)
-        # is authoritative: the request reached the service and got a real
-        # answer, so it stays a failure and a deeper transient link (e.g. an
-        # earlier retry's connection error) does not override it. The message
-        # parse is anchored, so a response body echoed by a pytest-rewritten
-        # `AssertionError` cannot spoof a status mid-string.
-        status = response_status(link)
-        if status is None:
-            status = status_in_message(str(link), anchored=True)
-        if status is not None:
-            if status in _TRANSIENT_HTTP_STATUS:
-                return f"upstream returned HTTP {status}"
-            return None
-        if isinstance(link, _NETWORK_EXC):
-            return f"upstream unreachable ({type(link).__name__})"
-        # Message-sniff only third-party/wrapped exceptions. An AssertionError
-        # (pytest rewrites its message to include response text) or a ValueError
-        # (a real request/logic error, e.g. a CRS or CDS-constraint failure)
-        # could echo a service phrase and be skipped by mistake.
-        if isinstance(link, (AssertionError, ValueError)):
-            continue
-        message = str(link).lower()
-        for signature in _TRANSIENT_SIGNATURES:
-            if signature in message:
-                return f"upstream unavailable ({signature})"
-    return None
+        verdict, settled = _verdict_from_link(link)
+        if settled:
+            break
+    return verdict
 
 
-#: Prefix stamped on every availability-skip reason, so the session-finish guard
-#: can tell a hook-induced skip from an ordinary `pytest.skip` (missing creds, …).
-_LIVE_SKIP_PREFIX = "live e2e skipped — "
+def raise_unavailable(reason: str) -> NoReturn:
+    """Report the current live test as `UNAVAILABLE`, naming the reason.
 
-
-def skip_live_unavailable(reason: str) -> NoReturn:
-    """Skip the current live `e2e` test as an upstream-availability failure.
-
-    Stamps the same `_LIVE_SKIP_PREFIX` the automatic `pytest_runtest_call`
-    hook uses, so the masked-lane guard in `pytest_sessionfinish` still
-    counts the skip. A backend that raises a typed availability error which its
-    own e2e test catches — rather than letting the shared hook classify the raw
-    exception — calls this instead of a bare `pytest.skip`, so the guard stays
-    authoritative and a wholly-masked lane is never reported green.
+    For a test that finds out for itself that the server is not usable.
 
     Args:
-        reason: Human-readable reason, appended after the shared prefix.
+        reason: What the server did, in one line.
 
     Raises:
-        Skipped: Always — this is pytest's skip signal (never returns).
+        UpstreamUnavailableError: Always.
     """
-    pytest.skip(f"{_LIVE_SKIP_PREFIX}{reason}")
+    raise UpstreamUnavailableError(reason)
 
 
-def skip_on_upstream(exc: BaseException) -> NoReturn:
-    """Re-raise `exc` unless it is an availability failure, which skips, prefixed.
-
-    The counterpart to `require_reachable` for the case a test catches its
-    own exception: the host answered, but the call failed. Replaces the
-    `pytest.skip(f"… unavailable: {exc}")` idiom, which emits an *unprefixed*
-    skip that both masked-lane guards read as "this backend was never
-    configured" — so a transient outage is reported as a missing credential and,
-    beside passing neighbours, reddens the whole lane.
+def raise_upstream(exc: BaseException) -> NoReturn:
+    """Raise the outside-server error `exc` amounts to, or `exc` itself.
 
     Args:
         exc: The exception the test caught.
 
     Raises:
-        Skipped: When `is_upstream_unavailable` recognises `exc`.
-        BaseException: `exc` itself, unchanged, when it does not.
+        UpstreamError: When `classify_upstream` recognises `exc`, with `exc` as
+            its cause.
+        BaseException: `exc` itself, unchanged, when it is a real failure.
 
     Examples:
         ```python
-        >>> import requests
-        >>> from earthlens.testing import skip_on_upstream
+        >>> from earthlens.testing import raise_upstream
         >>> try:
-        ...     skip_on_upstream(ValueError("bad bbox"))
+        ...     raise_upstream(ValueError("bad bbox"))
         ... except ValueError as caught:
         ...     print(caught)
         bad bbox
 
         ```
     """
-    reason = is_upstream_unavailable(exc)
-    if reason is None:
+    verdict = classify_upstream(exc)
+    if verdict is None:
         raise exc
-    skip_live_unavailable(reason)
+    raise verdict from exc
 
 
-def skip_on_public_endpoint_block(exc: BaseException) -> NoReturn:
-    """Skip a *keyless* public endpoint's block, including a bare `403`.
+def raise_public_endpoint(exc: BaseException) -> NoReturn:
+    """Like `raise_upstream`, for a *keyless* service, where a `403` is a block.
 
-    `skip_on_upstream` forgives `408` / `425` / `429` / `5xx` but deliberately
-    not `403`: against an authenticated service a `403` is a real credential or
-    permission regression, and forgiving it everywhere would hide that. Against
-    an endpoint that takes *no* credentials it cannot be — there is nothing to
-    authenticate — so a `403` there is the service throttling or blacklisting
-    the caller (NOAA ERDDAP rate-limiting a CI runner, #1168; ohsome's front
-    proxy, #1025). A test that knows its endpoint is keyless calls this, so that
-    case skips with the guard prefix instead of reddening the lane.
+    `raise_upstream` leaves a `403` alone: against an authenticated service it is
+    a real credential or permission problem, and excusing it everywhere would
+    hide that. Against an endpoint that takes *no* credentials it cannot be —
+    there is nothing to authenticate — so a `403` there is the service blocking
+    the caller (NOAA ERDDAP blacklisting a CI runner, #1168; ohsome's front
+    proxy, #1025).
 
-    Only the `403` is widened. A `404`, a `400`, or a content assertion is not
-    a block, so it falls through to `skip_on_upstream` and still fails; a `429`
-    or `5xx` is forgiven there exactly as before.
+    Only the `403` is widened. A `404`, a `400`, or a content assertion still
+    fails.
 
     Args:
         exc: The exception the test caught.
 
     Raises:
-        Skipped: When the first HTTP status in `exc`'s chain is `403`, or when
-            `skip_on_upstream` recognises an availability failure.
+        UpstreamBlockedError: When the first HTTP status in `exc`'s chain is `403`.
+        UpstreamError: When `raise_upstream` recognises another server problem.
         BaseException: `exc` unchanged, when it is a real failure.
 
     Examples:
-        - A keyless endpoint answering `403` is a throttle, so it skips:
+        - A keyless endpoint answering `403` blocks us:
             ```python
             >>> import requests
-            >>> from earthlens.testing import skip_on_public_endpoint_block
+            >>> from earthlens.testing import raise_public_endpoint
             >>> resp = requests.Response()
             >>> resp.status_code = 403
             >>> err = requests.HTTPError("forbidden", response=resp)
             >>> try:
-            ...     skip_on_public_endpoint_block(err)
-            ... except BaseException as caught:
-            ...     print(type(caught).__name__)
-            Skipped
+            ...     raise_public_endpoint(err)
+            ... except Exception as caught:
+            ...     print(type(caught).__name__, "-", caught)
+            UpstreamBlockedError - public endpoint returned HTTP 403
 
             ```
         - A `404` is a real answer, not a block, so it re-raises:
             ```python
             >>> import requests
-            >>> from earthlens.testing import skip_on_public_endpoint_block
+            >>> from earthlens.testing import raise_public_endpoint
             >>> resp = requests.Response()
             >>> resp.status_code = 404
             >>> err = requests.HTTPError("missing", response=resp)
             >>> try:
-            ...     skip_on_public_endpoint_block(err)
+            ...     raise_public_endpoint(err)
             ... except requests.HTTPError as caught:
             ...     print(caught)
             missing
@@ -273,9 +297,11 @@ def skip_on_public_endpoint_block(exc: BaseException) -> NoReturn:
             status = status_in_message(str(link), anchored=True)
         if status is not None:
             if status == 403:
-                skip_live_unavailable(f"public endpoint returned HTTP {status}")
+                raise UpstreamBlockedError(
+                    f"public endpoint returned HTTP {status}", status
+                ) from exc
             break
-    skip_on_upstream(exc)
+    raise_upstream(exc)
 
 
 #: Reachability verdicts keyed on the probed target: `None` when the host
@@ -314,7 +340,7 @@ def _probe(target: str, timeout: float) -> str | None:
 
     A URL is probed with a `HEAD` and *any* HTTP answer counts as reachable —
     even a 500. Whether the service works is the test's business, and the
-    `pytest_runtest_call` hook already classifies that; this only answers
+    `pytest_runtest_makereport` hook already classifies that; this only answers
     "is the host there at all". A bare host (optionally `host:port`) is probed
     with a TCP connect.
     """
@@ -336,18 +362,15 @@ def _probe(target: str, timeout: float) -> str | None:
 
 
 def require_reachable(target: str, *, timeout: float = _PROBE_TIMEOUT) -> None:
-    """Skip the current live test, prefixed, when `target` cannot be reached.
+    """Report the current live test as `UNAVAILABLE` when `target` does not answer.
 
     The single replacement for the ~30 hand-rolled `_network_ok` / `_host_ok` /
     `_online` probes that used four transports, three timeouts and — because
     they fed a module-level `pytest.mark.skipif` — ran at *import* time, so the
-    `-m "not e2e"` lane opened real sockets during collection and the resulting
-    skip carried no prefix.
+    `-m "not e2e"` lane opened real sockets during collection.
 
     Called from inside a test (or, preferably, via the `requires_host` marker)
-    it runs only for selected tests, probes each target once per session, and
-    stamps the guard prefix so a lane masked by an outage is diagnosed as an
-    outage.
+    it runs only for selected tests and probes each target once per session.
 
     Args:
         target: A URL (`https://host/path`, probed with `HEAD`), a bare host
@@ -355,14 +378,15 @@ def require_reachable(target: str, *, timeout: float = _PROBE_TIMEOUT) -> None:
         timeout: Seconds to wait for the probe.
 
     Raises:
-        Skipped: When the target does not answer.
+        UpstreamUnavailableError: When the target does not answer.
 
     Examples:
         ```python
         >>> import pytest
+        >>> from earthlens.base import UpstreamUnavailableError
         >>> from earthlens.testing import require_reachable, reset_reachability_cache
         >>> reset_reachability_cache({"down.invalid": "down.invalid unreachable"})
-        >>> with pytest.raises(BaseException, match="live e2e skipped"):
+        >>> with pytest.raises(UpstreamUnavailableError, match="unreachable"):
         ...     require_reachable("down.invalid")
         >>> reset_reachability_cache()
 
@@ -372,7 +396,7 @@ def require_reachable(target: str, *, timeout: float = _PROBE_TIMEOUT) -> None:
         _PROBE_CACHE[target] = _probe(target, timeout)
     reason = _PROBE_CACHE[target]
     if reason is not None:
-        skip_live_unavailable(reason)
+        raise_unavailable(reason)
 
 
 def reset_reachability_cache(seed: dict[str, str | None] | None = None) -> None:
@@ -393,8 +417,7 @@ def require_marked_hosts(request: pytest.FixtureRequest) -> None:
 
     Lets a live test keep the one-line decorator ergonomics of the `skipif`
     idiom it replaces — `@pytest.mark.requires_host("wgms.ch")` — while the
-    probe happens at run time, for selected tests only, and skips with the
-    guard prefix.
+    probe happens at run time, for selected tests only.
 
     Args:
         request: pytest's request object, for the item's markers.
@@ -420,36 +443,179 @@ _SOCKET_BLOCKED_HELP = (
 )
 
 
+#: The result of a live test whose credentials are not configured.
+_NO_CREDENTIALS = "no credentials"
+
+#: The results that name a problem instead of failing the run, in print order.
+_LIVE_KINDS: tuple[str, ...] = (
+    UpstreamUnavailableError.kind,
+    UpstreamBlockedError.kind,
+    _NO_CREDENTIALS,
+)
+
+#: Longest reason carried into a report line; the full traceback stays in the
+#: JUnit report.
+_REASON_LIMIT = 300
+
+
+@pytest.hookimpl(tryfirst=True)
+def pytest_runtest_setup(item: pytest.Item) -> None:
+    """Report a live test whose key is not configured, before any fixture runs.
+
+    Reads `@pytest.mark.requires_credentials(available, reason="KEY is not set")`,
+    the replacement for `skipif(not _HAVE_KEY, ...)`.
+
+    Args:
+        item: The test about to be set up.
+
+    Raises:
+        MissingCredentialsError: When a marker on the test says its credentials
+            are not available.
+    """
+    for marker in item.iter_markers("requires_credentials"):
+        if not marker.args[0]:
+            raise MissingCredentialsError(marker.kwargs["reason"])
+
+
 @pytest.hookimpl(wrapper=True)
 def pytest_runtest_call(item: pytest.Item) -> Generator[None, object, object]:
-    """Turn an upstream-availability failure in a live `e2e` test into a skip.
+    """Say what to do when a non-live test tried to open a socket.
 
-    A live end-to-end test asserts against a real external service; when that
-    service is down, throttling, or refusing the CI runner the test should report
-    `skipped`, not `failed`. This wrapper inspects the exception a `e2e`-marked
-    test raises and, when `is_upstream_unavailable` recognises it, re-raises it as
-    a skip. Every other failure — and every non-`e2e` test — propagates unchanged.
-
-    It also rewrites pytest-socket's `SocketBlockedError` into a message that
-    says what to do about it, since that error arrives in the lane where the
-    author is least likely to know the lane blocks sockets at all.
+    Rewrites pytest-socket's `SocketBlockedError`, since that error arrives in the
+    lane where the author is least likely to know the lane blocks sockets at all.
 
     Args:
         item: The test item pytest is about to run.
 
     Returns:
-        The wrapped hook's result for a passing or non-availability outcome.
+        The wrapped hook's result.
+
+    Raises:
+        RuntimeError: With the instructions, when the socket block fired.
     """
     try:
         return (yield)
     except Exception as exc:  # noqa: BLE001 - inspect any test failure, then re-raise
-        if item.get_closest_marker("e2e") is not None:
-            reason = is_upstream_unavailable(exc)
-            if reason is not None:
-                pytest.skip(f"{_LIVE_SKIP_PREFIX}{reason}")
-        elif _is_socket_blocked(exc):
+        if item.get_closest_marker("e2e") is None and _is_socket_blocked(exc):
             raise RuntimeError(_SOCKET_BLOCKED_HELP.format(nodeid=item.nodeid)) from exc
         raise
+
+
+def _may_meet_a_server(item: pytest.Item) -> bool:
+    """Return whether an outside server can be the cause of this test's failure.
+
+    True for a live `e2e` test, and for a `vcr` replay: one SDK
+    (`copernicusmarine`) still asks its live catalogue during a replay.
+    """
+    return any(item.get_closest_marker(name) is not None for name in ("e2e", "vcr"))
+
+
+def _live_result(exc: BaseException) -> tuple[str, str] | None:
+    """Return the `(kind, reason)` a live test's exception amounts to.
+
+    Args:
+        exc: What the test, or one of its fixtures, raised.
+
+    Returns:
+        The kind and a one-line reason, or `None` for a real failure.
+    """
+    verdict = classify_upstream(exc)
+    if verdict is not None:
+        found = verdict.kind, str(verdict)
+    elif isinstance(exc, MissingCredentialsError):
+        found = _NO_CREDENTIALS, str(exc)
+    else:
+        found = None
+    if found is not None:
+        kind, text = found
+        found = kind, " ".join(text.split())[:_REASON_LIMIT]
+    return found
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_makereport(
+    item: pytest.Item, call: pytest.CallInfo[None]
+) -> Generator[None, pytest.TestReport, pytest.TestReport]:
+    """Give a live test its real result: unavailable, blocked or no credentials.
+
+    Covers the setup phase as well as the test, so an outage met by a fixture is
+    named too. A unit test is never excused.
+
+    Args:
+        item: The test the report belongs to.
+        call: The phase that just ran, with the exception it raised.
+
+    Returns:
+        The report, carrying `live_kind` and `live_reason` when a server or a
+        missing key is the cause.
+    """
+    report = yield
+    if (
+        report.failed
+        and call.excinfo is not None
+        and _may_meet_a_server(item)
+        and getattr(report, "live_kind", None) is None
+    ):
+        found = _live_result(call.excinfo.value)
+        if found is not None:
+            kind, reason = found
+            setattr(report, "live_kind", kind)
+            setattr(report, "live_reason", reason)
+            # On the item: the JUnit writer reads them off the teardown report.
+            item.user_properties.extend([("live_kind", kind), ("live_reason", reason)])
+    return report
+
+
+def _live_kind(report: object) -> str | None:
+    """Return the live result of a failed report, or `None` for any other report."""
+    kind = getattr(report, "live_kind", None)
+    return kind if getattr(report, "failed", False) else None
+
+
+def pytest_report_teststatus(
+    report: pytest.TestReport,
+) -> tuple[str, str, tuple[str, dict[str, bool]]] | None:
+    """Print a live result by its own name instead of `FAILED` or `ERROR`.
+
+    Args:
+        report: The report pytest is about to print.
+
+    Returns:
+        The category, letter and word to print, or `None` to leave it to pytest.
+    """
+    kind = _live_kind(report)
+    status = None
+    if kind is not None:
+        status = kind, kind[0].upper(), (kind.upper(), {"yellow": True})
+    return status
+
+
+#: Marks that a session-level hook already ran, so importing it into every member
+#: conftest cannot fire it more than once.
+_SUMMARY_SHOWN = pytest.StashKey[bool]()
+
+
+def pytest_terminal_summary(
+    terminalreporter: pytest.TerminalReporter, config: pytest.Config
+) -> None:
+    """List every live test that met a server problem or a missing key.
+
+    Args:
+        terminalreporter: Where the lines go.
+        config: The session config, used to print the list once.
+    """
+    if config.stash.get(_SUMMARY_SHOWN, False):
+        return
+    config.stash[_SUMMARY_SHOWN] = True
+    lines = [
+        f"{kind.upper()} {report.nodeid}: {report.live_reason}"
+        for kind in _LIVE_KINDS
+        for report in terminalreporter.stats.get(kind, [])
+    ]
+    if lines:
+        terminalreporter.section("live tests that could not reach a verdict")
+        for line in lines:
+            terminalreporter.write_line(line, yellow=True)
 
 
 #: Reason stamped on a quarantined test's skip, so a reader of the log knows the
@@ -488,65 +654,25 @@ def pytest_collection_modifyitems(
             item.add_marker(skip)
 
 
-def _skip_reason(report: pytest.TestReport) -> str:
-    """Return a skip report's reason text (`longrepr` is a `(path, line, reason)`)."""
-    longrepr = getattr(report, "longrepr", None)
-    if isinstance(longrepr, tuple) and len(longrepr) == 3:
-        return str(longrepr[2])
-    return str(longrepr or "")
-
-
-#: Marks that the masked-lane guard already ran this session, so importing the
-#: hook into every member conftest cannot fire it more than once.
-_GUARD_RAN = pytest.StashKey[bool]()
-
-
 def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
-    """Fail a lane whose every e2e test was availability-skipped (masked-run guard).
+    """Do not fail a run whose only problems are servers or missing keys.
 
-    The per-test hook turns a flaky-upstream failure into a skip, which is the
-    right call when *some* of a lane's tests still ran. But if a lane collected
-    tests, nothing succeeded, and at least one test was skipped for upstream
-    unavailability, the whole lane is masked — a green report that exercised
-    nothing. That is the worst case the skip behaviour can produce, so convert an
-    otherwise-passing session into a failure. Ordinary skips (missing credentials,
-    marker gates) do not carry the availability prefix, so an
-    all-skipped-for-other-reasons run stays green.
-
-    Scope: this is a *session*-level hook, so its "did anything succeed?" check
-    reads session-global stats. That is exact for the shipped CI model, where each
-    lane runs exactly one member per session (`pytest libs/providers/<theme>` /
-    `pytest libs/core`). In a combined repo-root run across all members a pass in
-    one member would hide another's masking — acceptable because the guard is a
-    per-lane CI safety net, not a local-run gate. It relies on the terminal
-    reporter (always present under CI's `-rs -v`); a `-p no:terminal` run disables
-    it, which is fine for an advisory net. A session stash key keeps it single-shot
-    even though every member conftest imports it.
+    A real failure anywhere in the run keeps its exit code, and so does a
+    collection error. Whether a missing key is acceptable is decided by
+    `.github/scripts/assert_tests_ran.py`, which knows the declared exceptions.
 
     Args:
         session: The finished pytest session.
         exitstatus: The exit code pytest computed for the run.
     """
-    if exitstatus != pytest.ExitCode.OK or session.stash.get(_GUARD_RAN, False):
-        return
-    session.stash[_GUARD_RAN] = True
     reporter = session.config.pluginmanager.getplugin("terminalreporter")
-    if reporter is None:
+    if exitstatus != pytest.ExitCode.TESTS_FAILED or reporter is None:
         return
-    # xpassed / xfailed also mean a test ran to a non-skip outcome, so they count
-    # as "something succeeded" and must not be treated as a masked lane.
-    if any(reporter.stats.get(kind) for kind in ("passed", "xpassed", "xfailed")):
-        return
-    masked = sum(
-        1
-        for report in reporter.stats.get("skipped", [])
-        if _LIVE_SKIP_PREFIX in _skip_reason(report)
-    )
-    if masked:
-        session.exitstatus = pytest.ExitCode.TESTS_FAILED
-        reporter.write_line(
-            f"ERROR: all e2e tests were skipped for upstream availability "
-            f"({masked} skip(s)) and none passed — failing the lane so a wholly "
-            "masked run does not report green.",
-            red=True,
-        )
+    failed = [
+        report
+        for reports in reporter.stats.values()
+        for report in reports
+        if getattr(report, "failed", False)
+    ]
+    if failed and all(_live_kind(report) is not None for report in failed):
+        session.exitstatus = pytest.ExitCode.OK

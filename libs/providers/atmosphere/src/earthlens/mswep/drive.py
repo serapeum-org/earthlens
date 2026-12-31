@@ -33,6 +33,8 @@ from typing import TYPE_CHECKING, Any
 
 from loguru import logger
 
+from earthlens.base import UpstreamBlockedError
+
 if TYPE_CHECKING:
     from earthlens.mswep.catalog import Catalog
 
@@ -234,7 +236,7 @@ class DriveTransportError(Exception):
     """Base for Drive transport failures the backend classifies."""
 
 
-class DownloadQuotaExceededError(DriveTransportError):
+class DownloadQuotaExceededError(DriveTransportError, UpstreamBlockedError):
     """Raised when Drive refuses a file for exceeding its download quota.
 
     Drive caps downloads **per file**, counted across everyone who holds
@@ -250,7 +252,7 @@ class DownloadQuotaExceededError(DriveTransportError):
     """
 
 
-class RateLimitedError(DriveTransportError):
+class RateLimitedError(DriveTransportError, UpstreamBlockedError):
     """Raised when Drive throttles the caller and retries are exhausted.
 
     Distinct from `DownloadQuotaExceededError`: this one *is*

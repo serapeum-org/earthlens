@@ -3,7 +3,7 @@
 Hits the real keyed NREL/NLR Developer Network CSV API, so these are gated on
 the `e2e` marker, a network-reachability check, *and* the presence of the
 `NREL_API_KEY` + `NREL_EMAIL` credentials in the environment (a default
-`pytest` run, or a run without credentials, skips them cleanly). They catch an
+`pytest` run does not select them, and a run without credentials says so). They catch an
 `A1` host / endpoint / param / CSV-layout mis-pin that the offline fixture
 tests cannot.
 
@@ -30,10 +30,10 @@ _LON = -105.18
 
 
 _HAVE_CREDS = bool(os.environ.get("NREL_API_KEY") and os.environ.get("NREL_EMAIL"))
-#: Reachability and credentials are separate gates: an unreachable host is an
-#: availability skip the masked-lane guards must see as one, while a missing
-#: credential is a configuration skip they must not.
-_gate = pytest.mark.skipif(not _HAVE_CREDS, reason="NREL_API_KEY / NREL_EMAIL not set")
+#: Reachability and credentials are separate gates, so each gets its own result.
+_gate = pytest.mark.requires_credentials(
+    _HAVE_CREDS, reason="NREL_API_KEY / NREL_EMAIL not set"
+)
 
 
 @_gate

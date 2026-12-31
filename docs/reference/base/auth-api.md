@@ -18,6 +18,8 @@ credentials, see [Authentication examples](../../examples/authentication.md).
 
 ::: earthlens.base.AuthenticationError
 
+::: earthlens.base.MissingCredentialsError
+
 ## S3 credentials
 
 Used by the two backends that resolve AWS credentials through this helper — `amazon-s3` (ERA5 and the other

@@ -3,8 +3,8 @@
 Hits the real CDSE openEO backend, which needs an authenticated OIDC session:
 either a refresh token cached on disk (`~/.openeo/`) from a prior interactive
 login, or `OPENEO_CLIENT_ID` / `OPENEO_CLIENT_SECRET` for the headless
-client-credentials flow. The test skips cleanly when neither is present, so the
-default `-m "not e2e"` run (and CI without secrets) never fails on it.
+client-credentials flow. The test reports `NO CREDENTIALS` when neither is
+present.
 
 CI / headless setup: register an OIDC service account on CDSE and set
 `OPENEO_CLIENT_ID` + `OPENEO_CLIENT_SECRET` (see
@@ -35,7 +35,7 @@ def _has_credentials() -> bool:
     return _OPENEO_HOME.exists() and any(_OPENEO_HOME.rglob("refresh-tokens.json"))
 
 
-_SKIP_REASON = (
+_NO_CREDENTIALS_REASON = (
     "no openEO OIDC credentials (set OPENEO_CLIENT_ID/SECRET, OPENEO_REFRESH_TOKEN, "
     "or sign in once interactively to cache a refresh token in ~/.openeo)"
 )
@@ -43,7 +43,7 @@ _SKIP_REASON = (
 
 @pytest.mark.openeo
 @pytest.mark.e2e
-@pytest.mark.skipif(not _has_credentials(), reason=_SKIP_REASON)
+@pytest.mark.requires_credentials(_has_credentials(), reason=_NO_CREDENTIALS_REASON)
 class TestOpeneoE2E:
     """A tiny live NDVI pull against CDSE openEO."""
 

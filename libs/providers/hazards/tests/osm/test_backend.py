@@ -620,91 +620,35 @@ class TestOhsomeRoute:
         assert err.body_preview.startswith("<html>"), f"got {err.body_preview!r}"
 
 
-class TestE2ESkipHelper:
-    """The e2e `_skip_on_network` decides skip-vs-fail from the typed error."""
+class TestOhsomeErrorFamily:
+    """What each ohsome error says about whose problem it is."""
 
-    def test_skips_on_server_error(self):
-        """A 5xx OhsomeUnavailableError skips the lane rather than failing (#790)."""
-        from _pytest.outcomes import Skipped
+    @pytest.mark.parametrize("status", [403, 429])
+    def test_a_refusal_is_a_block(self, status):
+        """The keyless endpoint refusing us is `blocked`, under either parent."""
+        from earthlens.base import UpstreamBlockedError
+        from earthlens.osm import OhsomeBlockedError, OhsomeUnavailableError
+        from earthlens.testing import classify_upstream
 
+        refused = OhsomeBlockedError("refused", status_code=status)
+        assert isinstance(refused, (UpstreamBlockedError, OhsomeUnavailableError))
+        assert classify_upstream(refused).kind == "blocked"
+
+    def test_a_server_error_is_an_outage(self):
+        """A 5xx that outlived the retries is `unavailable` (#790)."""
         from earthlens.osm import OhsomeUnavailableError
+        from earthlens.testing import classify_upstream
 
-        from .test_osm_e2e import _skip_on_network
+        outage = OhsomeUnavailableError("outage", status_code=503, body_preview="x")
+        assert classify_upstream(outage).kind == "unavailable"
+        assert outage.body_preview == "x"
 
-        outage = OhsomeUnavailableError("outage", status_code=503)
-        with pytest.raises(Skipped):
-            _skip_on_network(outage)
+    def test_an_unreadable_answer_stays_a_failure(self):
+        """A bare non-JSON answer is not blamed on the server (#1088)."""
+        from earthlens.osm import OhsomeResponseError
+        from earthlens.testing import classify_upstream
 
-    def test_skips_on_throttle(self):
-        """A 403 OhsomeUnavailableError still skips (issue #1025 behaviour)."""
-        from _pytest.outcomes import Skipped
-
-        from earthlens.osm import OhsomeUnavailableError
-
-        from .test_osm_e2e import _skip_on_network
-
-        throttled = OhsomeUnavailableError("throttled", status_code=403)
-        with pytest.raises(Skipped):
-            _skip_on_network(throttled)
-
-    def test_reraises_a_genuine_error(self):
-        """A non-throttle, non-outage error re-raises and fails the lane."""
-        from .test_osm_e2e import _skip_on_network
-
-        genuine = ValueError("boom")
-        with pytest.raises(ValueError, match="boom"):
-            _skip_on_network(genuine)
-
-    def test_does_not_skip_on_non_transient_status(self):
-        """A non-transient-status OhsomeUnavailableError re-raises, not skipped."""
-        from earthlens.osm import OhsomeUnavailableError
-
-        from .test_osm_e2e import _skip_on_network
-
-        unexpected = OhsomeUnavailableError("odd", status_code=404)
-        with pytest.raises(OhsomeUnavailableError):
-            _skip_on_network(unexpected)
-
-    def test_skips_at_upper_5xx_boundary(self):
-        """The top of the 5xx range (599) still skips."""
-        from _pytest.outcomes import Skipped
-
-        from earthlens.osm import OhsomeUnavailableError
-
-        from .test_osm_e2e import _skip_on_network
-
-        top = OhsomeUnavailableError("outage", status_code=599)
-        with pytest.raises(Skipped):
-            _skip_on_network(top)
-
-    def test_does_not_skip_at_600(self):
-        """Just past the 5xx range (600) re-raises, not skipped."""
-        from earthlens.osm import OhsomeUnavailableError
-
-        from .test_osm_e2e import _skip_on_network
-
-        past = OhsomeUnavailableError("odd", status_code=600)
-        with pytest.raises(OhsomeUnavailableError):
-            _skip_on_network(past)
-
-    def test_shared_hook_does_not_mask_deliberate_failures(self):
-        """The shared classifier fails what `_skip_on_network` re-raises (#1088)."""
-        # A non-transient OhsomeUnavailableError (404/600) or a bare non-JSON
-        # OhsomeResponseError that _skip_on_network re-raises reaches the shared
-        # pytest_runtest_call hook, which classifies via is_upstream_unavailable;
-        # that must return None (fail), else a real ohsome request-shape
-        # regression is masked as a skip.
-        from earthlens.osm import OhsomeResponseError, OhsomeUnavailableError
-        from earthlens.testing import is_upstream_unavailable
-
-        non_transient = OhsomeUnavailableError("bad filter", status_code=404)
-        beyond_5xx = OhsomeUnavailableError("odd", status_code=600)
-        non_json = OhsomeResponseError("non-JSON maintenance page")
-        assert is_upstream_unavailable(non_transient) is None, "404 must stay a failure"
-        assert is_upstream_unavailable(beyond_5xx) is None, "600 must stay a failure"
-        assert is_upstream_unavailable(non_json) is None, (
-            "bare body must stay a failure"
-        )
+        assert classify_upstream(OhsomeResponseError("not JSON", 404)) is None
 
 
 class TestDownloadContract:

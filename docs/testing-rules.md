@@ -6,7 +6,7 @@ depends on someone remembering.
 
 | # | Rule | Enforced by |
 |---|------|-------------|
-| `R1` | A live test's unavailability skip **must** carry the guard prefix — via `@pytest.mark.requires_host(...)`, `require_reachable` or `skip_on_upstream`, never a bare `pytest.skip` or a reachability `skipif` | `TestAvailabilitySkipsCarryTheGuardPrefix` |
+| `R1` | A live test **never skips** for an outage or a missing key. A server problem goes through `@pytest.mark.requires_host(...)`, `raise_upstream` or `raise_unavailable`; a key goes through `@pytest.mark.requires_credentials(...)` | `TestLiveProblemsAreNamedNotSkipped` |
 | `R2` | **No network at module scope** in a test file. A probe goes behind `requires_host` or an autouse fixture | `TestNoImportTimeNetworkProbes` + `--disable-socket` |
 | `R3` | A non-`e2e` test may not open a socket. Fake the transport, replay a cassette, use an emulator on loopback, or mark it `e2e` | `--disable-socket --allow-unix-socket --allow-hosts=127.0.0.1,::1` |
 | `R4` | A missing optional SDK is a **skip** (`pytest.importorskip`) or irrelevant (a `sys.modules` fake) — never a collection error | `TestOptionalSdkAbsenceIsASkip` |
@@ -19,10 +19,20 @@ depends on someone remembering.
 
 ## Why each one
 
-**`R1` — the prefix is the whole design.** A skip whose reason starts with `live e2e skipped — ` means *upstream
-was down*; any other skip means *this backend was never configured*. Both masked-lane guards read that
-distinction, so a skip without the prefix makes an outage look like a missing credential — and, beside passing
-neighbours, reddens the whole lane with advice to supply a credential that does not exist.
+**`R1` — `SKIPPED` hides the reason.** A server that is down, a server that blocks us and a key nobody configured
+need three different reactions, and a skip shows none of them. So a live test gets the result that names its
+problem:
+
+| Result | Raised as | Effect on the lane |
+|---|---|---|
+| `UNAVAILABLE` | `UpstreamUnavailableError` | a warning |
+| `BLOCKED` | `UpstreamBlockedError` | a warning |
+| `NO CREDENTIALS` | `MissingCredentialsError` | red, unless the backend is declared in `assert_tests_ran.py` with a reason |
+| `FAILED` | anything else | red |
+
+`UpstreamError` is the parent of the first two. Errors of other libraries cannot inherit from it, so
+`classify_upstream` decides which of the two they amount to. A `403` counts as a block only for a service that takes
+no key (`raise_public_endpoint`); with a key it can be a permission problem of ours, so it fails.
 
 **`R2` — `-m` deselects after collection.** Collection imports every module, so a probe at module scope runs in
 the unit lane too. Decorator expressions count: `@pytest.mark.skipif(not _probe(), ...)` is evaluated at
@@ -74,7 +84,7 @@ to record against.
 |------|-----------|------------------|
 | 1. no network | the default. Fakes on the `requests` seam | `fake_http` / `FakeResponse` from `earthlens.testing` |
 | 2. offline, real wire | a recorded exchange or an in-process service | `@pytest.mark.vcr` (cassette) or the `s3_emulator` fixture |
-| 3. live | the real provider, credentials and all | `@pytest.mark.e2e` plus `@pytest.mark.requires_host(...)` |
+| 3. live | the real provider, credentials and all | `@pytest.mark.e2e` plus `@pytest.mark.requires_host(...)` / `requires_credentials(...)` |
 
 Tier 2 is the one to reach for when a hand-written double would have to guess at the provider's behaviour —
 the error body, the pagination envelope, the exact `ClientError` code. Those guesses are where the doubles

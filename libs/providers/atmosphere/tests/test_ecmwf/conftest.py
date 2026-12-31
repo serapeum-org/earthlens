@@ -14,8 +14,7 @@ Holds the shared pieces every test in this directory needs:
   without going through cdsapi or the file system.
 * `download_within_budget` — wraps a **live** retrieve in a
   wall-clock budget so one wedged job cannot consume the whole e2e
-  lane, skips (via `earthlens.testing.skip_live_unavailable`)
-  when the store is throttling, and re-raises anything else. Every
+  lane, and re-raises what the store or the code raised. Every
   live retrieve in this directory goes through it.
 """
 
@@ -30,9 +29,8 @@ from unittest.mock import MagicMock
 import pandas as pd
 import pytest
 
-from earthlens.base import SpatialExtent, TemporalExtent
-from earthlens.ecmwf import ECMWF, CadsUnavailableError, Variable
-from earthlens.testing import skip_live_unavailable
+from earthlens.base import SpatialExtent, TemporalExtent, UpstreamBlockedError
+from earthlens.ecmwf import ECMWF, Variable
 
 #: The `ecmwf` extra is optional, so a missing `cdsapi` skips this module
 #: rather than erroring the whole directory's collection.
@@ -105,25 +103,20 @@ def download_within_budget():
     Live CDS retrieves sit in a server-side queue whose wait is unbounded; a
     single stuck job (the recurring queue-hang class) would otherwise burn the
     whole 45-minute e2e lane and cancel every following test. This runs the
-    download on a daemon thread and fails the test if it overruns the budget,
-    so one wedged retrieve costs only its own budget rather than the lane.
+    download on a daemon thread and reports the test as `BLOCKED` if it overruns
+    the budget, so one wedged retrieve costs only its own budget, not the lane.
 
     Accepts either an object exposing `download()` (an `EarthLens` / backend
     instance) or a zero-argument callable, so a test driving `_api()` directly
     is guarded the same way as one going through the facade.
 
-    A `CadsUnavailableError` **skips** rather than fails: the store refused to
-    queue the job on its per-dataset limit, which says nothing about the code
-    under test and clears on its own. The skip goes through
-    `earthlens.testing.skip_live_unavailable` so it carries the shared
-    availability stamp — a bare `pytest.skip` is invisible to the masked-lane
-    guard, and a store-wide throttle would then report a lane green having
-    exercised nothing.
+    A store that refuses the job raises `CadsBlockedError`, which the shared rule
+    in `earthlens.testing` reports as `BLOCKED` rather than as a failure.
 
     Returns:
         Callable[..., Any]: A `run(work, budget_s=900.0)` helper that returns
-        the retrieve result, re-raises any error it raised, or fails the test
-        if the budget elapses first.
+        the retrieve result, re-raises any error it raised, or raises
+        `UpstreamBlockedError` if the budget elapses first.
     """
 
     def _run(work, budget_s: float = 900.0):
@@ -163,16 +156,12 @@ def download_within_budget():
                     if worker.is_alive()
                     else ""
                 )
-                pytest.fail(
-                    f"live retrieve exceeded the {budget_s:.0f}s budget "
-                    f"(CDS queue hang); failing fast so the e2e lane "
-                    f"survives{stray}"
+                raise UpstreamBlockedError(
+                    f"the CDS queue did not serve the retrieve within "
+                    f"{budget_s:.0f}s{stray}"
                 )
         if "exc" in box:
-            exc = box["exc"]
-            if isinstance(exc, CadsUnavailableError):
-                skip_live_unavailable(f"CADS store is throttling this account: {exc}")
-            raise exc
+            raise box["exc"]
         return box["out"]
 
     return _run

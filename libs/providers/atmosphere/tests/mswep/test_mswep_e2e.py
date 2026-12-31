@@ -7,11 +7,11 @@ GloH2O request form must be approved (one form per product,
 plus a credential must be configured — see
 `docs/reference/mswep/authentication.md`.
 
-The tests `skip` rather than fail when that configuration is absent, so
-a contributor without access still gets a green run. That is a
-deliberate exception to the repo's marker-not-environment rule: the
-marker decides whether the tests are *selected*, and the skip only
-reports that the selected tests cannot run on this machine.
+Without that configuration the tests report `NO CREDENTIALS`, so a
+contributor without access still gets a green run and sees why. That is a
+deliberate exception to the repo's marker-not-environment rule: the `e2e`
+marker decides whether the tests are *selected*, and `requires_credentials`
+only reports that the selected tests cannot run on this machine.
 
 Configure with `$MSWEP_DRIVE_FOLDER` (the shared folder id — which is
 the version root) plus any credential: `$MSWEP_TOKEN_FILE`,
@@ -56,8 +56,8 @@ def _configured() -> bool:
     return bool(os.getenv(FOLDER_ID_ENV)) and _has_credential()
 
 
-requires_share = pytest.mark.skipif(
-    not _configured(),
+requires_share = pytest.mark.requires_credentials(
+    _configured(),
     reason=(
         f"no approved GloH2O share configured: set ${FOLDER_ID_ENV} plus a "
         f"credential (${TOKEN_FILE_ENV}, ${RCLONE_REMOTE_ENV}, or ADC via "
@@ -74,8 +74,8 @@ VERSION = os.getenv("MSWEP_E2E_VERSION", "3.16")
 SELFTEST_FOLDER = os.getenv("MSWEP_SELFTEST_FOLDER")
 SELFTEST_FILE = os.getenv("MSWEP_SELFTEST_FILE")
 
-requires_self_owned_share = pytest.mark.skipif(
-    not (SELFTEST_FOLDER and SELFTEST_FILE and _has_credential()),
+requires_self_owned_share = pytest.mark.requires_credentials(
+    bool(SELFTEST_FOLDER and SELFTEST_FILE and _has_credential()),
     reason=(
         "A3 self-owned-share check not configured: set $MSWEP_SELFTEST_FOLDER "
         "to a Drive folder id shared with your own account, $MSWEP_SELFTEST_FILE "
@@ -132,8 +132,8 @@ def test_output_mirrors_the_version_root(tmp_path):
 
 
 @requires_share
-@pytest.mark.skipif(
-    not os.getenv("MSWX_DRIVE_FOLDER"),
+@pytest.mark.requires_credentials(
+    bool(os.getenv("MSWX_DRIVE_FOLDER")),
     reason="set $MSWX_DRIVE_FOLDER to an approved MSWX share to test forecasts",
 )
 def test_downloads_a_forecast_ensemble(tmp_path):

@@ -9,12 +9,12 @@ Run with:
     pixi run -e dev pytest -m "drought and e2e" tests/drought
 
 Each test first checks its source host is reachable and serving real data and
-skips cleanly otherwise (the USDM / Copernicus endpoints are normally up).
+reports it as unavailable otherwise (the USDM / Copernicus endpoints are normally up).
 `digital.csic.es` fronts SPEIbase with an Anubis proof-of-work wall that only
 challenges browser-like (`Mozilla…`) User-Agents; the backend and the
 reachability probe both send a plain `earthlens-…` UA, so the wall passes the
-raw NetCDF through and the SPEIbase test runs — the skip is a network-outage
-guard, not an expected bot-wall.
+raw NetCDF through and the SPEIbase test runs — an `UNAVAILABLE` there is
+a real outage, not an expected bot-wall.
 """
 
 from __future__ import annotations
@@ -26,7 +26,7 @@ from pathlib import Path
 import pytest
 
 from earthlens.earthlens import EarthLens
-from earthlens.testing import skip_live_unavailable
+from earthlens.testing import raise_unavailable
 
 # A recent USDM week: snap to a Tuesday whose Thursday release has rolled out.
 # Two weeks back is comfortably released regardless of the weekday today.
@@ -60,7 +60,7 @@ class TestUsdmLive:
         if not _reachable(
             "https://droughtmonitor.unl.edu/data/json/usdm_20250617.json"
         ):
-            skip_live_unavailable("USDM host unreachable")
+            raise_unavailable("USDM host unreachable")
         fc = EarthLens(
             data_source="usdm",
             dataset="usdm",
@@ -90,7 +90,7 @@ class TestEdoLive:
     def test_edo_spaST_returns_geotiff(self, tmp_path: Path):
         """An EDO SPI ERA5 short-term coverage downloads as a pyramids-openable TIFF."""
         if not _reachable(self._EDO_PROBE, want_binary=True):
-            skip_live_unavailable(
+            raise_unavailable(
                 "Copernicus EDO WCS endpoint unreachable / not serving data"
             )
         paths = EarthLens(
@@ -122,7 +122,7 @@ class TestEdoLive:
         """
         probe = self._EDO_PROBE.replace("coverageID=spaST&CRS", "coverageID=smian&CRS")
         if not _reachable(probe, want_binary=True):
-            skip_live_unavailable(
+            raise_unavailable(
                 "Copernicus EDO/GDO WCS endpoint unreachable / not serving data"
             )
         paths = EarthLens(
@@ -147,14 +147,14 @@ class TestSpeibaseLive:
 
         `digital.csic.es` fronts the bitstream with an Anubis wall that only
         challenges `Mozilla…` User-Agents; the plain `earthlens-…` UA passes
-        through, so this normally runs. The reachability guard only skips on a
+        through, so this normally runs. The reachability guard only fires on a
         genuine network outage (or a non-NetCDF body).
         """
         from earthlens.drought import Catalog
 
         endpoint = Catalog().get("speibase-12").endpoint
         if not _reachable(endpoint, want_binary=True):
-            skip_live_unavailable(
+            raise_unavailable(
                 "SPEIbase host unreachable (digital.csic.es did not serve NetCDF "
                 "from this network)"
             )
@@ -220,14 +220,14 @@ def test_all_edo_wcs_coverages_are_advertised_live():
     try:
         response = requests.get(caps_url, timeout=120)
     except requests.RequestException as exc:
-        skip_live_unavailable(f"Copernicus drought WCS unreachable: {exc}")
+        raise_unavailable(f"Copernicus drought WCS unreachable: {exc}")
     if response.status_code >= 400:
-        skip_live_unavailable(
+        raise_unavailable(
             f"Copernicus drought WCS GetCapabilities returned {response.status_code}"
         )
     advertised = {m.strip() for m in re.findall(r"CoverageId>([^<]+)<", response.text)}
     if not advertised:
-        skip_live_unavailable("Copernicus drought WCS advertised no coverages")
+        raise_unavailable("Copernicus drought WCS advertised no coverages")
     missing = sorted(
         f"{ds.id} ({ds.coverage})"
         for ds in Catalog().datasets.values()

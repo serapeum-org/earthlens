@@ -15,8 +15,8 @@ Geostationary products cover the whole disk regardless of bbox, and the
 collection has a 15-min cadence, so the test fetches a **single** product
 (not the whole window) to keep the download bounded. A download that
 returns HTTP 403 means the account has valid credentials but has not
-accepted that collection's EUMETSAT licence — that is an account-side
-configuration, not a code regression, so it is reported as a skip.
+accepted that collection's EUMETSAT licence; the test fails, because only we
+can accept it.
 """
 
 from __future__ import annotations
@@ -36,15 +36,13 @@ _HAVE_CREDS = bool(
 
 # The cloud mask has a short publication latency; probe a couple of days back
 # so the window is comfortably populated regardless of the exact run time.
-_PROBE_DATE = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=3)).strftime(
-    "%Y-%m-%d"
-)
+_PROBE_DATE = (dt.datetime.now(dt.UTC) - dt.timedelta(days=3)).strftime("%Y-%m-%d")
 
 
 @pytest.mark.e2e
 @pytest.mark.eumetsat
-@pytest.mark.skipif(
-    not _HAVE_CREDS,
+@pytest.mark.requires_credentials(
+    _HAVE_CREDS,
     reason="set EUMETSAT_CONSUMER_KEY / EUMETSAT_CONSUMER_SECRET to run live EUMETSAT e2e tests",
 )
 class TestEumetsatLiveFetch:
@@ -55,7 +53,7 @@ class TestEumetsatLiveFetch:
 
         Fetches a single MSG cloud-mask product (not the whole window) so the
         download stays small. A 403 on the fetch means the account has not
-        accepted the collection licence and is reported as a skip.
+        accepted the collection licence, which fails the test.
         """
         el = EarthLens(
             data_source="eumetsat",
@@ -70,20 +68,7 @@ class TestEumetsatLiveFetch:
         products = backend._search()
         assert products, "live search returned no cloud-mask products for the window"
 
-        try:
-            paths = backend._fetch(products[:1])
-        except Exception as exc:  # noqa: BLE001 - classify a licence 403 as a skip
-            message = str(exc)
-            if (
-                "403" in message
-                or "Unauthorised" in message
-                or "Unauthorized" in message
-            ):
-                pytest.skip(
-                    "credentials are valid but the account has not accepted the "
-                    f"licence for this collection (HTTP 403): {message}"
-                )
-            raise
+        paths = backend._fetch(products[:1])
 
         assert paths, "fetch returned no paths"
         assert paths[0].exists() and paths[0].stat().st_size > 0

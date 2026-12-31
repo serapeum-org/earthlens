@@ -1,7 +1,7 @@
 """Live end-to-end tests for the JRC PVGIS backend.
 
 Hits the real keyless PVGIS 5.3 REST API (no credentials), so these are
-gated only on the `e2e` marker plus a quick network-reachability skip (a
+gated only on the `e2e` marker plus a quick network-reachability check (a
 default `pytest` run skips them). They catch an `A1` endpoint / param
 mis-pin that the offline fixture tests cannot.
 
@@ -26,10 +26,10 @@ _LAT = 45.0
 _LON = 8.0
 
 
-_offline_skip = pytest.mark.requires_host("re.jrc.ec.europa.eu")
+_needs_host = pytest.mark.requires_host("re.jrc.ec.europa.eu")
 
 
-@_offline_skip
+@_needs_host
 def test_seriescalc_point(tmp_path: Path):
     """A live one-year seriescalc point returns a non-empty hourly frame."""
     df = EarthLens(
@@ -47,7 +47,7 @@ def test_seriescalc_point(tmp_path: Path):
     assert (df["lat"] == _LAT).all() and (df["lon"] == _LON).all(), "lat/lon tags wrong"
 
 
-@_offline_skip
+@_needs_host
 def test_tmy_point(tmp_path: Path):
     """A live tmy point returns the 8760-hour TMY frame with humidity."""
     df = EarthLens(

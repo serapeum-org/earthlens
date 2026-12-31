@@ -78,15 +78,13 @@ def _run_notebook_cells(path: Path, workdir: Path) -> str:
 # GPM IMERG late half-hourly has a publication latency of roughly half a
 # day; probe ~10 days back so the requested window is comfortably
 # populated regardless of the exact run time.
-_PROBE_DATE = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=10)).strftime(
-    "%Y-%m-%d"
-)
+_PROBE_DATE = (dt.datetime.now(dt.UTC) - dt.timedelta(days=10)).strftime("%Y-%m-%d")
 
 
 @pytest.mark.e2e
 @pytest.mark.earthdata
-@pytest.mark.skipif(
-    not _HAVE_CREDS,
+@pytest.mark.requires_credentials(
+    _HAVE_CREDS,
     reason="set EARTHDATA_USERNAME / EARTHDATA_PASSWORD to run live Earthdata e2e tests",
 )
 class TestEarthdataLiveFetch:
@@ -116,8 +114,8 @@ class TestEarthdataLiveFetch:
 
 @pytest.mark.e2e
 @pytest.mark.earthdata
-@pytest.mark.skipif(
-    not _HAVE_CREDS,
+@pytest.mark.requires_credentials(
+    _HAVE_CREDS,
     reason="set EARTHDATA_USERNAME / EARTHDATA_PASSWORD to run live Earthdata e2e tests",
 )
 class TestEarthdataExampleNotebooks:
@@ -135,8 +133,8 @@ class TestEarthdataExampleNotebooks:
 
 @pytest.mark.e2e
 @pytest.mark.earthdata
-@pytest.mark.skipif(
-    not _HAVE_USERPASS,
+@pytest.mark.requires_credentials(
+    _HAVE_USERPASS,
     reason="ASF needs EARTHDATA_USERNAME / EARTHDATA_PASSWORD (a bearer token 401s on its OAuth redirect)",
 )
 class TestEarthdataAsfNotebook:

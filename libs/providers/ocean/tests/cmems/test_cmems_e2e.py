@@ -34,15 +34,13 @@ _HAVE_CREDS = bool(
 # eventually leaves the dataset bounds (`CoordinatesOutOfDatasetBounds`).
 # Probe ~30 days back from today, comfortably inside the NRT window and
 # after the ~1-day publication latency.
-_NRT_PROBE_DATE = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=30)).strftime(
-    "%Y-%m-%d"
-)
+_NRT_PROBE_DATE = (dt.datetime.now(dt.UTC) - dt.timedelta(days=30)).strftime("%Y-%m-%d")
 
 
 @pytest.mark.e2e
 @pytest.mark.cmems
-@pytest.mark.skipif(
-    not _HAVE_CREDS,
+@pytest.mark.requires_credentials(
+    _HAVE_CREDS,
     reason=(
         "set COPERNICUSMARINE_SERVICE_USERNAME / _PASSWORD to run live CMEMS e2e tests"
     ),

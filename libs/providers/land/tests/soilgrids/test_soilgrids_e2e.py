@@ -20,7 +20,7 @@ import numpy as np
 import pytest
 
 from earthlens.earthlens import EarthLens
-from earthlens.testing import skip_live_unavailable
+from earthlens.testing import raise_unavailable
 
 pytestmark = [pytest.mark.e2e, pytest.mark.soilgrids]
 
@@ -57,13 +57,13 @@ class TestSoilGridsLiveFetch:
 
     @pytest.fixture(autouse=True)
     def _skip_when_offline(self) -> None:
-        """Skip cleanly when the SoilGrids WCS host is unreachable."""
+        """Report the outage when the SoilGrids WCS host is unreachable."""
         url = (
             "https://maps.isric.org/mapserv?map=/map/phh2o.map"
             "&SERVICE=WCS&VERSION=2.0.0&REQUEST=GetCapabilities"
         )
         if not _reachable(url):
-            skip_live_unavailable("maps.isric.org unreachable (offline)")
+            raise_unavailable("maps.isric.org unreachable (offline)")
 
     def test_phh2o_topsoil_subset(self, tmp_path: Path) -> None:
         """A small phh2o 0-5cm mean window lands one GeoTIFF of plausible pH."""

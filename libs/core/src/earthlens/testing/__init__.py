@@ -16,7 +16,7 @@ What lives here, by submodule:
 | Submodule | Surface                                                    |
 |-----------|------------------------------------------------------------|
 | `_http`   | the transport seam (`unpooled_http_transport`)             |
-| `_live`   | the availability classifier, the skip helpers, both guards |
+| `_live`   | the live-test results: unavailable, blocked, no credentials |
 | `_dirs`   | per-test output/cache isolation                            |
 | `_markers`| the one marker registry, registered via `pytest_configure` |
 | `_tagging`| the directory-derived backend marker for every test       |
@@ -52,17 +52,20 @@ from earthlens.testing._dirs import _earthlens_dirs_scratch, isolate_earthlens_d
 from earthlens.testing._fakes import FakeHttp, FakeResponse, fake_http
 from earthlens.testing._http import real_pooled_session, unpooled_http_transport
 from earthlens.testing._live import (
-    _LIVE_SKIP_PREFIX,
-    is_upstream_unavailable,
+    classify_upstream,
     pytest_collection_modifyitems,
+    pytest_report_teststatus,
     pytest_runtest_call,
+    pytest_runtest_makereport,
+    pytest_runtest_setup,
     pytest_sessionfinish,
+    pytest_terminal_summary,
+    raise_public_endpoint,
+    raise_unavailable,
+    raise_upstream,
     require_marked_hosts,
     require_reachable,
     reset_reachability_cache,
-    skip_live_unavailable,
-    skip_on_public_endpoint_block,
-    skip_on_upstream,
 )
 from earthlens.testing._markers import MARKERS, pytest_configure
 from earthlens.testing._tagging import marker_for_path, tag_items_by_directory
@@ -76,7 +79,6 @@ __all__ = [
     "BasePolygonAoiContract",
     "FakeHttp",
     "FakeResponse",
-    "_LIVE_SKIP_PREFIX",
     "_earthlens_dirs_scratch",
     "assert_cassette_is_scrubbed",
     "assert_capability_flags_are_bools",
@@ -87,23 +89,27 @@ __all__ = [
     "assert_output_kind_is_declared",
     "assert_polygon_support_matches",
     "aws_credentials",
+    "classify_upstream",
     "fake_http",
-    "is_upstream_unavailable",
     "isolate_earthlens_dirs",
     "marker_for_path",
     "pytest_collection_modifyitems",
     "pytest_configure",
+    "pytest_report_teststatus",
     "pytest_runtest_call",
+    "pytest_runtest_makereport",
+    "pytest_runtest_setup",
     "pytest_sessionfinish",
+    "pytest_terminal_summary",
+    "raise_public_endpoint",
+    "raise_unavailable",
+    "raise_upstream",
     "real_pooled_session",
     "require_marked_hosts",
     "require_reachable",
     "reset_reachability_cache",
-    "skip_live_unavailable",
-    "skip_on_public_endpoint_block",
     "s3_emulator",
     "seed_s3",
-    "skip_on_upstream",
     "tag_items_by_directory",
     "unpooled_http_transport",
     "vcr_config",
