@@ -8,8 +8,8 @@ So the test is run again on the last `main` commit where it passed:
 - it passes there, and still not here - our change broke it: `ours`;
 - it passes there, and here the second time - a short problem: `recovered`.
 
-A test that never passed, that hung until its time limit, or that could not be run
-again gets no verdict, and `assert_tests_ran.py` judges it by its result alone. So
+A test that never passed, that waited very long for the server, or that could not be
+run again gets no verdict, and `assert_tests_ran.py` judges it by its result alone. So
 does a failure that `earthlens.testing` marked as ours, such as a rejected key: an
 old commit fails on it too, and that would clear us.
 
@@ -51,8 +51,13 @@ from typing import Any
 #: Results that raise the question whose fault it is.
 _IN_DOUBT = frozenset({"failed", "unavailable", "blocked"})
 
-#: How `earthlens.testing` words a test that ran into its time limit.
-_HUNG = "the test did not finish within"
+#: A server problem that took longer than this many seconds to show is not looked
+#: at again: the second run would wait just as long to say the same.
+_LONG_WAIT = 600.0
+
+#: Seconds one test may take in a second run, as in the lane itself. Without it one
+#: hanging test would use up the limit of the whole run, and with it the report.
+_TEST_LIMIT = 1200
 
 #: The artifact that carries the history, and the file inside it.
 _ARTIFACT = "live-history"
@@ -67,48 +72,46 @@ _OLD_COMMIT_LIMIT = 1800
 Runner = Callable[[str, list[str]], dict[str, str]]
 
 
-def _result(case: ET.Element) -> tuple[str, str]:
-    """Return a `<testcase>`'s result and the reason behind it.
+def _result(case: ET.Element) -> str:
+    """Return the result of a `<testcase>`.
 
     Args:
         case: One `<testcase>` of a JUnit report.
 
     Returns:
-        tuple[str, str]: The live kind when the hooks wrote one, `ours` for a
-            failure that only we can repair, otherwise `passed`, `failed` or
-            `skipped`; and a one-line reason.
+        str: The live kind when the hooks wrote one, `ours` for a failure that only
+            we can repair, otherwise `passed`, `failed` or `skipped`.
     """
     told = {p.get("name"): p.get("value") or "" for p in case.iter("property")}
-    problem = next((c for c in case if c.tag in ("failure", "error")), None)
     if "live_kind" in told:
-        found = told["live_kind"], told.get("live_reason", "")
+        found = told["live_kind"]
     elif "live_ours" in told:
-        found = "ours", (problem.get("message") or "") if problem is not None else ""
-    elif problem is not None:
-        message = (problem.get("message") or "").strip()
-        found = "failed", message.splitlines()[0] if message else ""
+        found = "ours"
+    elif any(child.tag in ("failure", "error") for child in case):
+        found = "failed"
     elif case.find("skipped") is not None:
-        found = "skipped", ""
+        found = "skipped"
     else:
-        found = "passed", ""
+        found = "passed"
     return found
 
 
-def read_outcomes(report: Path) -> dict[str, tuple[str, str]]:
-    """Return `{test id: (result, reason)}` for the live tests of a report.
+def read_outcomes(report: Path) -> dict[str, tuple[str, float]]:
+    """Return `{test id: (result, seconds)}` for the live tests of a report.
 
     Args:
         report: Path to a pytest `--junitxml` report of the current code.
 
     Returns:
-        dict[str, tuple[str, str]]: One entry per test that carries the
+        dict[str, tuple[str, float]]: One entry per test that carries the
             `live_test` property.
     """
-    outcomes: dict[str, tuple[str, str]] = {}
+    outcomes: dict[str, tuple[str, float]] = {}
     for case in ET.parse(report).getroot().iter("testcase"):
         for prop in case.iter("property"):
             if prop.get("name") == "live_test":
-                outcomes[prop.get("value") or ""] = _result(case)
+                seconds = float(case.get("time") or 0)
+                outcomes[prop.get("value") or ""] = _result(case), seconds
     return outcomes
 
 
@@ -133,12 +136,12 @@ def results_of(report: Path, tests: list[str]) -> dict[str, str]:
         for case in cases:
             classname = "." + (case.get("classname") or "")
             if case.get("name") == inner[-1] and classname.endswith(where):
-                found[test] = _result(case)[0]
+                found[test] = _result(case)
     return found
 
 
 def judge(
-    outcomes: dict[str, tuple[str, str]],
+    outcomes: dict[str, tuple[str, float]],
     history: dict[str, dict[str, str]],
     commit: str,
     run: Runner,
@@ -146,7 +149,7 @@ def judge(
     """Return a verdict for every test that can be compared.
 
     Args:
-        outcomes: The results on the current code.
+        outcomes: The result and the duration of each test on the current code.
         history: What earlier sweeps learned about each test.
         commit: The current commit.
         run: Runs tests on a commit.
@@ -157,9 +160,10 @@ def judge(
     """
     verdicts: dict[str, str] = {}
     by_commit: dict[str, list[str]] = {}
-    for test, (result, reason) in outcomes.items():
+    for test, (result, seconds) in outcomes.items():
         good = history.get(test, {}).get("good")
-        if result not in _IN_DOUBT or reason.startswith(_HUNG):
+        waited = result != "failed" and seconds > _LONG_WAIT
+        if result not in _IN_DOUBT or waited:
             continue
         if not _COMMIT.fullmatch(str(good)):
             continue
@@ -310,6 +314,7 @@ def _pytest_on(current: str, groups: str, extra: str, python: str) -> Runner:
             command = ["uv", "run", "--locked", "--python", python]
             command += [*uv_arguments(groups), *layered]
             command += ["pytest", *tests, "-m", "e2e", "-v", f"--junitxml={report}"]
+            command += ["--timeout", str(_TEST_LIMIT)]
             subprocess.run(command, cwd=tree, timeout=_OLD_COMMIT_LIMIT, check=False)
             found = results_of(report, tests)
         except (subprocess.SubprocessError, OSError, ET.ParseError) as exc:
@@ -345,7 +350,7 @@ def _check(args: argparse.Namespace) -> None:
     history = _read_json(args.history)
     runner = _pytest_on(args.commit, args.groups, args.extra, args.python)
     verdicts = judge(outcomes, history, args.commit, runner)
-    results = {test: result for test, (result, _reason) in outcomes.items()}
+    results = {test: result for test, (result, _seconds) in outcomes.items()}
     after = updated(history, results, args.commit, args.today)
     lane: dict[str, dict[str, str]] = {}
     for test, result in results.items():

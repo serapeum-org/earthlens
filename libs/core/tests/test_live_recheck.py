@@ -59,7 +59,7 @@ def _report(path: Path, *cases: tuple[str, str, str]) -> Path:
             "skipped": '<skipped type="pytest.skip" message="m"/>',
         }.get(result, f'<failure message="{reason}"/>')
         body += (
-            f'<testcase classname="{classname}" name="{rest[-1]}">'
+            f'<testcase classname="{classname}" name="{rest[-1]}" time="1.5">'
             f"<properties>{props}</properties>{inner}</testcase>"
         )
     path.write_text(
@@ -94,8 +94,8 @@ class TestReadOutcomes:
             (_OTHER, "unavailable", "JRC is down"),
         )
         assert recheck.read_outcomes(report) == {
-            _TEST: ("failed", "404 Client Error"),
-            _OTHER: ("unavailable", "JRC is down"),
+            _TEST: ("failed", 1.5),
+            _OTHER: ("unavailable", 1.5),
         }
 
     def test_what_only_we_can_repair_keeps_its_own_result(self, recheck, tmp_path):
@@ -106,7 +106,7 @@ class TestReadOutcomes:
         )
         report.write_text(marked, encoding="utf-8")
         outcomes = recheck.read_outcomes(report)
-        assert outcomes == {_TEST: ("ours", "bad password")}
+        assert outcomes == {_TEST: ("ours", 1.5)}
         runs = _Runs({_GOOD: {_TEST: "failed"}})
         history = {_TEST: {"good": _GOOD, "since": "2026-12-25"}}
         assert recheck.judge(outcomes, history, _HEAD, runs) == {}
@@ -134,7 +134,7 @@ class TestVerdict:
         """Our change cannot have broken what the old code cannot do either."""
         runs = _Runs({_GOOD: {_TEST: "failed"}})
         found = recheck.judge(
-            {_TEST: (now, "x")}, {_TEST: {"good": _GOOD}}, _HEAD, runs
+            {_TEST: (now, 1.0)}, {_TEST: {"good": _GOOD}}, _HEAD, runs
         )
         assert found[_TEST] == "server"
         assert runs.calls == [(_GOOD, [_TEST])], "no second run is needed"
@@ -144,7 +144,7 @@ class TestVerdict:
         """Also when the server answered 500 to a wrong request of ours."""
         runs = _Runs({_GOOD: {_TEST: "passed"}, _HEAD: {_TEST: now}})
         found = recheck.judge(
-            {_TEST: (now, "x")}, {_TEST: {"good": _GOOD}}, _HEAD, runs
+            {_TEST: (now, 1.0)}, {_TEST: {"good": _GOOD}}, _HEAD, runs
         )
         assert found[_TEST] == "ours"
 
@@ -152,21 +152,21 @@ class TestVerdict:
         """The server recovered while we were checking."""
         runs = _Runs({_GOOD: {_TEST: "passed"}, _HEAD: {_TEST: "passed"}})
         found = recheck.judge(
-            {_TEST: ("failed", "x")}, {_TEST: {"good": _GOOD}}, _HEAD, runs
+            {_TEST: ("failed", 1.0)}, {_TEST: {"good": _GOOD}}, _HEAD, runs
         )
         assert found[_TEST] == "recovered"
 
     def test_without_a_good_commit_nothing_is_run(self, recheck):
         """A test that never passed cannot be compared, so its result stands."""
         runs = _Runs({})
-        assert recheck.judge({_TEST: ("failed", "x")}, {}, _HEAD, runs) == {}
+        assert recheck.judge({_TEST: ("failed", 1.0)}, {}, _HEAD, runs) == {}
         assert runs.calls == []
 
     def test_a_check_that_could_not_run_decides_nothing(self, recheck):
         """The old commit did not install, or does not have the test."""
         runs = _Runs({_GOOD: {}})
         found = recheck.judge(
-            {_TEST: ("failed", "x")}, {_TEST: {"good": _GOOD}}, _HEAD, runs
+            {_TEST: ("failed", 1.0)}, {_TEST: {"good": _GOOD}}, _HEAD, runs
         )
         assert found == {}
 
@@ -174,7 +174,7 @@ class TestVerdict:
         """Stopped before it answered, so there is nothing to blame us for."""
         runs = _Runs({_GOOD: {_TEST: "passed"}, _HEAD: {}})
         found = recheck.judge(
-            {_TEST: ("unavailable", "HTTP 503")}, {_TEST: {"good": _GOOD}}, _HEAD, runs
+            {_TEST: ("unavailable", 1.0)}, {_TEST: {"good": _GOOD}}, _HEAD, runs
         )
         assert found == {}
 
@@ -182,7 +182,7 @@ class TestVerdict:
         """It passed on this very commit before, so the code is not the cause."""
         runs = _Runs({})
         found = recheck.judge(
-            {_TEST: ("failed", "x")}, {_TEST: {"good": _HEAD}}, _HEAD, runs
+            {_TEST: ("failed", 1.0)}, {_TEST: {"good": _HEAD}}, _HEAD, runs
         )
         assert found[_TEST] == "server" and runs.calls == []
 
@@ -191,19 +191,29 @@ class TestVerdict:
         """Only a failure or a server problem raises the question."""
         runs = _Runs({_GOOD: {_TEST: "passed"}})
         history = {_TEST: {"good": _GOOD}}
-        assert recheck.judge({_TEST: (now, "")}, history, _HEAD, runs) == {}
+        assert recheck.judge({_TEST: (now, 1.0)}, history, _HEAD, runs) == {}
 
-    def test_a_hang_is_not_repeated(self, recheck):
-        """Waiting twenty more minutes would only tell us the same."""
-        runs = _Runs({_GOOD: {_TEST: "passed"}})
-        hang = ("unavailable", "the test did not finish within 1200.0s")
-        assert recheck.judge({_TEST: hang}, {_TEST: {"good": _GOOD}}, _HEAD, runs) == {}
-        assert runs.calls == []
+    @pytest.mark.parametrize(
+        "now, seconds, compared",
+        [
+            ("unavailable", 1200.0, False),
+            ("blocked", 905.0, False),
+            ("blocked", 30.0, True),
+            ("failed", 1240.0, True),
+        ],
+    )
+    def test_a_long_wait_is_not_repeated(self, recheck, now, seconds, compared):
+        """It would tell the same; a failure is worth the time, whatever it took."""
+        runs = _Runs({_GOOD: {_TEST: "failed"}})
+        history = {_TEST: {"good": _GOOD}}
+        found = recheck.judge({_TEST: (now, seconds)}, history, _HEAD, runs)
+        assert found == ({_TEST: "server"} if compared else {})
+        assert bool(runs.calls) is compared
 
     def test_tests_of_one_commit_share_a_run(self, recheck):
         """Installing an old commit once is enough."""
         runs = _Runs({_GOOD: {_TEST: "failed", _OTHER: "failed"}})
-        now = {_TEST: ("failed", "x"), _OTHER: ("blocked", "x")}
+        now = {_TEST: ("failed", 1.0), _OTHER: ("blocked", 1.0)}
         history = {_TEST: {"good": _GOOD}, _OTHER: {"good": _GOOD}}
         assert set(recheck.judge(now, history, _HEAD, runs).values()) == {"server"}
         assert len(runs.calls) == 1
@@ -267,7 +277,7 @@ class TestTrustedArtifact:
         """Whatever else stands in the history never reaches git."""
         runs = _Runs({good: {_TEST: "failed"}})
         history = {_TEST: {"good": good}}
-        assert recheck.judge({_TEST: ("failed", "x")}, history, _HEAD, runs) == {}
+        assert recheck.judge({_TEST: ("failed", 1.0)}, history, _HEAD, runs) == {}
         assert runs.calls == []
 
 
@@ -402,6 +412,7 @@ class TestRunningACommit:
         assert test[:5] == ["uv", "run", "--locked", "--python", "3.12"]
         assert test[5:11] == _LANE_ARGUMENTS
         assert _TEST in test
+        assert test[test.index("--timeout") + 1] == "1200"
 
     def test_the_current_commit_runs_where_it_is(self, recheck, monkeypatch):
         """The second try needs no checkout."""
