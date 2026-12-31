@@ -170,6 +170,14 @@ class TestVerdict:
         )
         assert found == {}
 
+    def test_a_second_try_that_could_not_run_decides_nothing(self, recheck):
+        """Stopped before it answered, so there is nothing to blame us for."""
+        runs = _Runs({_GOOD: {_TEST: "passed"}, _HEAD: {}})
+        found = recheck.judge(
+            {_TEST: ("unavailable", "HTTP 503")}, {_TEST: {"good": _GOOD}}, _HEAD, runs
+        )
+        assert found == {}
+
     def test_the_same_commit_is_not_compared_with_itself(self, recheck):
         """It passed on this very commit before, so the code is not the cause."""
         runs = _Runs({})

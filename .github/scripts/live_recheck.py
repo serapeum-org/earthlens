@@ -176,8 +176,8 @@ def judge(
                 verdicts[test] = "server"
     if suspects:
         again = run(commit, suspects)
-        for test in suspects:
-            verdicts[test] = "recovered" if again.get(test) == "passed" else "ours"
+        for test, result in again.items():
+            verdicts[test] = "recovered" if result == "passed" else "ours"
     return verdicts
 
 
