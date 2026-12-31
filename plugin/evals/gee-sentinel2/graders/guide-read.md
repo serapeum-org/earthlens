@@ -1,6 +1,6 @@
 ---
 type: regex
 target: trace
-pattern: 'skills/find-dataset/references/imagery\.md'
+pattern: 'find-dataset[\\/]+references[\\/]+imagery\.md'
 arm: with-only
 ---
