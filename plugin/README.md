@@ -73,22 +73,24 @@ The job needs the secret `MARKETPLACE_TOKEN`, see below.
 Two workflows need a token that GitHub does not provide by itself. Both tokens are secrets of the organization
 `serapeum-org`.
 
-| Secret | Used by | Scope | Lasts |
+| Secret | Kind of token | Scope | Lasts |
 |---|---|---|---|
-| `MARKETPLACE_TOKEN` | the `marketplace` job in `pypi-release.yml` | `public_repo` | as long as you choose |
-| `CLAUDE_CODE_OAUTH_TOKEN` | `plugin-evals.yml` | nothing to choose | one year |
+| `MARKETPLACE_TOKEN` | GitHub, classic | `public_repo` | as long as you choose |
+| `MARKETPLACE_TOKEN` | or GitHub, fine-grained | **Contents** and **Pull requests**, read and write | 366 days at most, by default |
+| `CLAUDE_CODE_OAUTH_TOKEN` | Claude, from `claude setup-token` | nothing to choose | one year |
 
-**Who can use them:** both are saved for all repositories. So everyone who can push to any repository of the organization
-can use them in a workflow, also a collaborator from outside. Only this repository needs them today. To limit a secret to
-it, use `--repos earthlens` instead of `--visibility all` in the commands below.
+**Who can use them:** both are saved for all repositories. So everyone who can push to any repository of the
+organization can use them in a workflow, also a collaborator from outside. Only this repository needs them today. To
+limit a secret to it, use `--repos earthlens` instead of `--visibility all` in the commands below.
 
 Never put a token in a file, an issue or a chat.
 
 ### `MARKETPLACE_TOKEN`
 
-It creates the branch, the commit and the pull request in `serapeum-org/marketplace` after a release. The token that a
-workflow gets by itself only works in its own repository. Without the secret, the job only warns, and the `ref` in the
-marketplace has to be changed by hand. With an expired token, the job fails: renew the token and run the job again.
+The `marketplace` job in `pypi-release.yml` uses it after a release, to create the branch, the commit and the pull request
+in `serapeum-org/marketplace`. The token that a workflow gets by itself only works in its own repository. Without the
+secret, the job only warns, and the `ref` in the marketplace has to be changed by hand. With an expired token, the job
+fails: renew the token and run the job again.
 
 Create one of these two kinds, from an account that can push to the marketplace:
 
@@ -105,8 +107,9 @@ gh secret set MARKETPLACE_TOKEN --org serapeum-org --visibility all
 
 ### `CLAUDE_CODE_OAUTH_TOKEN`
 
-It lets the workflow `Plugin - Evals` run Claude with a Claude subscription. Without the secret, the workflow fails. Run
-`claude setup-token` in your own terminal, approve it in the browser, and copy the token that it prints:
+The workflow `Plugin - Evals` (`plugin-evals.yml`) uses it to run Claude with a Claude subscription. Without the secret,
+the workflow fails. Run `claude setup-token` in your own terminal, approve it in the browser, and copy the token that it
+prints:
 
 ```bash
 claude setup-token
