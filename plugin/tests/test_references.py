@@ -322,6 +322,15 @@ def test_each_guide_check_finds_its_own_guide():
     assert found == set(_GUIDES.glob("*.md"))
 
 
+def test_a_project_file_comes_before_its_environment():
+    """The next `uv sync` removes what was installed into `.venv` directly, so `uv.lock` comes first."""
+    skill = (_SKILLS / "install-earthlens" / "SKILL.md").read_text(encoding="utf-8")
+    for step in ("## 1. Find the environment", "## 4. Ask, then install"):
+        section = skill.split(step)[1].split("\n## ")[0]
+        order = [section.index(name) for name in ("uv.lock", "[tool.pixi]", ".venv")]
+        assert order == sorted(order)
+
+
 def test_every_skill_is_documented():
     """The README and the documentation page name every skill."""
     names = {page.parent.name for page in _SKILLS.glob("*/SKILL.md")}

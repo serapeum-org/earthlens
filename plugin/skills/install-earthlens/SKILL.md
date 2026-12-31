@@ -15,10 +15,11 @@ description: Check, install or upgrade earthlens, and the extra package that one
 
 Take the first one that the project has, and use the same one for every later command:
 
-1. `.venv` or `venv` in the project folder. Call its programs by their path: `.venv/bin/earthlens`, or
+1. **A uv project:** it has `uv.lock`. Use `uv run earthlens ...`.
+2. **A pixi project:** it has `pixi.toml`, or `[tool.pixi]` in `pyproject.toml`. Use `pixi run earthlens ...`.
+3. **`.venv` or `venv`** in the project folder. Call its programs by their path: `.venv/bin/earthlens`, or
    `.venv\Scripts\earthlens.exe` on Windows.
-2. A project file: `uv.lock` (`uv run earthlens ...`), or `pixi.toml` (`pixi run earthlens ...`).
-3. The active environment, if `VIRTUAL_ENV` or `CONDA_PREFIX` is set.
+4. **The active environment,** if `VIRTUAL_ENV` or `CONDA_PREFIX` is set. Do not use conda's `base`.
 
 ## 2. Check what is there
 
@@ -46,17 +47,20 @@ earthlens needs Python 3.11.5 or newer: `python --version`. If there is none, or
 
 ## 4. Ask, then install
 
+Take the first row that fits:
+
 | The project has | Command |
 |---|---|
 | `uv.lock` | `uv add earthlens` |
-| `pixi.toml` | `pixi add --pypi earthlens` |
+| `pixi.toml`, or `[tool.pixi]` in `pyproject.toml` | `pixi add --pypi earthlens`. If it has no Python yet, `pixi add python` first |
 | `.venv`, with uv on this computer | `uv pip install --python .venv --upgrade earthlens` |
 | `.venv`, without uv | `.venv/bin/python -m pip install --upgrade earthlens` |
 | An active conda environment | `python -m pip install --upgrade earthlens` in that environment |
 | No environment | `uv venv --python 3.12`, or `python3 -m venv .venv`, and then as for `.venv` |
 
+- **Do not install into the `.venv` of a uv project directly.** The next `uv sync` removes it again.
 - **With an extra:** write `"earthlens[ecmwf]"` in place of `earthlens`. Add only the extras that this request needs.
-- **To upgrade with uv:** `uv add --upgrade-package earthlens earthlens`. With pixi: `pixi upgrade earthlens`.
+- **To upgrade in a uv project:** `uv add --upgrade-package earthlens earthlens`. With pixi: `pixi upgrade earthlens`.
 - It takes about 500 MB on disk.
 
 ## 5. Check again
