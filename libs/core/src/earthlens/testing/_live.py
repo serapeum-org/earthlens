@@ -85,7 +85,13 @@ _TRANSIENT_SIGNATURES: tuple[str, ...] = (
     "connection timed out",
     "timeout on endpoint url",
     "could not connect to the endpoint url",
+    # aiohttp, when the server cuts a download off.
+    "response payload is not completed",
 )
+
+#: How GDAL reports an HTTP failure. It has no error class for one, only this
+#: text; `0` means the server gave no answer at all.
+_GDAL_STATUS = re.compile(r"http error code ?: (\d+)")
 
 try:  # requests is a core dependency; the guard only keeps a bare import working
     import requests as _requests
@@ -142,8 +148,16 @@ def _verdict_from_link(link: Exception) -> tuple[UpstreamError | None, bool]:
         # (a real request/logic error, e.g. a CRS or CDS-constraint failure)
         # could echo a service phrase and be excused by mistake.
         message = str(link).lower()
+        gdal = _GDAL_STATUS.search(message)
+        code = int(gdal[1]) if gdal is not None else None
         signature = next((s for s in _TRANSIENT_SIGNATURES if s in message), None)
-        if signature is not None:
+        if code == _BLOCKED_HTTP_STATUS:
+            verdict = UpstreamBlockedError(f"upstream returned HTTP {code}", code)
+        elif code in _TRANSIENT_HTTP_STATUS:
+            verdict = UpstreamUnavailableError(f"upstream returned HTTP {code}", code)
+        elif code == 0:
+            verdict = UpstreamUnavailableError("upstream gave GDAL no answer")
+        elif signature is not None:
             verdict = UpstreamUnavailableError(f"upstream unavailable ({signature})")
     return verdict, settled or verdict is not None
 

@@ -100,6 +100,14 @@ class _WithResponse(Exception):
         self.response = type("_Resp", (), {"status_code": status})()
 
 
+class _WithAttribute(Exception):
+    """An exception that keeps the HTTP status in an attribute of its own."""
+
+    def __init__(self, message: str, name: str, status: int) -> None:
+        super().__init__(message)
+        setattr(self, name, status)
+
+
 # (exception, kind) - what a third-party error amounts to; `None` is a real failure.
 _CASES = [
     (Exception("504 Server Error: Gateway Timeout for url: https://x"), "unavailable"),
@@ -234,6 +242,31 @@ class TestClassifyUpstream:
     def test_the_reason_names_the_signal(self, exc, needle):
         """The message says what the server did."""
         assert needle in str(classify_upstream(exc))
+
+    @pytest.mark.parametrize(
+        "exc, kind",
+        [
+            # pystac-client and openEO keep the status on the error itself.
+            (_WithAttribute("<html>", "status_code", 502), "unavailable"),
+            (_WithAttribute("[500] Internal", "http_status_code", 500), "unavailable"),
+            (_WithAttribute("slow down", "status_code", 429), "blocked"),
+            (_WithAttribute("not found", "status_code", 404), None),
+            (_WithAttribute("[400] Bad", "http_status_code", 400), None),
+            # GDAL only has a message; 0 means it got no answer at all.
+            (RuntimeError("mosaic failed: HTTP error code : 504"), "unavailable"),
+            (
+                RuntimeError("GetCoverage: HTTP error code: 0 - https://x"),
+                "unavailable",
+            ),
+            (RuntimeError("HTTP error code : 429"), "blocked"),
+            (RuntimeError("HTTP error code : 404"), None),
+            # aiohttp, when a download is cut off.
+            (Exception("Response payload is not completed: <...>"), "unavailable"),
+        ],
+    )
+    def test_a_status_another_library_hides(self, exc, kind):
+        """The status is found where each library keeps it (#1520)."""
+        assert getattr(classify_upstream(exc), "kind", None) == kind
 
     def test_the_cause_chain_is_followed(self):
         """An outage wrapped by a backend is still seen."""

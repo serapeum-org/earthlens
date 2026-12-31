@@ -51,6 +51,7 @@ from earthlens.base import (
     OutputKind,
     RemoteProduct,
     TemporalExtent,
+    UpstreamUnavailableError,
 )
 
 OutputFormat = Literal["csv", "parquet"]
@@ -92,6 +93,11 @@ def _import_argopy():
             "Install it with: pip install earthlens[argo]"
         ) from exc
     return argopy
+
+
+#: What argopy raises when every file of a request failed to open. It swallows the
+#: reason of each one, so this text is the only sign left.
+_ALL_FILES_FAILED = "Errors happened with all URLs"
 
 
 def _no_data_errors() -> tuple[type[BaseException], ...]:
@@ -371,6 +377,9 @@ class ARGO(AbstractDataSource):
         Returns:
             pd.DataFrame: The realised profile frame, or the canonical
                 empty frame when the request matched no floats.
+
+        Raises:
+            UpstreamUnavailableError: When none of the requested files could be read.
         """
         argopy = _import_argopy()
         selection: Selection = product.metadata["selection"]
@@ -392,6 +401,14 @@ class ARGO(AbstractDataSource):
                 f"({type(exc).__name__}: {exc}); returning an empty frame."
             )
             return empty_canonical(ARGO_COLUMNS)
+        except ValueError as exc:
+            if _ALL_FILES_FAILED not in str(exc):
+                raise
+            raise UpstreamUnavailableError(
+                f"argopy could not read any file it asked the "
+                f"{product.metadata['source']!r} server for; argopy does not say why. "
+                f"Retry later, or try another `source=`."
+            ) from exc
         if df is None or df.empty:
             return empty_canonical(ARGO_COLUMNS)
         return df.reset_index(drop=True)

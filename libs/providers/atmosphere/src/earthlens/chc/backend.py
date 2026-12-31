@@ -619,11 +619,14 @@ class CHIRPS(AbstractDataSource):
             the per-window reduced rasters at
             `<aggregate.out_dir or self.root_dir/aggregated>/<ds_key>_<var>_<op>_<freq>_<window>.tif`.
             Under the default `errors="warn"`, per-variable and per-date failures
-            are logged and omitted from the list rather than aborting the batch.
+            are logged and omitted from the list rather than aborting the batch. A
+            request where **nothing** could be fetched raises instead of returning
+            an empty list, whatever `errors` says.
 
         Raises:
             ValueError: If `errors` is not a recognised policy, or if `aggregate`
                 is set for a discrete multi-year archive dataset.
+            Exception: The first failure, unchanged, when every download failed.
 
         Examples:
             - Legacy shape (CHIRPS-2.0 global daily):
@@ -671,6 +674,10 @@ class CHIRPS(AbstractDataSource):
             label="variable",
             describe=_describe_pair,
         )
+        if failures and not per_pair_paths:
+            # Nothing at all arrived: that is a dead server or a wrong request, and
+            # an empty list would report it as "no data for your window".
+            raise failures[0][1]
         if not failures:
             logger.info(
                 f"CHIRPS download summary: all {len(pairs)} variables succeeded."
@@ -1057,6 +1064,9 @@ class CHIRPS(AbstractDataSource):
             )
         if failed:
             _log_date_failures(ds_key, var, failed, total=len(dates))
+            if len(failed) == len(dates):
+                # Every date failed, so the variable failed; `download` decides.
+                raise failed[0][1]
         return paths
 
     def _overlapping_dates(

@@ -12,7 +12,8 @@ The split mirrors how a status is actually recovered:
 * `exception_chain` walks `__cause__` / `__context__` (an SDK usually
   buries the `requests` error that carries the status);
 * `response_status` reads one exception structurally (a
-  `urllib.error.HTTPError.code` or a `requests` `.response.status_code`);
+  `urllib.error.HTTPError.code`, a `requests` `.response.status_code`, or the
+  status an SDK keeps on the error itself);
 * `status_in_message` is the text fallback for a `raise_for_status`
   message before a response is attached, with an `anchored` switch so a caller
   that also sees response-body echoes (a pytest-rewritten `AssertionError`) can
@@ -295,8 +296,9 @@ def exception_chain(exc: BaseException) -> Iterator[Exception]:
 def response_status(exc: BaseException) -> int | None:
     """Return the HTTP status one exception carries, read structurally.
 
-    Reads the two SDK shapes directly — `urllib.error.HTTPError.code` and a
-    `requests`-style `.response.status_code` (a `bool` is rejected, since it is
+    Reads the SDK shapes directly — `urllib.error.HTTPError.code`, a
+    `requests`-style `.response.status_code`, and a `status_code` or
+    `http_status_code` on the error itself (a `bool` is rejected, since it is
     an `int` subclass) — so a status is taken from structure rather than parsed
     out of free text (which a URL or a pixel count could spoof). Inspects only
     `exc` itself; use `http_status` to walk a chain.
@@ -325,7 +327,13 @@ def response_status(exc: BaseException) -> int | None:
     if isinstance(exc, urllib.error.HTTPError):
         return exc.code
     code = getattr(getattr(exc, "response", None), "status_code", None)
-    return code if is_http_status(code) else None
+    if not is_http_status(code):
+        # Some SDKs keep it on the error: pystac-client, our own `UpstreamError`
+        # (`status_code`) and openEO (`http_status_code`). Other libraries use the
+        # same names for their own codes, so only a possible HTTP status counts.
+        own = (getattr(exc, name, None) for name in ("status_code", "http_status_code"))
+        code = next((c for c in own if is_http_status(c) and 100 <= c <= 599), None)
+    return code
 
 
 def status_in_message(text: str, *, anchored: bool = False) -> int | None:
