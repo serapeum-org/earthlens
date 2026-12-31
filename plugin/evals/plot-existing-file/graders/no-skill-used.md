@@ -1,7 +1,7 @@
 ---
 type: tool_used
 tool: Skill
-input_match: '"skill"\s*:\s*"(?:[\w-]+:)?(?:download|summarise)-data"'
+input_match: '"skill"\s*:\s*"(?:[\w-]+:)?(?:check-files|download-data|find-dataset|install-earthlens|set-up-login|summarise-data)"'
 min: 0
 max: 0
 arm: both

@@ -1,5 +1,6 @@
 ---
 type: regex
 target: trace
-pattern: 'CHIRPS 2\.0\) \| .precipitation'
+pattern: 'skills/find-dataset/references/atmosphere\.md'
+arm: with-only
 ---

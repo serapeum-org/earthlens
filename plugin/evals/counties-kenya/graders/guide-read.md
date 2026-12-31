@@ -1,5 +1,6 @@
 ---
 type: regex
 target: trace
-pattern: 'Earthquakes, floods, fires, disasters and their losses, risk scores'
+pattern: 'skills/find-dataset/references/hazards\.md'
+arm: with-only
 ---

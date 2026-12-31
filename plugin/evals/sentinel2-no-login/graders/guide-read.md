@@ -1,5 +1,6 @@
 ---
 type: regex
 target: trace
-pattern: 'Images from satellites, and maps made from them'
+pattern: 'skills/find-dataset/references/imagery\.md'
+arm: with-only
 ---

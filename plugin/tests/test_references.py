@@ -309,17 +309,16 @@ def test_a_rule_is_the_same_in_every_skill(rule, skills):
     assert {name for name, text in texts.items() if rule in text} == skills
 
 
-def test_each_guide_check_finds_its_own_guide():
-    """The checks for a guide in the evals look for a text that only one guide has."""
-    pages = {page: page.read_text(encoding="utf-8") for page in _SKILLS.glob("**/*.md")}
-    checks = list(_PLUGIN.glob("evals/*/graders/guide-read.md"))
-    found = set()
-    for check in checks:
-        pattern = re.findall(r"pattern: '(.+)'", check.read_text(encoding="utf-8"))[0]
-        matches = [page for page, text in pages.items() if re.search(pattern, text)]
-        assert len(matches) == 1
-        found.update(matches)
-    assert found == set(_GUIDES.glob("*.md"))
+def test_the_evals_name_real_guides_and_skills():
+    """The evals check every guide by its path, and plotting a file for every skill of the plugin."""
+    checks = _PLUGIN.glob("evals/*/graders/guide-read.md")
+    text = "".join(check.read_text(encoding="utf-8") for check in checks)
+    guides = re.findall(r"pattern: 'skills/find-dataset/references/(\w+)\\.md'", text)
+    assert set(guides) == {page.stem for page in _GUIDES.glob("*.md")}
+    grader = _PLUGIN / "evals" / "plot-existing-file" / "graders" / "no-skill-used.md"
+    pattern = re.findall(r"input_match: '(.+)'", grader.read_text(encoding="utf-8"))[0]
+    for page in _SKILLS.glob("*/SKILL.md"):
+        assert re.search(pattern, f'{{"skill": "earthlens:{page.parent.name}"}}')
 
 
 def test_a_project_file_comes_before_its_environment():

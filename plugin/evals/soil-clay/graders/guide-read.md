@@ -1,5 +1,6 @@
 ---
 type: regex
 target: trace
-pattern: 'Elevation, sea floor and lake depth, soil, population'
+pattern: 'skills/find-dataset/references/land\.md'
+arm: with-only
 ---
