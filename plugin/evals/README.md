@@ -16,7 +16,7 @@ report on your computer.
 downloads anything:
 
 ```bash
-claude plugin eval plugin --tag chat --scaffold --no-publish --max-cost-usd 3
+claude plugin eval plugin --tag chat --scaffold --no-publish --max-cost-usd 6
 ```
 
 **Live cases** (tag `live`). These run commands and download data. They need no login. Give them an

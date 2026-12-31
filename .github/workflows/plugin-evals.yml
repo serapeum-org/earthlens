@@ -123,7 +123,7 @@ jobs:
             grep -qs "^tags: \[$TAG\]" plugin/evals/$CASE/prompt.md || continue
             [ "$RESULT" = failed ] || RESULT=passed
             # The two groups need a command each, because `--allow-tools` applies to every case in it.
-            LIMITS=(--max-cost-usd 3)
+            LIMITS=(--max-cost-usd 6)
             if [ "$TAG" = live ]; then
               LIMITS=(
                 --max-cost-usd 10 --allow-tools Bash Write

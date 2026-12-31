@@ -302,6 +302,8 @@ def test_the_evals_workflow_runs_the_documented_command():
     workflow = path.read_text(encoding="utf-8")
     for option in (r"--extra ([\w-]+)", r"WebFetch\(domain:(.+?)\)"):
         assert re.findall(option, workflow) == re.findall(option, documented) != []
+    limit = r"--max-cost-usd (\d+)"
+    assert re.findall(limit, workflow) == re.findall(limit, readme) != []
     steps = yaml.safe_load(workflow)["jobs"]["evals"]["steps"]
     with_secret = [step for step in steps if "secrets." in str(step)]
     assert [step["if"] for step in with_secret] == [

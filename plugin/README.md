@@ -87,10 +87,10 @@ Never put a token in a file, an issue or a chat.
 
 ### `MARKETPLACE_TOKEN`
 
-The `marketplace` job in `pypi-release.yml` uses it after a release, to create the branch, the commit and the pull request
-in `serapeum-org/marketplace`. The token that a workflow gets by itself only works in its own repository. Without the
-secret, the job only warns, and the `ref` in the marketplace has to be changed by hand. With an expired token, the job
-fails: renew the token and run the job again.
+The `marketplace` job in `pypi-release.yml` uses it after a release, to create the branch, the commit and the pull
+request in `serapeum-org/marketplace`. The token that a workflow gets by itself only works in its own repository.
+Without the secret, the job only warns, and the `ref` in the marketplace has to be changed by hand. With an expired
+token, the job fails: renew the token and run the job again.
 
 Create one of these two kinds, from an account that can push to the marketplace:
 
