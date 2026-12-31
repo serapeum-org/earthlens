@@ -251,12 +251,12 @@ def _artifact(number: int, **changes: object) -> dict[str, object]:
     return {"id": number, "expired": False, "workflow_run": run, **changes}
 
 
-class TestTrustedArtifact:
+class TestOwnMainArtifact:
     """The history names a commit that runs with every secret, so its origin counts."""
 
     def test_the_newest_sweep_of_main_is_taken(self, recheck):
         """GitHub lists the newest first."""
-        assert recheck.trusted_artifact([_artifact(9), _artifact(8)]) == 9
+        assert recheck.own_main_artifact([_artifact(9), _artifact(8)]) == 9
 
     @pytest.mark.parametrize(
         "changes",
@@ -270,8 +270,8 @@ class TestTrustedArtifact:
     )
     def test_anything_else_is_passed_over(self, recheck, changes):
         """Above all a fork's own `main`, which has the same branch name."""
-        assert recheck.trusted_artifact([_artifact(9, **changes)]) is None
-        assert recheck.trusted_artifact([_artifact(9, **changes), _artifact(8)]) == 8
+        assert recheck.own_main_artifact([_artifact(9, **changes)]) is None
+        assert recheck.own_main_artifact([_artifact(9, **changes), _artifact(8)]) == 8
 
     @pytest.mark.parametrize("good", ["main", "--upload-pack=x", "f" * 39, "", 7])
     def test_only_a_full_commit_hash_is_run(self, recheck, good):

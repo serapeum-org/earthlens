@@ -234,7 +234,7 @@ def uv_arguments(groups: str) -> list[str]:
     return arguments
 
 
-def trusted_artifact(artifacts: list[dict[str, Any]]) -> int | None:
+def own_main_artifact(artifacts: list[dict[str, Any]]) -> int | None:
     """Return the id of the newest artifact that a sweep of our `main` wrote.
 
     The branch name alone is not enough: a run of a pull request from a fork
@@ -265,7 +265,7 @@ def _fetch(args: argparse.Namespace) -> None:
     """Download the history of the last sweep, or write nothing when there is none."""
     base = f"repos/{os.environ['GITHUB_REPOSITORY']}/actions/artifacts"
     listing = json.loads(_gh(f"{base}?name={_ARTIFACT}&per_page=50"))
-    number = trusted_artifact(listing["artifacts"])
+    number = own_main_artifact(listing["artifacts"])
     if number is None:
         print("no history yet")
     else:
