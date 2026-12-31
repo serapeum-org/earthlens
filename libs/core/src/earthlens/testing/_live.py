@@ -223,6 +223,19 @@ def raise_unavailable(reason: str) -> NoReturn:
 
     Raises:
         UpstreamUnavailableError: Always.
+
+    Examples:
+        - An empty answer for a window that is known to hold data:
+            ```python
+            >>> from earthlens.base import UpstreamError
+            >>> from earthlens.testing import raise_unavailable
+            >>> try:
+            ...     raise_unavailable("USGS returned no rows for the window")
+            ... except UpstreamError as exc:
+            ...     print(exc.kind, "-", exc)
+            unavailable - USGS returned no rows for the window
+
+            ```
     """
     raise UpstreamUnavailableError(reason)
 

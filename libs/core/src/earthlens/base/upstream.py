@@ -323,6 +323,15 @@ def response_status(exc: BaseException) -> int | None:
             True
 
             ```
+        - pystac-client and openEO keep it on the error itself:
+            ```python
+            >>> from earthlens.base import response_status
+            >>> error = Exception("<html>502 Bad Gateway</html>")
+            >>> error.status_code = 502
+            >>> response_status(error)
+            502
+
+            ```
     """
     if isinstance(exc, urllib.error.HTTPError):
         return exc.code
@@ -331,8 +340,10 @@ def response_status(exc: BaseException) -> int | None:
         # Some SDKs keep it on the error: pystac-client, our own `UpstreamError`
         # (`status_code`) and openEO (`http_status_code`). Other libraries use the
         # same names for their own codes, so only a possible HTTP status counts.
-        own = (getattr(exc, name, None) for name in ("status_code", "http_status_code"))
-        code = next((c for c in own if is_http_status(c) and 100 <= c <= 599), None)
+        own = [getattr(exc, name, None) for name in ("status_code", "http_status_code")]
+        code = next(
+            (c for c in own if is_http_status(c) and c in range(100, 600)), None
+        )
     return code
 
 

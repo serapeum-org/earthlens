@@ -152,13 +152,14 @@ class OhsomeBlockedError(UpstreamBlockedError, OhsomeUnavailableError):
     is its front proxy refusing this address, never a credential problem.
 
     Examples:
-        ```python
-        >>> from earthlens.osm import OhsomeBlockedError
-        >>> err = OhsomeBlockedError("too many requests", status_code=429)
-        >>> err.kind, err.status_code
-        ('blocked', 429)
+        - It says what kind of problem it is, and keeps the status:
+            ```python
+            >>> from earthlens.osm import OhsomeBlockedError
+            >>> err = OhsomeBlockedError("too many requests", status_code=429)
+            >>> err.kind, err.status_code
+            ('blocked', 429)
 
-        ```
+            ```
     """
 
 

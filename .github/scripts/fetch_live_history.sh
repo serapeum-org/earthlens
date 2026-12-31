@@ -12,11 +12,11 @@ set -euo pipefail
 target="$1"
 mkdir -p "$target"
 id="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=live-history&per_page=50" \
-  --jq '[.artifacts[] | select((.expired | not) and .workflow_run.head_branch == "main")][0].id // empty')"
+    --jq '[.artifacts[] | select((.expired | not) and .workflow_run.head_branch == "main")][0].id // empty')"
 if [ -z "$id" ]; then
-  echo "no history yet"
+    echo "no history yet"
 else
-  gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$target/history.zip"
-  unzip -o -q "$target/history.zip" -d "$target"
-  echo "history from artifact $id"
+    gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$target/history.zip"
+    unzip -o -q "$target/history.zip" -d "$target"
+    echo "history from artifact $id"
 fi
