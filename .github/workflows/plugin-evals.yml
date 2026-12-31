@@ -118,11 +118,12 @@ jobs:
           export PATH TMPDIR="$FOLDER/tmp"
           cd "$FOLDER/repo"
           RESULT="no case matches '$CASE'"
-          for TAG in chat live; do
+          RUN=(uv run --no-sync)
+          for TAG in chat live no-earthlens; do
             # shellcheck disable=SC2086 # `CASE` can be a pattern.
             grep -qs "^tags: \[$TAG\]" plugin/evals/$CASE/prompt.md || continue
             [ "$RESULT" = failed ] || RESULT=passed
-            # The two groups need a command each, because `--allow-tools` applies to every case in it.
+            # The groups need a command each, because `--allow-tools` applies to every case in it.
             LIMITS=(--max-cost-usd 6)
             if [ "$TAG" = live ]; then
               LIMITS=(
@@ -137,9 +138,19 @@ jobs:
                 "WebFetch(domain:waterservices.usgs.gov)"
                 "WebFetch(domain:www.geoboundaries.org)"
               )
+            elif [ "$TAG" = no-earthlens ]; then
+              # `uv run` would put earthlens on the path. This group is the last one, so its folder can be closed.
+              RUN=()
+              chmod 000 "$UV_PROJECT_ENVIRONMENT"
+              LIMITS=(
+                --max-cost-usd 5 --allow-tools Bash Write
+                "WebFetch(domain:pypi.org)"
+                "WebFetch(domain:files.pythonhosted.org)"
+                "WebFetch(domain:psl.noaa.gov)"
+              )
             fi
             # Both models are fixed, so that a new default of Claude Code does not change the scores.
-            uv run --no-sync claude plugin eval plugin --tag "$TAG" --case "$CASE" --runs "$RUNS" \
+            "${RUN[@]}" claude plugin eval plugin --tag "$TAG" --case "$CASE" --runs "$RUNS" \
               --model "$MODEL" --judge-model claude-haiku-5-5 --ablation none --trust-plugin --scaffold \
               --no-publish "${LIMITS[@]}" || RESULT=failed
           done
