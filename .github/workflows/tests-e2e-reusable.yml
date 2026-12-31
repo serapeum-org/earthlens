@@ -284,7 +284,7 @@ jobs:
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
-        run: bash .github/scripts/fetch_live_history.sh "$RUNNER_TEMP/history"
+        run: python .github/scripts/live_recheck.py fetch "$RUNNER_TEMP/live-history.json"
 
       - name: Run live e2e tests for ${{ matrix.name }}
         # All service credentials are passed as env; a test whose secret is
@@ -389,7 +389,7 @@ jobs:
           # server is the cause; if it does, our change is.
           checked="$RUNNER_TEMP/live-results-$LANE.json"
           python .github/scripts/live_recheck.py check "$report" \
-            "$RUNNER_TEMP/history/live-history.json" "$checked" \
+            "$RUNNER_TEMP/live-history.json" "$checked" \
             --commit "$GITHUB_SHA" --groups "$INSTALL_GROUPS" --with "$WITH_PKG" \
             --python 3.12 \
             || echo "::warning::$LANE: the check against the last good commit did not run"

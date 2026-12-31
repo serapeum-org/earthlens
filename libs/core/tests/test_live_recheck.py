@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import importlib.util
+import io
 import json
 import sys
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -206,6 +208,82 @@ class TestHistory:
         """Its entry stays as it was, and an unknown test gets none."""
         old = {_TEST: {"good": _GOOD}}
         assert recheck.updated(old, {_TEST: result, _OTHER: result}, _HEAD, "x") == old
+
+
+def _artifact(number: int, **changes: object) -> dict[str, object]:
+    """One entry of GitHub's artifact list, by default from a sweep of `main`."""
+    run = {"head_branch": "main", "repository_id": 1, "head_repository_id": 1}
+    run.update({key: changes.pop(key) for key in tuple(changes) if key in run})
+    return {"id": number, "expired": False, "workflow_run": run, **changes}
+
+
+class TestTrustedArtifact:
+    """The history names a commit that runs with every secret, so its origin counts."""
+
+    def test_the_newest_sweep_of_main_is_taken(self, recheck):
+        """GitHub lists the newest first."""
+        assert recheck.trusted_artifact([_artifact(9), _artifact(8)]) == 9
+
+    @pytest.mark.parametrize(
+        "changes",
+        [
+            {"head_repository_id": 2},
+            {"head_branch": "feature"},
+            {"expired": True},
+            {"workflow_run": None},
+        ],
+        ids=["fork-main", "other-branch", "expired", "no-run"],
+    )
+    def test_anything_else_is_passed_over(self, recheck, changes):
+        """Above all a fork's own `main`, which has the same branch name."""
+        assert recheck.trusted_artifact([_artifact(9, **changes)]) is None
+        assert recheck.trusted_artifact([_artifact(9, **changes), _artifact(8)]) == 8
+
+    @pytest.mark.parametrize("good", ["main", "--upload-pack=x", "f" * 39, "", 7])
+    def test_only_a_full_commit_hash_is_run(self, recheck, good):
+        """Whatever else stands in the history never reaches git."""
+        runs = _Runs({good: {_TEST: "failed"}})
+        history = {_TEST: {"good": good}}
+        assert recheck.judge({_TEST: ("failed", "x")}, history, _HEAD, runs) == {}
+        assert runs.calls == []
+
+
+class TestFetch:
+    """Downloading the history of the last sweep."""
+
+    @pytest.fixture
+    def github(self, recheck, monkeypatch):
+        """Answers of `gh api` by the end of the address."""
+        answers: dict[str, bytes] = {}
+        monkeypatch.setenv("GITHUB_REPOSITORY", "o/r")
+        monkeypatch.setattr(
+            recheck,
+            "_gh",
+            lambda path: next(v for k, v in answers.items() if path.endswith(k)),
+        )
+        return answers
+
+    def test_the_file_is_unpacked(self, recheck, github, tmp_path):
+        """Only the one file we expect is taken out of the archive."""
+        packed = io.BytesIO()
+        with zipfile.ZipFile(packed, "w") as archive:
+            archive.writestr("live-history.json", '{"a": {"good": "b"}}')
+            archive.writestr("../escape.txt", "x")
+        github["per_page=50"] = json.dumps({"artifacts": [_artifact(9)]}).encode()
+        github["/9/zip"] = packed.getvalue()
+        out = tmp_path / "in" / "h.json"
+        assert recheck.main(["fetch", str(out)]) == 0
+        assert json.loads(out.read_text(encoding="utf-8")) == {"a": {"good": "b"}}
+        assert [p.name for p in tmp_path.rglob("*") if p.is_file()] == ["h.json"]
+
+    def test_without_a_history_there_is_no_file(
+        self, recheck, github, tmp_path, capsys
+    ):
+        """The first sweep has nothing to read."""
+        github["per_page=50"] = b'{"artifacts": []}'
+        assert recheck.main(["fetch", str(tmp_path / "h.json")]) == 0
+        assert "no history yet" in capsys.readouterr().out
+        assert list(tmp_path.iterdir()) == []
 
 
 class TestCommandLine:

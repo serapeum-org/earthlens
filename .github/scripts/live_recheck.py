@@ -17,7 +17,12 @@ JSON file that every merge sweep passes on to the next one as an artifact:
 
     {"<file>::<test>": {"good": "<commit>", "since": "<first bad day>"}}
 
+That file decides which commit runs in a step that holds every service secret. So
+`fetch` takes it only from a sweep of this repository's own `main`, and `check`
+runs nothing but a full commit hash.
+
 Usage:
+    python live_recheck.py fetch <history.json>
     python live_recheck.py check <report.xml> <history.json> <out.json>
         --commit <sha> [--groups "groups: dev, extras: gee"] [--with <package>]
         [--python 3.12]
@@ -29,20 +34,30 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import io
 import json
+import os
 import re
 import subprocess
 import sys
 import tempfile
 import xml.etree.ElementTree as ET
+import zipfile
 from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 #: Results that raise the question whose fault it is.
 _IN_DOUBT = frozenset({"failed", "unavailable", "blocked"})
 
 #: How `earthlens.testing` words a test that ran into its time limit.
 _HUNG = "the test did not finish within"
+
+#: The artifact that carries the history, and the file inside it.
+_ARTIFACT = "live-history"
+
+#: A full commit hash; a branch name or an option of git is not one.
+_COMMIT = re.compile(r"[0-9a-f]{40}")
 
 #: Seconds an old commit may take to install and run its tests.
 _OLD_COMMIT_LIMIT = 1800
@@ -140,7 +155,9 @@ def judge(
     by_commit: dict[str, list[str]] = {}
     for test, (result, reason) in outcomes.items():
         good = history.get(test, {}).get("good")
-        if result not in _IN_DOUBT or good is None or reason.startswith(_HUNG):
+        if result not in _IN_DOUBT or reason.startswith(_HUNG):
+            continue
+        if not _COMMIT.fullmatch(str(good)):
             continue
         if good == commit:
             verdicts[test] = "server"
@@ -199,6 +216,48 @@ def uv_arguments(groups: str) -> list[str]:
         for name in names:
             arguments += [flag, name]
     return arguments
+
+
+def trusted_artifact(artifacts: list[dict[str, Any]]) -> int | None:
+    """Return the id of the newest artifact that a sweep of our `main` wrote.
+
+    The branch name alone is not enough: a run of a pull request from a fork
+    carries the branch name of the fork, which is usually `main` as well.
+
+    Args:
+        artifacts: The `artifacts` list of GitHub's API, newest first.
+
+    Returns:
+        int | None: The id, or `None` when there is no such artifact.
+    """
+    found = None
+    for artifact in artifacts:
+        run = artifact.get("workflow_run") or {}
+        ours = run.get("head_repository_id") == run.get("repository_id")
+        if ours and run.get("head_branch") == "main" and not artifact["expired"]:
+            found = artifact["id"]
+            break
+    return found
+
+
+def _gh(path: str) -> bytes:
+    """Return the answer of `gh api <path>`; needs GH_TOKEN with `actions: read`."""
+    return subprocess.run(["gh", "api", path], check=True, capture_output=True).stdout
+
+
+def _fetch(args: argparse.Namespace) -> None:
+    """Download the history of the last sweep, or write nothing when there is none."""
+    base = f"repos/{os.environ['GITHUB_REPOSITORY']}/actions/artifacts"
+    listing = json.loads(_gh(f"{base}?name={_ARTIFACT}&per_page=50"))
+    number = trusted_artifact(listing["artifacts"])
+    if number is None:
+        print("no history yet")
+    else:
+        with zipfile.ZipFile(io.BytesIO(_gh(f"{base}/{number}/zip"))) as archive:
+            content = archive.read(f"{_ARTIFACT}.json")
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        args.out.write_bytes(content)
+        print(f"history from artifact {number}")
 
 
 def _checkout(commit: str, into: Path) -> Path:
@@ -307,7 +366,7 @@ def _merge(args: argparse.Namespace) -> None:
 
 
 def main(argv: list[str]) -> int:
-    """Run one of the two commands.
+    """Run one of the three commands.
 
     Args:
         argv: Command-line arguments after the program name.
@@ -318,6 +377,9 @@ def main(argv: list[str]) -> int:
     today = dt.datetime.now(dt.UTC).date().isoformat()
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     commands = parser.add_subparsers(required=True)
+    fetch = commands.add_parser("fetch", help="download the history of the last sweep")
+    fetch.add_argument("out", type=Path)
+    fetch.set_defaults(command=_fetch)
     check = commands.add_parser("check", help="judge the live tests of one lane")
     check.add_argument("report", type=Path)
     check.add_argument("history", type=Path)

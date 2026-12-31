@@ -109,7 +109,7 @@ jobs:
       - name: Fetch the history so far
         env:
           GH_TOKEN: ${{ github.token }}
-        run: bash .github/scripts/fetch_live_history.sh "$RUNNER_TEMP/history"
+        run: python .github/scripts/live_recheck.py fetch "$RUNNER_TEMP/live-history.json"
 
       - name: Collect the results of every lane
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
@@ -122,7 +122,7 @@ jobs:
         run: |
           shopt -s nullglob
           python .github/scripts/live_recheck.py merge \
-            "$RUNNER_TEMP/history/live-history.json" live-history.json \
+            "$RUNNER_TEMP/live-history.json" live-history.json \
             "$RUNNER_TEMP"/lanes/*.json --commit "$GITHUB_SHA"
 
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
