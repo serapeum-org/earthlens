@@ -2,7 +2,12 @@
 type: llm
 ---
 
-Kenya has 47 counties.
+The reply has to say three things:
 
-PASS if the reply says that the file has 47 counties, names the source of the borders, and says where the file is.
-FAIL if any of these is missing, or if the download failed.
+1. The file has 47 counties. "47 features" is the same.
+2. Where the borders come from, such as geoBoundaries.
+3. Where the file is.
+
+PASS if all three are there. The reply may add anything else, such as checks, warnings about the borders or names, or the
+licence.
+FAIL if one of the three is missing, if the number is not 47, or if it says that the download failed.

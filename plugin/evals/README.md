@@ -106,7 +106,7 @@ gh workflow run plugin-evals.yml -f branch='fix/my-change' -f model=claude-opus-
 | Option | Default | Meaning |
 |---|---|---|
 | `branch` | `main` | The branch of this repository to test: its plugin, its cases and its earthlens |
-| `case` | `*` | One case, or a pattern such as `era5*` |
+| `case` | `*` | One case, or a pattern such as `era5*`. `*` is the only wildcard |
 | `model` | `claude-sonnet-5-6` | The model that does the work, also `claude-opus-5-6` or `claude-haiku-5-5` |
 | `runs` | 3 | Runs per case |
 
