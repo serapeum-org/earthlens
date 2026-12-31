@@ -4,4 +4,4 @@ set -eu
 here="${BASH_SOURCE[0]%[/\\]*}"
 cp "$here/../files/basin.geojson" .
 uv venv -q .venv
-uv pip install -q --python .venv earthlens
+uv pip install -q --no-build --python .venv earthlens
