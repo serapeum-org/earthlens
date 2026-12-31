@@ -445,6 +445,22 @@ def test_chirps_download_raises_when_every_date_failed(tmp_path, monkeypatch, co
         chirps.download(progress_bar=False, cores=cores)
 
 
+def test_chirps_download_raises_when_the_rest_had_no_data(tmp_path, monkeypatch):
+    """No data for one dataset does not hide that the other one failed."""
+    chirps = _two_dataset_chirps(tmp_path)
+    answers = iter([[], RuntimeError("ftp down")])
+    monkeypatch.setattr(chirps, "_download_dataset", lambda *a, **k: _next(answers))
+    with pytest.raises(RuntimeError, match="ftp down"):
+        chirps.download(progress_bar=False)
+
+
+def test_chirps_download_without_data_is_empty(tmp_path, monkeypatch):
+    """No data and no failure is still an empty list."""
+    chirps = _two_dataset_chirps(tmp_path)
+    monkeypatch.setattr(chirps, "_download_dataset", lambda *a, **k: [])
+    assert chirps.download(progress_bar=False) == []
+
+
 def test_chirps_download_keeps_the_dates_that_worked(tmp_path, monkeypatch):
     """One bad date is still only logged."""
     chirps = _two_dataset_chirps(tmp_path)

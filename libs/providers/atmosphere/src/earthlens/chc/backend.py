@@ -626,7 +626,8 @@ class CHIRPS(AbstractDataSource):
         Raises:
             ValueError: If `errors` is not a recognised policy, or if `aggregate`
                 is set for a discrete multi-year archive dataset.
-            Exception: The first failure, unchanged, when every download failed.
+            Exception: The first failure, unchanged, when nothing was fetched and at
+                least one download failed.
 
         Examples:
             - Legacy shape (CHIRPS-2.0 global daily):
@@ -674,7 +675,7 @@ class CHIRPS(AbstractDataSource):
             label="variable",
             describe=_describe_pair,
         )
-        if failures and not per_pair_paths:
+        if failures and not any(per_pair_paths):
             # Nothing at all arrived: that is a dead server or a wrong request, and
             # an empty list would report it as "no data for your window".
             raise failures[0][1]
