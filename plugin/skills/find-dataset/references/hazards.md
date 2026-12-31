@@ -252,14 +252,16 @@ earthlens download risk-indicators -v thinkhazard:all --option country=KEN
 | `admin` `tiger:county` | Counties. Also `tiger:state` and `tiger:tract` | United States | no |
 | `overture` `divisions` | Every border around a place, from country to neighbourhood | world | no |
 
+- **For the regions of one country, take `geoboundaries` without asking,** and say so. The others are for other needs:
+  all countries in one file, the United States, or everything around a place. Offer the `cod-ab` borders of `hdx` only
+  to users who do aid work.
 - **An area does nothing with `admin`.** You always get the whole country or the whole world:
 
   ```bash
   earthlens download admin -d geoboundaries:adm1 --option country=KEN
   ```
 
-- Not every country has all levels: `404` for `geoboundaries` means that this one does not exist. For aid work, there
-  are also the `cod-ab` borders of `hdx`.
+- Not every country has all levels: `404` for `geoboundaries` means that this one does not exist.
 - `natural_earth:countries` is coarse. Add `--option scale=10m` for the most detail. Sometimes the command prints its
   result but does not end. The files are complete then, so stop it.
 - `tiger:tract` needs the FIPS number of the state, such as `--option state=06` for California.
