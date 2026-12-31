@@ -58,8 +58,9 @@ In WSL, also leave the Windows folders out of `PATH`, for example with
 directories took longer than 5s".
 
 **Cases without earthlens** (tag `no-earthlens`). They check what Claude does when earthlens is missing or too old, or
-when an extra is missing. Run them where `earthlens` is not on the path, so without `uv run`. They need `uv` for their
-setup, and a `TMPDIR` as above:
+when an extra is missing. Run them where `earthlens` is not on the path, so without `uv run`. If the environment of the
+live cases exists, close it first with `chmod 000 "$UV_PROJECT_ENVIRONMENT"`, or Claude can find it. The cases need `uv`
+for their setup, and a `TMPDIR` as above:
 
 ```bash
 claude plugin eval plugin --tag no-earthlens --scaffold --no-publish --max-cost-usd 5 \

@@ -47,7 +47,7 @@ uv add earthlens
 
 ### Installing Python
 
-earthlens requires Python 3.11+.
+earthlens requires Python 3.11.5 or newer.
 
 For Python we recommend using the [Anaconda Distribution](https://www.anaconda.com/download/) for Python 3.
 

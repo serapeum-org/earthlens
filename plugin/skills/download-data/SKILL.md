@@ -47,8 +47,8 @@ large an area they want around it, or suggest a size and say what it is.
    `install-earthlens` skill now. `--dry-run` does not notice every missing extra.
 
 `--aoi` takes a `.geojson`, `.json`, `.gpkg`, `.shp` or `.fgb` file in any CRS, a `W,S,E,N` box or a `lon,lat` point.
-Put an equals sign before numbers: a minus sign is otherwise read as an option: `--aoi=-75,4,-74,5`. A point
-also needs `--buffer`, half the width of the box in degrees. Convert other file types first.
+Put an equals sign before numbers, as in `--aoi=-75,4,-74,5`, or a minus sign is read as an option. A point also needs
+`--buffer`, half the width of the box in degrees. Convert other file types first.
 
 ## 3. Check the size
 
