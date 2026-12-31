@@ -74,7 +74,7 @@ Use the `check-files` skill on the files in `outputs`, and compare them with the
 
 ## 6. Leave a script and report
 
-Save the request as a short Python script beside the location file, without credentials:
+Save the request as a Python script beside the location file, without credentials:
 
 ```python
 from pathlib import Path

@@ -5,9 +5,8 @@ run-name: >-
   && format('Plugin - Evals: {0}, {1}, {2}', inputs.branch || github.ref_name, inputs.model, inputs.case) || '' }}
 
 # Runs the cases in `plugin/evals/` that need no login to a data service (tags `chat`, `live` and
-# `no-earthlens`).
-# It is started by hand, because a run counts against the limits of a Claude subscription and
-# downloads real data. A pull request that changes this file tests the setup only, without the token.
+# `no-earthlens`). It is started by hand, because a run counts against the limits of a Claude subscription
+# and downloads real data. A pull request that changes this file tests the setup only, without the token.
 # "On GitHub" in plugin/evals/README.md says how to use it.
 
 permissions:
