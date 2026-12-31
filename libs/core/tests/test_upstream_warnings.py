@@ -20,6 +20,7 @@ from earthlens.base import (
     UpstreamUnavailableError,
 )
 from earthlens.testing import (
+    _live,
     classify_upstream,
     raise_public_endpoint,
     raise_upstream,
@@ -381,6 +382,22 @@ def test_unit():
 """
 
 
+#: A lane whose first test waits for a server that never answers.
+_HANGING_LANE = """
+import time
+import pytest
+
+pytestmark = pytest.mark.e2e
+
+@pytest.mark.timeout(0.5)
+def test_hangs():
+    time.sleep(30)
+
+def test_after_it():
+    pass
+"""
+
+
 @pytest.fixture(scope="module")
 def calm(tmp_path_factory):
     """The calm lane, run once for the whole module."""
@@ -436,6 +453,25 @@ class TestLiveResults:
         result, _ = red
         assert result.returncode == 1, result.stdout
         assert "2 failed" in result.stdout and "1 unavailable" in result.stdout
+
+    def test_a_hang_is_blamed_on_the_server(self):
+        """What pytest-timeout raises is read as a server that does not answer."""
+        stopped = pytest.fail.Exception("Timeout (>1200.0s) from pytest-timeout.")
+        kind, reason = _live._live_result(stopped)
+        assert kind == "unavailable"
+        assert reason == "the test did not finish within 1200.0s"
+        assert _live._live_result(pytest.fail.Exception("wrong value")) is None
+
+    @pytest.mark.skipif(
+        sys.platform == "win32",
+        reason="pytest-timeout stops a single test only where SIGALRM exists",
+    )
+    def test_a_hanging_test_does_not_stop_the_next_one(self, tmp_path):
+        """The lane goes on after the limit, and stays green."""
+        result, report = _run_lane(tmp_path, _HANGING_LANE)
+        assert result.returncode == 0, result.stdout
+        assert "1 passed" in result.stdout and "1 unavailable" in result.stdout
+        assert _kinds(report) == {"test_hangs": "unavailable"}
 
     def test_a_unit_test_is_never_excused(self, red):
         """Without the `e2e` marker the same error is a plain failure."""

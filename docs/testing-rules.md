@@ -14,7 +14,7 @@ depends on someone remembering.
 | `R6` | A backend's selector marker comes from the directory auto-tagger, not a hand-written `pytestmark` | `tag_items_by_directory` |
 | `R7` | A cross-backend contract is a `Base*` class in `earthlens.testing`, subclassed by the provider. **Core's tests never import a provider** | `TestCoreTestsDoNotDependOnProviders` |
 | `R8` | A new JSON-REST backend gets a cassette, not a new `FakeResponse` class; a new bucket backend gets the `s3_emulator` | `TestBucketTestsUseTheEmulator` (buckets); review (REST) |
-| `R9` | Every e2e CI lane carries `--junitxml` + `assert_tests_ran.py`, `-rs`, a `timeout-minutes` and a path scope. An exemption is declared in the lane table | the lane table in `tests-e2e-reusable.yml` |
+| `R9` | Every e2e CI lane carries `--junitxml` + `assert_tests_ran.py`, `-rs`, a `--timeout` per test, a `timeout-minutes` and a path scope. An exemption is declared in the lane table | the lane table in `tests-e2e-reusable.yml` |
 | `R10` | A chronically unreliable live backend goes to `quarantined` — not deleted, and not left reddening a shared lane | review |
 
 ## Why each one

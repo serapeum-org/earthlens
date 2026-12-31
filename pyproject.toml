@@ -139,6 +139,9 @@ dev = [
     # test that reaches the network fails where it used to pass quietly against
     # a real host. `--allow-hosts=127.0.0.1,::1` keeps a local emulator usable.
     "pytest-socket >=0.7.0",
+    # pytest-timeout: the live lanes run with `--timeout`, so a server that hangs
+    # costs its own test and not the 45 minutes of the whole job (#1520).
+    "pytest-timeout >=2.4.0",
     # moto: in-process AWS doubles for the six boto3 backends (goes, nwm, dem,
     # radar, s3, caravan), replacing their hand-built client/paginator fakes.
     # The sibling `unicloud` repo already tests its S3 layer this way.

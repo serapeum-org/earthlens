@@ -317,6 +317,13 @@ jobs:
           DESELECT: ${{ matrix.deselect }}
           ALLOW_EMPTY: ${{ matrix.allow_empty }}
           LANE: ${{ matrix.name }}
+          # Seconds one test may take before it is stopped and reported as
+          # UNAVAILABLE. Without it a server that hangs holds the job until its
+          # own limit, and the tests behind it never run: that happened 16 times
+          # between October and December 2026. Slower tests carry their own
+          # `@pytest.mark.timeout(...)`. It cannot interrupt a read that is stuck
+          # inside GDAL's C code.
+          TEST_TIMEOUT: 1200
           # Opt-in SDKs to layer on top of the locked env for this lane only, via
           # `uv run --with`. The osm_pbf lane uses it to install `pyrosm` (an
           # undeclared, opt-in dependency whose transitive cykhash is sdist-only,
@@ -351,9 +358,9 @@ jobs:
           fi
           set +e
           if [ -n "$DESELECT" ]; then
-            uv run "${with_args[@]}" --locked pytest "$pkg" -m "$MARKER" --deselect "$DESELECT" -rs -v --junitxml="$report"
+            uv run "${with_args[@]}" --locked pytest "$pkg" -m "$MARKER" --deselect "$DESELECT" --timeout "$TEST_TIMEOUT" -rs -v --junitxml="$report"
           else
-            uv run "${with_args[@]}" --locked pytest "$pkg" -m "$MARKER" -rs -v --junitxml="$report"
+            uv run "${with_args[@]}" --locked pytest "$pkg" -m "$MARKER" --timeout "$TEST_TIMEOUT" -rs -v --junitxml="$report"
           fi
           code=$?
           set -e

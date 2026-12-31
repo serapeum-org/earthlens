@@ -72,6 +72,8 @@ class _RecordSubmitted:
 class TestEumetsatDataTailorLive:
     """Submit one live customisation and read the customised GeoTIFF back."""
 
+    # Data Tailor queues the job: 30 minutes is normal, 48 the longest pass.
+    @pytest.mark.timeout(3000)
     def test_tailor_one_customisation_roundtrip(self, tmp_path: Path, monkeypatch):
         """A live `tailor=` request customises to GeoTIFF, opens, and cleans up.
 

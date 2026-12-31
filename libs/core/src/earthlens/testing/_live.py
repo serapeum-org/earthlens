@@ -5,7 +5,7 @@ configured. Each of those problems gets its own result instead of `SKIPPED`:
 
 | Result           | Raised as                  | Meaning                               |
 |------------------|----------------------------|---------------------------------------|
-| `UNAVAILABLE`    | `UpstreamUnavailableError` | the server is down or unreachable     |
+| `UNAVAILABLE`    | `UpstreamUnavailableError` | the server is down, or never answers  |
 | `BLOCKED`        | `UpstreamBlockedError`     | the server refuses to serve us        |
 | `NO CREDENTIALS` | `MissingCredentialsError`  | a key is not configured               |
 | `FAILED`         | anything else              | a defect of ours, or a real change    |
@@ -466,6 +466,9 @@ _SOCKET_BLOCKED_HELP = (
 )
 
 
+#: What pytest-timeout fails a test with when it runs into the lane's limit.
+_TIME_LIMIT = re.compile(r"^Timeout \(>(.+?)\) from pytest-timeout")
+
 #: The result of a live test whose credentials are not configured.
 _NO_CREDENTIALS = "no credentials"
 
@@ -543,8 +546,13 @@ def _live_result(exc: BaseException) -> tuple[str, str] | None:
         The kind and a one-line reason, or `None` for a real failure.
     """
     verdict = classify_upstream(exc)
+    stopped = _TIME_LIMIT.search(str(exc))
     if verdict is not None:
         found = verdict.kind, str(verdict)
+    elif isinstance(exc, pytest.fail.Exception) and stopped is not None:
+        # The test was still waiting when the lane's limit stopped it.
+        limit = f"the test did not finish within {stopped[1]}"
+        found = UpstreamUnavailableError.kind, limit
     elif isinstance(exc, MissingCredentialsError):
         found = _NO_CREDENTIALS, str(exc)
     else:

@@ -80,6 +80,8 @@ class TestIFSLive:
     on a regular 0.25° grid end to end.
     """
 
+    # ECMWF throttles this feed: 10 minutes is normal, one run in ten needs 30.
+    @pytest.mark.timeout(1800)
     def test_ifs_subset_to_cog(self, tmp_path):
         """A one-variable IFS f000 request writes a bbox-cropped COG."""
         # A day fully in the past so every cycle of that day is published.
