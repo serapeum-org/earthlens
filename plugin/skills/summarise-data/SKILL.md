@@ -22,7 +22,7 @@ You need the **files**, the **period** (day, month, season or year) and **how** 
 | The hottest, coldest or wettest value | `max` or `min` |
 
 **ERA5 rainfall, runoff, evaporation and radiation are not amounts per time step.** A plain `sum` gives a total that is
-far too low and looks right. See [ERA5 time steps](../download-data/references/atmosphere.md#era5-time-steps):
+far too low and looks right. See [ERA5 time steps](../find-dataset/references/atmosphere.md#era5-time-steps):
 
 - **A normal download** has four steps a day. No total can be made from it.
 - **Monthly means** are per day. Multiply each month by its number of days before you add them up.
@@ -30,12 +30,8 @@ far too low and looks right. See [ERA5 time steps](../download-data/references/a
 
 ## 2. Look at the files
 
-```bash
-python "${CLAUDE_PLUGIN_ROOT}/skills/download-data/scripts/inspect_file.py" FILE [FILE ...]
-```
-
-Use the Python that has earthlens. Note the dates and the variable names. It does not show the unit: take that from the
-dataset's guide or from `earthlens datasets show`, and ask if you cannot tell.
+Use the `check-files` skill on them. Note the dates, the variable names and the unit, and which Python has earthlens.
+Ask for the unit if you cannot tell.
 
 If the files are tables, such as river gauges, skip step 3: group them by station and period with pandas, and count the
 values in each group.
@@ -63,7 +59,7 @@ python "${CLAUDE_SKILL_DIR}/scripts/summarise.py" --every month --how sum --out 
 
 ## 4. Check and report
 
-Run the inspection script on the results. Then tell the user:
+Use the `check-files` skill on the results. Then tell the user:
 
 - the files, the period, how you summarised, and the unit. A sum of mm per day is in mm;
 - **every period that is not `complete`**, with its number of steps. Do not present it as a full month or year;

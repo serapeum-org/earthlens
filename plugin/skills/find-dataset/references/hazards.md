@@ -229,7 +229,7 @@ earthlens download risk-indicators -v thinkhazard:all --option country=KEN
 
   It gives **only shapes**, without names, types or any other tag. If the user needs those, use `live:` or `overture`.
 - **`history:` datasets of `osm` do not work.** Their server closed in November 2026. Do not offer them.
-- **`overture`:** ask for GeoPackage, because the default `.parquet` files cannot be checked in step 7:
+- **`overture`:** ask for GeoPackage, because the default `.parquet` files cannot be checked with `check-files`:
 
   ```bash
   earthlens download overture -d places --aoi=4.89,52.365,4.905,52.375 --option file_format=gpkg \

@@ -13,7 +13,7 @@ import pytest
 from pyramids.dataset import Dataset, GeoReference
 
 _PLUGIN = Path(__file__).resolve().parents[1]
-_SCRIPT = _PLUGIN / "skills" / "download-data" / "scripts" / "inspect_file.py"
+_SCRIPT = _PLUGIN / "skills" / "check-files" / "scripts" / "inspect_file.py"
 _SAMPLES = _PLUGIN / "evals" / "files"
 
 _spec = importlib.util.spec_from_file_location("plugin_inspect_file", _SCRIPT)

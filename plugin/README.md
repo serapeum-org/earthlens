@@ -18,7 +18,7 @@ and updating it.
 ## Requirements
 
 - Claude Code
-- Python 3.11 or newer, with an earthlens at least as new as the plugin
+- Python 3.11.5 or newer, with an earthlens at least as new as the plugin
 - An account with the data provider, for the providers that need one. Many need none.
 
 ## Try it from a local checkout
@@ -32,21 +32,28 @@ release. Then ask for data, for example:
 
 > Get me daily CHIRPS rainfall for `basin.geojson`, June 2022.
 
-You can also start the skill yourself with `/earthlens:download-data`. A second skill, `/earthlens:summarise-data`,
-turns files with many time steps into daily, monthly, seasonal or yearly values.
+Claude picks the skill for your request. You can also start one yourself:
+
+| Skill | What it does |
+|---|---|
+| `/earthlens:download-data` | Downloads data, checks it, and saves a script. It uses the next four where it needs them |
+| `/earthlens:install-earthlens` | Finds, installs or upgrades earthlens, and the extra package of a source |
+| `/earthlens:find-dataset` | Finds and compares datasets |
+| `/earthlens:set-up-login` | Checks the login of a source, and explains how to set it up |
+| `/earthlens:check-files` | Says what is in a file, and whether it is complete and plausible |
+| `/earthlens:summarise-data` | Makes daily, monthly, seasonal or yearly values |
 
 ## Layout
 
 ```
 plugin/
   .claude-plugin/plugin.json      name, version (set by the release) and description
-  skills/download-data/
-    SKILL.md                      the workflow
-    references/                   guides that Claude opens when it needs them
-    scripts/inspect_file.py       reports what is in a location file or a downloaded file
-  skills/summarise-data/
-    SKILL.md                      how to choose a summary, and what to report
-    scripts/summarise.py          makes one file per day, month, season or year
+  skills/                         one folder per skill, each with the instructions in SKILL.md
+    download-data/references/     the size of a download, and what to do on an error
+    find-dataset/references/      one guide per theme, which Claude opens when it needs it
+    check-files/scripts/          inspect_file.py reports what is in a file
+    summarise-data/scripts/       summarise.py makes one file per day, month, season or year
+    install-earthlens/, set-up-login/
   evals/                          requests to Claude with checks, run by hand
   tests/                          tests for the scripts, the version, and the names the skills use
 ```
