@@ -33,7 +33,7 @@ from typing import TYPE_CHECKING, Any
 
 from loguru import logger
 
-from earthlens.base import UpstreamBlockedError
+from earthlens.base import UpstreamBlockedError, UpstreamUnavailableError
 
 if TYPE_CHECKING:
     from earthlens.mswep.catalog import Catalog
@@ -261,6 +261,24 @@ class RateLimitedError(DriveTransportError, UpstreamBlockedError):
     """
 
 
+class DriveUnavailableError(DriveTransportError, UpstreamUnavailableError):
+    """Raised when Drive cannot be reached or fails, and retries are exhausted.
+
+    A dropped or timed-out connection, or a `5xx`. Retried exactly like
+    throttling, but told apart from it: here Drive is down, there it limits us.
+
+    Examples:
+        - It keeps the status, when Drive gave one:
+            ```python
+            >>> from earthlens.mswep import DriveUnavailableError
+            >>> err = DriveUnavailableError("Drive answered 503", status_code=503)
+            >>> err.kind, err.status_code
+            ('unavailable', 503)
+
+            ```
+    """
+
+
 #: Drive `reason` values meaning "this file is capped", not "slow down".
 QUOTA_REASONS = frozenset({"downloadQuotaExceeded", "quotaExceeded"})
 
@@ -292,8 +310,8 @@ def classify_http_error(exc: Exception) -> DriveTransportError | None:
 
     Returns:
         DriveTransportError | None: A `DownloadQuotaExceededError`
-            / `RateLimitedError` when the status and reason say
-            so, or `None` when `exc` is not a transport failure this
+            / `RateLimitedError` / `DriveUnavailableError` when the status and
+            reason say so, or `None` when `exc` is not a transport failure this
             module handles — the caller re-raises the original so it
             keeps its own traceback.
     """
@@ -303,7 +321,7 @@ def classify_http_error(exc: Exception) -> DriveTransportError | None:
         # Retry the transient transport ones like throttling; leave anything
         # else (a disk-full OSError, a programming error) to re-raise.
         if isinstance(exc, _TRANSIENT_TRANSPORT_ERRORS):
-            return RateLimitedError(
+            return DriveUnavailableError(
                 f"Google Drive connection failed transiently: {exc!r}"
             )
         return None
@@ -318,13 +336,18 @@ def classify_http_error(exc: Exception) -> DriveTransportError | None:
             "the GloH2O share, so a popular file trips it regardless of your "
             "own usage. Back-off does not help; it usually clears after "
             "~24 hours. For a large window use `rclone sync`, which GloH2O "
-            f"asks non-commercial users to use for bulk transfers. ({exc})"
+            f"asks non-commercial users to use for bulk transfers. ({exc})",
+            status_code=status,
         )
     if status in (403, 429):
-        return RateLimitedError(f"Google Drive throttled the request: {exc}")
+        return RateLimitedError(
+            f"Google Drive throttled the request: {exc}", status_code=status
+        )
     # Everything left is a 5xx the status filter above let through: transient
     # server-side trouble, cleared by waiting exactly like throttling.
-    return RateLimitedError(f"Google Drive returned a transient {status}: {exc}")
+    return DriveUnavailableError(
+        f"Google Drive returned a transient {status}: {exc}", status_code=status
+    )
 
 
 def download_media(
@@ -362,6 +385,7 @@ def download_media(
         DownloadQuotaExceededError: When the file's download quota is
             exhausted.
         RateLimitedError: When throttling outlasts the retry budget.
+        DriveUnavailableError: When a dropped connection or a `5xx` does.
     """
     from googleapiclient.http import MediaIoBaseDownload
 

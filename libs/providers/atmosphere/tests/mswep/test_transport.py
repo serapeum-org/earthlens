@@ -108,6 +108,27 @@ class TestClassifyHttpError:
         assert "rclone" in str(classify_http_error(exc))
 
 
+class TestWhoseProblemItIs:
+    """Each Drive failure says whether Drive is down or limits us."""
+
+    @pytest.mark.parametrize(
+        "exc, kind, status",
+        [
+            (FakeHttpError(429, "rateLimitExceeded"), "blocked", 429),
+            (FakeHttpError(403, "userRateLimitExceeded"), "blocked", 403),
+            (FakeHttpError(403, "downloadQuotaExceeded"), "blocked", 403),
+            (FakeHttpError(503, "backendError"), "unavailable", 503),
+            (FakeHttpError(500, "internalError"), "unavailable", 500),
+            (ConnectionResetError("reset"), "unavailable", None),
+            (TimeoutError("timed out"), "unavailable", None),
+        ],
+    )
+    def test_the_kind_and_the_status_are_kept(self, exc, kind, status):
+        """A dead connection is not a limit, and the caller can read the status."""
+        found = classify_http_error(exc)
+        assert (found.kind, found.status_code) == (kind, status)
+
+
 class TestDownloadRetries:
     """Back-off applies to throttling but never to a quota refusal."""
 
