@@ -402,6 +402,26 @@ def test_forbidden_with_a_key():
 def test_forbidden_without_a_key():
     raise ValueError("fetch failed") from _forbidden()
 
+class AuthenticationException(Exception):  # named like the one of paramiko
+    pass
+
+@pytest.mark.e2e
+def test_rejected_sftp_login():
+    raise AuthenticationException("Authentication failed.")
+
+@pytest.mark.e2e
+def test_rejected_s3_key():
+    raise RuntimeError("no source: <Error><Code>InvalidAccessKeyId</Code></Error>")
+
+@pytest.mark.e2e
+@pytest.mark.requires_credentials(True, reason="unused")
+def test_refused_licence():
+    raise RuntimeError("job 1 ended FAILED: download: 403 Forbidden")
+
+@pytest.mark.e2e
+def test_refused_text_without_a_key():
+    raise RuntimeError("job 1 ended FAILED: download: 403 Forbidden")
+
 @pytest.mark.e2e
 @pytest.mark.own_test_data
 def test_scene_is_gone():
@@ -499,7 +519,7 @@ class TestLiveResults:
         """One real failure keeps the exit code, beside the named outage."""
         result, _ = red
         assert result.returncode == 1, result.stdout
-        assert "6 failed" in result.stdout
+        assert "10 failed" in result.stdout
         assert "2 unavailable" in result.stdout
 
     @pytest.mark.parametrize(
@@ -509,6 +529,10 @@ class TestLiveResults:
             ("test_rejected_key", True),
             ("test_forbidden_with_a_key", True),
             ("test_forbidden_without_a_key", False),
+            ("test_rejected_sftp_login", True),
+            ("test_rejected_s3_key", True),
+            ("test_refused_licence", True),
+            ("test_refused_text_without_a_key", False),
             ("test_scene_is_gone", True),
             ("test_scene_server_down", False),
         ],

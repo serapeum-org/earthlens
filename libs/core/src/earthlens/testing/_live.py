@@ -484,6 +484,15 @@ _SOCKET_BLOCKED_HELP = (
 #: What pytest-timeout fails a test with when it runs into the lane's limit.
 _TIME_LIMIT = re.compile(r"^Timeout \(>(.+?)\) from pytest-timeout")
 
+#: How a rejected key reads when the error carries no status: the type that
+#: paramiko raises for an SFTP login, and the error codes of S3 in GDAL's text.
+_REJECTED_KEY = re.compile(
+    r"AuthenticationException|InvalidAccessKeyId|SignatureDoesNotMatch"
+)
+
+#: How a log names a refusal, e.g. the EUMETSAT Data Tailor for a licence.
+_REFUSED = re.compile(r"\b403 (?:Forbidden|Unauthori[sz]ed)")
+
 #: The result of a live test whose credentials are not configured.
 _NO_CREDENTIALS = "no credentials"
 
@@ -595,14 +604,17 @@ def _only_we_can_repair(item: pytest.Item, exc: BaseException) -> bool:
         exc: What it raised; not a server problem.
 
     Returns:
-        `True` for an authentication or permission error, a `401`, a `403` of a
-        service that takes a key, and any failure of an `own_test_data` test.
+        `True` for an authentication or permission error, a rejected key, a `401`,
+        a `403` of a service that takes a key, and any failure of an
+        `own_test_data` test.
     """
     keyed = item.get_closest_marker("requires_credentials") is not None
     refused = {401, 403} if keyed else {401}
     return item.get_closest_marker("own_test_data") is not None or any(
         isinstance(link, (AuthenticationError, PermissionError))
         or response_status(link) in refused
+        or _REJECTED_KEY.search(f"{type(link).__name__}: {link}") is not None
+        or (keyed and _REFUSED.search(str(link)) is not None)
         for link in exception_chain(exc)
     )
 
