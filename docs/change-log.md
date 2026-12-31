@@ -1,5 +1,43 @@
 # Change Log
 
+## 0.38.0 (2026-12-31)
+
+### BREAKING CHANGE
+
+- earthlens.spatial is removed. Replace grid_polygon with
+pyramids' FeatureCollection.fishnet(bounds, side, crs=...), where side is
+cell_size * sqrt(max_pixels), capped at the longest side of the bounds.
+It is not the pixel size that grid_polygon took as cell_size.
+- `EARTHSCOPE` is no longer an `fdsn` provider key; use
+`USGS` for global events. A mixed request such as
+`["USGS", "EARTHSCOPE"]` used to return the other networks' events with
+a warning and now raises ValueError, so remove EARTHSCOPE from the list.
+`FDSN(earthscope_token=...)`, `earthlens.fdsn.resolve_earthscope_token`
+and `Provider.needs_token` are removed. `EARTHSCOPE_TOKEN` and
+`~/.earthscope_token` are no longer read.
+
+### Feat
+
+- **plugin**: name every kind of data in the skill's description (#1521)
+- **plugin**: add a guide per theme and a skill to summarise data (#1516)
+- **plugin**: open a marketplace pull request after each release (#1503)
+
+### Fix
+
+- **bathymetry**: request EMODnet WCS 2.0.1 with new coverage ids (#1508)
+- **stac**: read NASA VEDA through its public raster API (#1509)
+- **fdsn**: drop EARTHSCOPE, whose event service was retired (#1510)
+- **atmosphere**: drop retired CHC SPI datasets and report PVGIS outages (#1492)
+- **plugin**: make the live eval cases pass and correct how to run them (#1506)
+- **drought**: drop EDO+GDO WCS coverages the service no longer serves (#1502)
+- **examples**: draw charts with cleopatra and stop credential crashes (#1499)
+- **gee**: handle sub-day and partial-period date boundaries without silent data loss (#1489)
+- **ecmwf**: track the Copernicus renames of ERA5 evaporation and GloFAS discharge (#1491)
+
+### Refactor
+
+- **core**: delete the unused earthlens.spatial module (#1517)
+
 ## 0.37.0 (2026-12-28)
 
 ### Feat
