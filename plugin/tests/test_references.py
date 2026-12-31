@@ -294,7 +294,7 @@ def test_the_earthquake_example_passes_its_eval():
 
 
 def test_the_evals_workflow_runs_the_documented_command():
-    """The workflow installs and allows what the README does, and a pull request gets no token."""
+    """The workflow has the extras, servers and cost limits of the README, and hides the token from pull requests."""
     readme = (_PLUGIN / "evals" / "README.md").read_text(encoding="utf-8")
     blocks = re.findall(r"```bash\n(.*?)```", readme, re.DOTALL)
     documented = next(block for block in blocks if "--tag live " in block)
