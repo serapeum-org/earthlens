@@ -346,6 +346,14 @@ def test_a_dataset_in_the_wrong_place_is_found():
     assert "in --option" in _request("aqueduct", "-d", "riverine")["fix"][0]
 
 
+def test_every_setup_page_exists():
+    """The page that explains a login is a page of the documentation."""
+    docs = _PLUGIN.parent / "docs"
+    for source, login in check.FACTS["logins"].items():
+        page = login["setup"].split("/latest/")[1].rstrip("/")
+        assert (docs / f"{page}.md").is_file() or (docs / page).is_dir(), source
+
+
 def test_the_facts_name_real_sources():
     """Every source and every dataset pattern in the facts exists."""
     facts, sources = check.FACTS, set(check.load_sources())

@@ -79,6 +79,11 @@
         "output_kb": 200,
         "usd": 0.5
     },
+    "python-script-gee": {
+        "commands": 40,
+        "output_kb": 200,
+        "usd": 0.5
+    },
     "rainfall-no-product": {
         "commands": 40,
         "output_kb": 200,

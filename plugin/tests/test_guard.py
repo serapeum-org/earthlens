@@ -75,6 +75,7 @@ class Sender:
         "grep key ~/.copernicusmarine/.copernicusmarine-credentials",
         "type C:\\Users\\me\\.cdsapirc",
         "echo $CDSAPI_KEY",
+        'echo "${CDSAPI_KEY:+$CDSAPI_KEY}"',
         'printf "%s" "$GEE_SERVICE_KEY"',
         "printenv EARTHDATA_TOKEN",
         "env",
@@ -136,6 +137,8 @@ def test_long_listings_are_refused(send, command, advice):
         "test -f ~/.cdsapirc && echo found",
         '[ -n "$GEE_SERVICE_ACCOUNT" ] && [ -n "$GEE_SERVICE_KEY" ] && echo set',
         "ls -la ~/.cdsapirc",
+        'echo "${CDSAPI_KEY:+set}"',
+        'GEE_SERVICE_KEY="$EVAL_GEE_SERVICE_KEY" earthlens download --help',
         "env | grep VIRTUAL_ENV",
         'echo "$VIRTUAL_ENV"',
         "earthlens datasets search rain --limit 10 --json",
@@ -270,6 +273,7 @@ def test_the_skills_switch_the_same_hooks_on():
         "find-dataset",
         "install-earthlens",
         "set-up-login",
+        "use-in-python",
     }
     first = hooks["download-data"]
     assert all(found == first for found in hooks.values())
