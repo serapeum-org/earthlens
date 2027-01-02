@@ -175,16 +175,13 @@ download), refined per product as needed and reconciled by the audit tool.
 | `s3-slstr-2-sea-surface-temperature` | `EO:EUM:DAT:0582` | raster | netcdf | subdaily | 2016-04-18 | — |
 | `s3-slstr-l1-rbt` | `EO:EUM:DAT:0411` | raster | netcdf | subdaily | 2016-05-01 | SL_1_RBT |
 | `s3-slstr-l2-wst` | `EO:EUM:DAT:0412` | raster | netcdf | subdaily | 2016-05-01 | SL_2_WST |
-| `s3-sral-1a-unpacked-l0-complex-echoes` | `EO:EUM:DAT:0583` | raster | netcdf | subdaily | 2016-03-01 | — |
 | `s3-sral-1a-unpacked-l0-complex-echoes-2` | `EO:EUM:DAT:0836` | raster | netcdf | subdaily | 2016-05-05 | — |
 | `s3-sral-1a-unpacked-l0-complex-echos` | `EO:EUM:DAT:0413` | raster | netcdf | subdaily | 2023-03-10 | — |
 | `s3-sral-1b` | `EO:EUM:DAT:0406` | raster | netcdf | subdaily | 2023-03-10 | — |
-| `s3-sral-1b-2` | `EO:EUM:DAT:0584` | raster | netcdf | subdaily | 2016-03-01 | — |
 | `s3-sral-1b-3` | `EO:EUM:DAT:0833` | raster | netcdf | subdaily | 2016-05-05 | — |
 | `s3-sral-1b-stack-echoes` | `EO:EUM:DAT:0414` | raster | netcdf | subdaily | 2023-03-10 | — |
 | `s3-sral-1b-stack-echoes-2` | `EO:EUM:DAT:0585` | raster | netcdf | subdaily | 2016-03-01 | — |
 | `s3-sral-1b-stack-echoes-3` | `EO:EUM:DAT:0835` | raster | netcdf | subdaily | 2016-05-05 | — |
-| `s3-sral-2-altimetry-global` | `EO:EUM:DAT:0586` | raster | netcdf | subdaily | 2016-03-01 | — |
 | `s3-sral-2-altimetry-global-2` | `EO:EUM:DAT:0834` | raster | netcdf | subdaily | 2016-05-05 | — |
 | `s3-sral-l2-wat` | `EO:EUM:DAT:0415` | raster | netcdf | subdaily | 2016-03-01 | SR_2_WAT |
 
@@ -222,7 +219,6 @@ download), refined per product as needed and reconciled by the audit tool.
 | `s6-poseidon-4-3-altimetry-low-resolution` | `EO:EUM:DAT:0601` | raster | netcdf | subdaily | 2022-08-05 | — |
 | `s6-poseidon-4-3-altimetry-low-resolution-2` | `EO:EUM:DAT:1015` | raster | netcdf | subdaily | 2021-12-29 | — |
 | `s6-poseidon-4-3-wind-wave-low` | `EO:EUM:DAT:0143` | vector | netcdf | subdaily | 2022-04-06 | — |
-| `s6-poseidon-4-altimetry-1a-high-resolution` | `EO:EUM:DAT:0838` | raster | netcdf | subdaily | 2020-12-17 | — |
 | `s6-poseidon-4-altimetry-1a-high-resolution-2` | `EO:EUM:DAT:0850` | raster | netcdf | subdaily | 2025-04-20 | — |
 | `s6-poseidon-4-altimetry-1a-high-resolution-3` | `EO:EUM:DAT:1069` | raster | netcdf | subdaily | 2020-12-17 | — |
 | `s6-poseidon-4-altimetry-1b-high-resolution` | `EO:EUM:DAT:0839` | raster | netcdf | subdaily | 2020-12-17 | — |

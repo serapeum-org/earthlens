@@ -1284,14 +1284,14 @@ datasets:
         units: m s-1
         long_name: Wind speed
 
-  cmems_obs-mob_glo_phy-cur_my_0.25deg_P1D-m:
-    product: MULTIOBS_GLO_PHY_MYNRT_015_003
-    title: Daily mean total surface and 15m velocities
+  cmems_obs-mob_glo_phy-cur_my_0.125deg_P1D-m:
+    product: MULTIOBS_GLO_PHY_UV_3D_MYNRT_015_003
+    title: Global Total (COPERNICUS-GLOBCURRENT), Ekman and Geostrophic currents at the Surface and 15m
     cadence: daily
     domain: global
     temporal:
       start: 1993-01-01
-      end: null              # null = NRT / rolling
+      end: 2025-12-31
     variables:
       err_ue:
         units: m/s
@@ -1342,9 +1342,9 @@ datasets:
         units: m/s
         long_name: Sea water y velocity due to tide
 
-  cmems_obs-mob_glo_phy-cur_my_0.25deg_P1M-m:
-    product: MULTIOBS_GLO_PHY_MYNRT_015_003
-    title: Monthly mean total surface and 15m velocities
+  cmems_obs-mob_glo_phy-cur_my_0.125deg_P1M-m:
+    product: MULTIOBS_GLO_PHY_UV_3D_MYNRT_015_003
+    title: Global Total (COPERNICUS-GLOBCURRENT), Ekman and Geostrophic currents at the Surface and 15m
     cadence: monthly
     domain: global
     temporal:
@@ -1400,14 +1400,14 @@ datasets:
         units: m/s
         long_name: Sea water y velocity due to tide
 
-  cmems_obs-mob_glo_phy-cur_my_0.25deg_PT1H-i:
-    product: MULTIOBS_GLO_PHY_MYNRT_015_003
-    title: Total surface and 15m velocities
+  cmems_obs-mob_glo_phy-cur_my_0.125deg_PT1H-i:
+    product: MULTIOBS_GLO_PHY_UV_3D_MYNRT_015_003
+    title: Global Total (COPERNICUS-GLOBCURRENT), Ekman and Geostrophic currents at the Surface and 15m
     cadence: hourly
     domain: global
     temporal:
       start: 1993-01-01
-      end: null              # null = NRT / rolling
+      end: 2025-12-31
     variables:
       ue:
         units: m/s
@@ -1572,14 +1572,14 @@ datasets:
         units: m/s
         long_name: Sea water y velocity due to tide
 
-  cmems_obs-mob_glo_phy-sss_my_multi-oi_P1W:
+  cmems_obs-mob_glo_phy-sal_my_multi-oi_P7D-c:
     product: MULTIOBS_GLO_PHY_SSS_L4_MY_015_015
-    title: SSS SMOS/SMAP L4 OI - LOPS-v2024
+    title: SSS SMOS/SMAP L4 OI - LOPS-v2025
     cadence: irregular
     domain: global
     temporal:
       start: 2010-06-03
-      end: null              # null = NRT / rolling
+      end: 2026-06-25
     variables:
       CT:
         units: Celsius
@@ -1618,14 +1618,14 @@ datasets:
         units: Celsius
         long_name: Sea surface temperature
 
-  cmems_obs-mob_glo_phy-sss_my_multi_P1D:
+  cmems_obs-mob_glo_phy-sss_my_multi_P1D-m:
     product: MULTIOBS_GLO_PHY_S_SURFACE_MYNRT_015_013
-    title: Global Analysed Sea Surface Salinity and Density
+    title: Multi Observation Global Ocean Sea Surface Salinity and Sea Surface Density
     cadence: daily
     domain: global
     temporal:
       start: 1993-01-01
-      end: null              # null = NRT / rolling
+      end: 2025-06-15
     variables:
       dos:
         units: kg/m3
@@ -1643,9 +1643,9 @@ datasets:
         units: '0.001'
         long_name: Sea surface salinity error
 
-  cmems_obs-mob_glo_phy-sss_my_multi_P1M:
+  cmems_obs-mob_glo_phy-sss_my_multi_P1M-m:
     product: MULTIOBS_GLO_PHY_S_SURFACE_MYNRT_015_013
-    title: Global analysed sea surface salinity and density monthly average
+    title: Multi Observation Global Ocean Sea Surface Salinity and Sea Surface Density
     cadence: monthly
     domain: global
     temporal:

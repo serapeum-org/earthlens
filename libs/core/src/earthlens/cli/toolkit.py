@@ -53,6 +53,9 @@ from earthlens.cli.refresh import (
     _index_writer as index_writer,
 )
 from earthlens.cli.refresh import (
+    _read_sibling_index as read_sibling_index,
+)
+from earthlens.cli.refresh import (
     _redact as redact,
 )
 from earthlens.cli.refresh import (
@@ -87,6 +90,7 @@ __all__ = [
     "index_writer",
     "infer_dtype",
     "lint",
+    "read_sibling_index",
     "redact",
     "replace_index_block",
     "require",

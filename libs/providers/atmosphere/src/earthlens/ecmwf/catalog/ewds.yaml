@@ -24,7 +24,7 @@
 # efas.yaml):
 #   GloFAS : cems-glofas-forecast, cems-glofas-historical,
 #            cems-glofas-historical-intermediate, cems-glofas-reforecast,
-#            cems-glofas-seasonal, cems-glofas-seasonal-reforecast
+#            cems-glofas-seasonal
 #   Fire   : cems-fire-historical-v1, cems-fire-seasonal
 #   EFAS   : efas-forecast, efas-historical, efas-reforecast, efas-seasonal,
 #            efas-seasonal-reforecast
@@ -179,17 +179,3 @@ datasets:
         cds_variable: soil_wetness_index
         nc_variable: soil_wetness_index
         units: unknown
-  cems-glofas-seasonal-reforecast:
-    endpoint: ewds
-    grid_resolution: 0.05
-    request_kind: seasonal_hindcast
-    extras:
-      system_version: [version_2_2]
-      hydrological_model: [htessel_lisflood]
-      leadtime_hour: ["24"]
-      download_format: unarchived
-    variables:
-      river-discharge-in-the-last-24-hours:
-        cds_variable: river_discharge_in_the_last_24_hours
-        nc_variable: dis24
-        units: m**3 s**-1

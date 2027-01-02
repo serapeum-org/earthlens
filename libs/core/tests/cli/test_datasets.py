@@ -870,3 +870,120 @@ class TestCommandBranches:
         assert "bad thing" in shown.output, "issue surfaced"
         strict = runner.invoke(app, ["datasets", "validate", "nwp", "--strict"])
         assert strict.exit_code == 1, "issues under --strict -> exit 1"
+
+
+def _noisy_refresher(_catalog):
+    """A live lister that prints to stdout before returning, like `jaxa-earth`."""
+    print("noise from the SDK")
+    return {"stac": []}
+
+
+def _noisy_outcome(*_args, **_kwargs):
+    """A command step that prints to stdout, then returns a JSON-able outcome."""
+    print("noise from the SDK")
+    return SimpleNamespace(
+        status="ok", to_dict=lambda: {"provider": "stac", "status": "ok"}
+    )
+
+
+def _noisy_auditor():
+    """A serveability auditor that prints to stdout, then finds one row."""
+    print("noise from the SDK")
+    return [("a-dataset", "a-variable", {"day": "01"})]
+
+
+def _noisy_tiles():
+    """A tile step that prints to stdout, then reports three tiles."""
+    print("noise from the SDK")
+    return "tiles.geojson", 3
+
+
+class TestSdkStdoutIsolation:
+    """A provider SDK that prints must not corrupt a `--json` report (#1535).
+
+    Each command runs the live step with a stub that writes to stdout; the report
+    on stdout must still parse as JSON, and the noise must land on stderr instead.
+    """
+
+    def test_audit_json_is_valid_when_the_lister_prints(self, monkeypatch):
+        """`audit --json` keeps a printing lister's output off stdout."""
+        monkeypatch.setattr(refresh_mod, "_REFRESHERS", {"stac": _noisy_refresher})
+        result = runner.invoke(app, ["datasets", "audit", "stac", "--json"])
+        assert result.exit_code == 0, result.stderr
+        payload = json.loads(result.stdout)
+        assert payload[0]["provider"] == "stac"
+        assert "noise from the SDK" in result.stderr
+        assert "noise" not in result.stdout
+
+    def test_refresh_json_is_valid_when_the_lister_prints(self, monkeypatch):
+        """`refresh --json` keeps a printing lister's output off stdout."""
+        monkeypatch.setattr(refresh_mod, "_REFRESHERS", {"stac": _noisy_refresher})
+        result = runner.invoke(app, ["datasets", "refresh", "stac", "--json"])
+        assert result.exit_code == 0, result.stderr
+        payload = json.loads(result.stdout)
+        assert payload[0]["provider"] == "stac"
+        assert "noise from the SDK" in result.stderr
+        assert "noise" not in result.stdout
+
+    def test_coverage_json_is_valid_when_the_step_prints(self, monkeypatch):
+        """`audit --coverage --json` keeps a printing step's output off stdout."""
+        monkeypatch.setattr(datasets_mod, "coverage_one", _noisy_outcome)
+        result = runner.invoke(
+            app, ["datasets", "audit", "stac", "--coverage", "--json"]
+        )
+        assert result.exit_code == 0, result.stderr
+        json.loads(result.stdout)
+        assert "noise from the SDK" in result.stderr
+        assert "noise" not in result.stdout
+
+    def test_validate_json_is_valid_when_the_step_prints(self, monkeypatch):
+        """`validate --json` keeps a printing validator's output off stdout."""
+        monkeypatch.setattr(datasets_mod, "validate_one", _noisy_outcome)
+        result = runner.invoke(app, ["datasets", "validate", "stac", "--json"])
+        assert result.exit_code == 0, result.stderr
+        json.loads(result.stdout)
+        assert "noise from the SDK" in result.stderr
+        assert "noise" not in result.stdout
+
+    def test_probe_json_is_valid_when_the_sampler_prints(self, monkeypatch):
+        """`probe --json` keeps a printing sampler's output off stdout."""
+        monkeypatch.setattr(datasets_mod, "probe_dataset", _noisy_outcome)
+        result = runner.invoke(
+            app, ["datasets", "probe", "stac", "some-dataset", "--json"]
+        )
+        assert result.exit_code == 0, result.stderr
+        json.loads(result.stdout)
+        assert "noise from the SDK" in result.stderr
+        assert "noise" not in result.stdout
+
+    def test_serveable_json_is_valid_when_the_auditor_prints(self, monkeypatch):
+        """`audit --serveable --json` keeps a printing auditor's output off stdout."""
+        monkeypatch.setattr(
+            "earthlens._cli_tooling.dispatch_table",
+            lambda role: {"stac": _noisy_auditor},
+        )
+        result = runner.invoke(
+            app, ["datasets", "audit", "stac", "--serveable", "--json"]
+        )
+        assert result.exit_code == 0, result.stderr
+        payload = json.loads(result.stdout)
+        assert payload[0]["dataset"] == "a-dataset"
+        assert "noise from the SDK" in result.stderr
+        assert "noise" not in result.stdout
+
+    def test_curate_json_is_valid_when_the_emitter_prints(self, monkeypatch):
+        """`curate --json` keeps a printing emitter's output off stdout."""
+        monkeypatch.setattr(datasets_mod, "emit_stanza", _noisy_outcome)
+        result = runner.invoke(app, ["datasets", "curate", "stac", "x", "--json"])
+        assert result.exit_code == 0, result.stderr
+        assert json.loads(result.stdout)["provider"] == "stac"
+        assert "noise from the SDK" in result.stderr
+
+    def test_tiles_json_is_valid_when_the_step_prints(self, monkeypatch):
+        """`refresh --tiles --json` keeps a printing step's output off stdout."""
+        monkeypatch.setitem(datasets_mod._TILE_REGENS, "stac", _noisy_tiles)
+        result = runner.invoke(
+            app, ["datasets", "refresh", "stac", "--tiles", "--json"]
+        )
+        assert json.loads(result.stdout)[0]["tiles"] == 3
+        assert "noise from the SDK" in result.stderr

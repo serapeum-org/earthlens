@@ -30,6 +30,7 @@ CLI_TOOLING: dict[str, dict[str, str]] = {
         "refresher": "earthlens.worldpop.cli:refresher",
         "writer": "earthlens.worldpop.cli:writer",
         "curated_ids": "earthlens.worldpop.cli:curated_ids",
+        "bundled_ids": "earthlens.worldpop.cli:bundled_ids",
         "prober": "earthlens.worldpop.cli:prober",
         "validator": "earthlens.worldpop.cli:validator",
     },

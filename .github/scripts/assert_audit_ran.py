@@ -1,4 +1,4 @@
-"""Fail a catalog-drift run whose audit could not reach a provider.
+"""Name the missing datasets, and fail a run that could not reach a provider.
 
 `earthlens datasets audit --strict` exits non-zero when a curated dataset is no
 longer served, which is the drift the gate exists to catch. It says nothing
@@ -6,6 +6,10 @@ about a provider whose audit could not run at all: that reports
 `status="error"` with an empty `broken` list, so the gate would report success
 having verified nothing - the same "green while checking nothing" blindness the
 masked-lane guard exists to prevent.
+
+It also prints one line for each provider with missing datasets, and writes the
+same lines to the summary of the run (`$GITHUB_STEP_SUMMARY`). That does not
+change the exit code: the audit itself already fails on them.
 
 Usage:
     python .github/scripts/assert_audit_ran.py <audit.json>
@@ -24,6 +28,7 @@ line.
 from __future__ import annotations
 
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -86,6 +91,42 @@ def _looks_transient(detail: str) -> bool:
     return any(marker in lowered for marker in _TRANSIENT_MARKERS)
 
 
+def _missing_lines(rows: list[dict]) -> list[str]:
+    """Name the curated datasets and variables that a provider no longer serves.
+
+    Args:
+        rows: The provider records of the audit report.
+
+    Returns:
+        list[str]: One line for each provider and kind, for example
+            `"overture: 2 missing: 2026-06-17.0, 2026-07-22.0"`.
+    """
+    lines = []
+    for row in rows:
+        for key, kind in (
+            ("broken", "missing"),
+            ("variable_drift", "missing variables"),
+        ):
+            ids = row.get(key)
+            if isinstance(ids, list) and ids:
+                names = ", ".join(str(name) for name in ids)
+                lines.append(f"{row.get('provider', '?')}: {len(ids)} {kind}: {names}")
+    return lines
+
+
+def _write_summary(lines: list[str]) -> None:
+    """Add the lines to the summary of the run, when there is one.
+
+    Args:
+        lines: The lines of `_missing_lines`.
+    """
+    summary = os.environ.get("GITHUB_STEP_SUMMARY")
+    if summary and lines:
+        text = "\n\n".join(["### Datasets that are no longer served", *lines])
+        with Path(summary).open("a", encoding="utf-8") as handle:
+            handle.write(text + "\n")
+
+
 def main(argv: list[str]) -> int:
     """Report any provider whose audit errored, failing on the hard ones.
 
@@ -133,6 +174,11 @@ def main(argv: list[str]) -> int:
             f"records (got {type(rows).__name__})",
         )
         return 1
+
+    missing = _missing_lines(rows)
+    for line in missing:
+        print(f"::error::{line}")
+    _write_summary(missing)
 
     errored = [r for r in rows if r.get("status") == "error"]
     transient = [r for r in errored if _looks_transient(_detail(r))]

@@ -13,7 +13,7 @@ from typing import Any
 from earthlens.cli.toolkit import index_writer, lint, require
 
 #: Persist a live fetch back into the bundled `available_datasets` index.
-writer = index_writer("available_datasets")
+writer = index_writer("available_datasets", keep_curated=True)
 
 
 def refresher(catalog: Any) -> dict[str, list[str]]:

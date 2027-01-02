@@ -9,6 +9,8 @@ from __future__ import annotations
 import pytest
 
 import earthlens.caravan.cli as caravan_cli
+from earthlens.cli import refresh as refresh_mod
+from earthlens.cli.adapter import list_backends
 
 pytestmark = pytest.mark.cli
 
@@ -75,6 +77,28 @@ class TestRefresher:
         grouped = caravan_cli.refresher(self._catalog())
 
         assert grouped["demo"] == ["222 (2026-01-01)"]
+
+    def test_audit_reports_a_newer_release_and_nothing_broken(self, monkeypatch):
+        """The refresher lists only newer releases, so no extension is missing."""
+        self._patch(
+            monkeypatch,
+            {
+                "hits": {
+                    "hits": [
+                        {"id": 222, "metadata": {"publication_date": "2026-01-01"}}
+                    ]
+                }
+            },
+            {"hits": {"hits": []}},
+        )
+        monkeypatch.setattr(refresh_mod, "load_catalog", lambda info: self._catalog())
+        info = next(b for b in list_backends() if b.provider == "caravan")
+
+        outcome = refresh_mod.audit_one(info)
+
+        assert outcome.status == "ok", outcome.detail
+        assert outcome.broken == []
+        assert outcome.untracked == ["222 (2026-01-01)"]
 
     def test_an_older_release_is_not_drift(self, monkeypatch):
         """Earlier links in the version chain are history, not news."""

@@ -11,7 +11,13 @@ from __future__ import annotations
 
 from typing import Any
 
-from earthlens.cli.toolkit import BackendInfo, get_json, write_sibling_index
+from earthlens.cli.toolkit import (
+    BackendInfo,
+    flatten,
+    get_json,
+    read_sibling_index,
+    write_sibling_index,
+)
 
 _REST_URL = "https://hub.worldpop.org/rest/data"
 
@@ -48,6 +54,22 @@ def curated_ids(catalog: Any) -> list[str]:
             if (sid := getattr(sub, "id", None))
         }
     )
+
+
+def bundled_ids(catalog: Any) -> list[str]:
+    """Return the sub-alias ids that a live list is compared with.
+
+    Args:
+        catalog: The loaded WorldPop `Catalog`.
+
+    Returns:
+        The ids of `available_products.yaml`, or the computed index of the
+        catalog while that file does not exist.
+    """
+    from earthlens.worldpop.catalog import CATALOG_PATH
+
+    products = read_sibling_index(CATALOG_PATH, "available_products.yaml")
+    return flatten(products) if products else list(catalog.available_datasets)
 
 
 def writer(info: BackendInfo, grouped: dict[str, list[str]]) -> str:

@@ -24,101 +24,33 @@
 
 datasets:
 
-  cci_obs-wave_glo_phy-swh_my_al-l3_PT1S:
+  cci_obs-wave_glo_phy-swh_my_l3_PT1S-i:
     product: WAVE_GLO_PHY_SWH_L3_MY_014_005
-    title: cci_obs-wave_glo_phy-swh_my_al-l3_PT1S_202112
+    title: GLOBAL OCEAN L3 SIGNIFICANT WAVE HEIGHT FROM REPROCESSED SATELLITE MEASUREMENTS
     cadence: irregular
     domain: global
     temporal:
-      start: null            # TODO: no time coord in describe()
-      end: null              # null = NRT / rolling
+      start: 1991-08-03
+      end: 2023-12-31
     variables:
-      VAVH:
+      bathymetry:
         units: m
-        long_name: Sea surface wave significant height
-      VAVH_UNFILTERED:
+        long_name: sea_floor_depth_below_mean_sea_level
+      distance_to_coast:
         units: m
-        long_name: Sea surface wave significant height
-
-  cci_obs-wave_glo_phy-swh_my_c2-l3_PT1S:
-    product: WAVE_GLO_PHY_SWH_L3_MY_014_005
-    title: cci_obs-wave_glo_phy-swh_my_c2-l3_PT1S_202112
-    cadence: irregular
-    domain: global
-    temporal:
-      start: null            # TODO: no time coord in describe()
-      end: null              # null = NRT / rolling
-    variables:
-      VAVH:
+        long_name: distance_to_coast
+      swh:
         units: m
-        long_name: Sea surface wave significant height
-      VAVH_UNFILTERED:
+        long_name: sea_surface_wave_significant_height
+      swh_adjusted:
         units: m
-        long_name: Sea surface wave significant height
-
-  cci_obs-wave_glo_phy-swh_my_en-l3_PT1S:
-    product: WAVE_GLO_PHY_SWH_L3_MY_014_005
-    title: cci_obs-wave_glo_phy-swh_my_en-l3_PT1S_202112
-    cadence: irregular
-    domain: global
-    temporal:
-      start: null            # TODO: no time coord in describe()
-      end: null              # null = NRT / rolling
-    variables:
-      VAVH:
+        long_name: sea_surface_wave_significant_height
+      swh_denoised:
         units: m
-        long_name: Sea surface wave significant height
-      VAVH_UNFILTERED:
+        long_name: sea_surface_wave_significant_height
+      swh_uncertainty:
         units: m
-        long_name: Sea surface wave significant height
-
-  cci_obs-wave_glo_phy-swh_my_j1-l3_PT1S:
-    product: WAVE_GLO_PHY_SWH_L3_MY_014_005
-    title: cci_obs-wave_glo_phy-swh_my_j1-l3_PT1S_202112
-    cadence: irregular
-    domain: global
-    temporal:
-      start: null            # TODO: no time coord in describe()
-      end: null              # null = NRT / rolling
-    variables:
-      VAVH:
-        units: m
-        long_name: Sea surface wave significant height
-      VAVH_UNFILTERED:
-        units: m
-        long_name: Sea surface wave significant height
-
-  cci_obs-wave_glo_phy-swh_my_j2-l3_PT1S:
-    product: WAVE_GLO_PHY_SWH_L3_MY_014_005
-    title: cci_obs-wave_glo_phy-swh_my_j2-l3_PT1S_202112
-    cadence: irregular
-    domain: global
-    temporal:
-      start: null            # TODO: no time coord in describe()
-      end: null              # null = NRT / rolling
-    variables:
-      VAVH:
-        units: m
-        long_name: Sea surface wave significant height
-      VAVH_UNFILTERED:
-        units: m
-        long_name: Sea surface wave significant height
-
-  cci_obs-wave_glo_phy-swh_my_j3-l3_PT1S:
-    product: WAVE_GLO_PHY_SWH_L3_MY_014_005
-    title: cci_obs-wave_glo_phy-swh_my_j3-l3_PT1S_202112
-    cadence: irregular
-    domain: global
-    temporal:
-      start: null            # TODO: no time coord in describe()
-      end: null              # null = NRT / rolling
-    variables:
-      VAVH:
-        units: m
-        long_name: Sea surface wave significant height
-      VAVH_UNFILTERED:
-        units: m
-        long_name: Sea surface wave significant height
+        long_name: sea_surface_wave_significant_height
 
   cmems_mod_glo_phy-all_my_0.25deg_P1D-m:
     product: GLOBAL_MULTIYEAR_PHY_ENS_001_031
@@ -1152,22 +1084,6 @@ datasets:
         units: '1'
         long_name: Corresponding storm name index
 
-  cmems_obs-wave_glo_phy-swh_my_cfo-l3_PT1S:
-    product: WAVE_GLO_PHY_SWH_L3_MY_014_005
-    title: cmems_obs-wave_glo_phy-swh_my_cfo-l3_PT1S_202112
-    cadence: irregular
-    domain: global
-    temporal:
-      start: null            # TODO: no time coord in describe()
-      end: null              # null = NRT / rolling
-    variables:
-      VAVH:
-        units: m
-        long_name: Sea surface wave significant height
-      VAVH_UNFILTERED:
-        units: m
-        long_name: Sea surface wave significant height
-
   cmems_obs-wave_glo_phy-swh_my_multi-l4-0.5deg_P1D-i:
     product: WAVE_GLO_PHY_SWH_L4_MY_014_007
     title: Multi-Year merged all satellites Global Ocean Gridded Significant Wave Height L4 product
@@ -1368,14 +1284,14 @@ datasets:
         units: m s-1
         long_name: Wind speed
 
-  cmems_obs-wave_glo_phy-swh_nrt_multi-l4-2deg_P1D-i:
+  cmems_obs-wave_glo_phy-swh_nrt_multi-l4-0.5deg_PT6H-i:
     product: WAVE_GLO_PHY_SWH_L4_NRT_014_003
-    title: Near-Real Time merged all satellites Global Ocean Gridded Significant Wave Height
+    title: GLOBAL OCEAN L4 SIGNIFICANT WAVE HEIGHT FROM NRT SATELLITE MEASUREMENTS
     cadence: daily
     domain: global
     temporal:
-      start: 2021-01-01
-      end: null              # null = NRT / rolling
+      start: 2024-06-01
+      end: 2027-01-01
     variables:
       VAVH_INST:
         units: m

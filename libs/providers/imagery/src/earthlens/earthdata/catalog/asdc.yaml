@@ -37,9 +37,9 @@ datasets:
       toa_sw_all_daily:
         long_name: TOA shortwave flux, all-sky daily mean
         units: W/m2
-  CER_SYN1deg-Day_Terra-Aqua-MODIS_Edition4A:
-    short_name: CER_SYN1deg-Day_Terra-Aqua-MODIS
-    version: Edition4A
+  CER_SYN1deg-Day_Terra-Aqua-NOAA20_Edition4B:
+    short_name: CER_SYN1deg-Day_Terra-Aqua-NOAA20
+    version: Edition4B
     daac: ASDC
     provider: LARC_CLOUD
     cadence: daily

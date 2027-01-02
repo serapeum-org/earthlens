@@ -37,7 +37,7 @@ _GEE_UNITS_KEY = "gee:units"
 _GEE_SCALE_KEY = "gee:scale"
 
 #: Persist a live fetch back into the bundled `available_datasets` index.
-writer = index_writer("available_datasets")
+writer = index_writer("available_datasets", keep_curated=True)
 
 
 def _gee_dataset_hrefs() -> list[str]:

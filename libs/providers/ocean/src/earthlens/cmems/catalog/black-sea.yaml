@@ -216,8 +216,8 @@ datasets:
         units: '1'
         long_name: Sea ice area fraction
 
-  blksea_omi_health_oxygen_trend_annual:
-    product: BLKSEA_OMI_HEALTH_oxygen_trend
+  omi_health_oxygen_blksea_trend_annual:
+    product: OMI_HEALTH_OXYGEN_BLKSEA_trend
     title: Black Sea Oxygen Trend from Observations Reprocessing
     cadence: irregular
     domain: black-sea
@@ -276,9 +276,9 @@ datasets:
         units: degree_C
         long_name: Sea water temperature
 
-  blksea_omi_tempsal_sst_area_averaged_anomalies:
-    product: BLKSEA_OMI_TEMPSAL_sst_area_averaged_anomalies
-    title: Area Averaged Sea Surface Temperature Anomaly
+  omi_climate_sst_blksea_area_averaged_anomalies:
+    product: OMI_CLIMATE_SST_BLKSEA_area_averaged_anomalies
+    title: Black Sea Surface Temperature time series and trend from Observations Reprocessing
     cadence: irregular
     domain: black-sea
     temporal:
@@ -292,9 +292,9 @@ datasets:
         units: degrees C
         long_name: Sea surface temperature
 
-  blksea_omi_tempsal_sst_trend:
-    product: BLKSEA_OMI_TEMPSAL_sst_trend
-    title: Cumulative Sea Surface Temperature Trend
+  omi_climate_sst_blksea_trend:
+    product: OMI_CLIMATE_SST_BLKSEA_trend
+    title: Black Sea Surface Temperature trend map from Observations Reprocessing
     cadence: irregular
     domain: black-sea
     temporal:
@@ -1973,9 +1973,9 @@ datasets:
         units: '1'
         long_name: Sea binary mask
 
-  cmems_mod_blk_wav_my_2.5km-climatology_PT1M-m:
+  cmems_mod_blk_wav_my_2.5km-climatology_P1M-m:
     product: BLKSEA_MULTIYEAR_WAV_007_006
-    title: Monthly climatology reference period 1950-2023
+    title: Black Sea Waves Reanalysis
     cadence: climatology
     domain: black-sea
     temporal:

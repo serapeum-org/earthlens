@@ -29,7 +29,9 @@ machine-writable index at all (chc's curated slugs, fdsn / firms whose
 
 from __future__ import annotations
 
+import gzip
 import importlib
+import json
 import re
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
@@ -239,7 +241,7 @@ def _replace_index_block(path: Path, block_key: str, payload: Any) -> None:
 
 
 def _index_writer(
-    block_key: str, *, grouped: bool = False
+    block_key: str, *, grouped: bool = False, keep_curated: bool = False
 ) -> Callable[[BackendInfo, dict[str, list[str]]], str]:
     """Build a writer that persists a live fetch into a YAML index block.
 
@@ -252,6 +254,11 @@ def _index_writer(
             `"available_collections"`).
         grouped: When `True`, persist the per-group mapping verbatim;
             when `False`, persist the flat sorted union.
+        keep_curated: When `True`, an id with a curated row stays in the index
+            also when the provider no longer serves it. Some catalogs refuse to
+            load when a curated id is missing from their index, and a retired
+            dataset is for `audit` to report, not for a refresh to remove. Only
+            for a flat index.
 
     Returns:
         A `(info, grouped_ids) -> written_path` writer for `_WRITERS`.
@@ -261,6 +268,9 @@ def _index_writer(
         """Rewrite `info`'s index block from the live ids; return the file path."""
         path = _index_path(info)
         payload = grouped_ids if grouped else _flatten(grouped_ids)
+        if keep_curated:
+            curated = _curated_ids(load_catalog(info), info.provider)
+            payload = sorted({*payload, *curated})
         _replace_index_block(path, block_key, payload)
         return str(path)
 
@@ -289,6 +299,44 @@ def _write_sibling_index(info: BackendInfo, filename: str, payload: Any) -> str:
         encoding="utf-8",
     )
     return str(path)
+
+
+def _load_yaml(raw: bytes) -> Any:
+    """Parse YAML with the C loader when there is one.
+
+    The USGS side file has 78,000 lines, which takes the C loader about a second
+    and the Python one much longer.
+
+    Args:
+        raw: The content of the file.
+
+    Returns:
+        The parsed data, or `None` for an empty file.
+    """
+    loader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+    # Both are safe loaders; bandit flags every `yaml.load`.
+    return yaml.load(raw, Loader=loader)  # nosec B506
+
+
+def _read_sibling_index(catalog_path: Path, filename: str) -> Any:
+    """Read back what `_write_sibling_index` wrote next to a catalog.
+
+    A provider with such a file compares its live list with it. Compared with
+    the curated rows instead, every id that the file already holds would be
+    reported as new again.
+
+    Args:
+        catalog_path: The `CATALOG_PATH` of the provider, a directory or a file.
+        filename: The name of the sibling file.
+
+    Returns:
+        The value under the single key of the file, or `None` when the file does
+        not exist.
+    """
+    folder = catalog_path if catalog_path.is_dir() else catalog_path.parent
+    path = folder / filename
+    data = _load_yaml(path.read_bytes()) if path.is_file() else None
+    return next(iter((data or {}).values()), None)
 
 
 def _get_text(url: str) -> str:
@@ -549,6 +597,21 @@ _BUNDLED_IDS: dict[str, Callable[[Any], list[str]]] = {
 }
 
 
+def _curated_ids(catalog: Any, provider: str) -> list[str]:
+    """Return the upstream ids of a provider's curated rows.
+
+    Args:
+        catalog: The loaded provider catalog.
+        provider: The canonical provider id.
+
+    Returns:
+        The ids from the provider's `curated_ids` handler, or the dataset keys
+        when it has none.
+    """
+    resolver = _CURATED_IDS.get(provider)
+    return resolver(catalog) if resolver else [str(key) for key in catalog.datasets]
+
+
 def _bundled_ids(catalog: Any, provider: str) -> list[str]:
     """Return the bundled ids a provider's live fetch is diffed against.
 
@@ -575,10 +638,7 @@ def _bundled_ids(catalog: Any, provider: str) -> list[str]:
         )
         or []
     ]
-    if persisted:
-        return persisted
-    resolver = _CURATED_IDS.get(provider)
-    return resolver(catalog) if resolver else [str(key) for key in catalog.datasets]
+    return persisted or _curated_ids(catalog, provider)
 
 
 def _audit_variables(
@@ -664,10 +724,8 @@ def audit_one(info: BackendInfo) -> AuditOutcome:
         return AuditOutcome(provider=info.provider, status="error", detail=str(exc))
 
     live = set(_flatten(grouped))
-    curated_fn = _CURATED_IDS.get(info.provider)
-    curated = set(curated_fn(catalog)) if curated_fn else set(catalog.datasets)
-    index_attr = _INDEX_ATTR.get(info.provider, "available_datasets")
-    available = {str(ident) for ident in getattr(catalog, index_attr, [])}
+    curated = set(_curated_ids(catalog, info.provider))
+    available = set(_bundled_ids(catalog, info.provider))
     variable_status, variable_drift, variable_detail = _audit_variables(
         catalog, info.provider, live
     )
@@ -779,6 +837,92 @@ def coverage_one(info: BackendInfo) -> CoverageOutcome:
     )
 
 
+def _index_files(folder: Path) -> dict[Path, bytes]:
+    """Read the data files in the folder that a provider's writer writes to.
+
+    Args:
+        folder: The catalog directory, or the package of a single-file catalog.
+
+    Returns:
+        The content of each YAML, JSON and gzipped file by path.
+    """
+    return {
+        path: path.read_bytes()
+        for path in sorted(folder.iterdir())
+        if path.suffix in {".yaml", ".json", ".gz"}
+    }
+
+
+def _normal(value: Any) -> Any:
+    """Return parsed index data in a form that ignores the order of a list."""
+    if isinstance(value, dict):
+        value = {key: _normal(item) for key, item in value.items()}
+    elif isinstance(value, list):
+        value = sorted((_normal(item) for item in value), key=str)
+    return value
+
+
+def _index_content(path: Path, raw: bytes) -> Any:
+    """Parse the bytes of an index file.
+
+    Args:
+        path: The path of the file, which tells its format.
+        raw: Its content.
+
+    Returns:
+        The data, without the order of its lists.
+    """
+    text = gzip.decompress(raw) if path.suffix == ".gz" else raw
+    if path.suffix == ".yaml":
+        data = _load_yaml(text)
+    else:
+        data = json.loads(text)
+    return _normal(data)
+
+
+def _run_writer(
+    info: BackendInfo,
+    writer: Callable[[BackendInfo, dict[str, list[str]]], str],
+    grouped: dict[str, list[str]],
+) -> str:
+    """Run a provider's writer, and keep a file whose content did not change.
+
+    A writer formats YAML in its own way and gives a gzipped file a new date, so
+    writing the same data again would still change hundreds of lines. Comparing
+    the ids is not enough, because some writers store more: `openeo` its
+    processes, and `radar` the coordinates of each station.
+
+    Args:
+        info: The backend to write.
+        writer: The writer of the provider.
+        grouped: The live ids per group.
+
+    Returns:
+        The path that the writer reports, or `""` when no content changed.
+
+    Raises:
+        Exception: Whatever the writer raises. The files are as before then.
+    """
+    folder = _index_path(info).parent
+    before = _index_files(folder)
+    try:
+        written = writer(info, grouped)
+    except Exception:
+        for path, raw in before.items():
+            path.write_bytes(raw)
+        raise
+    changed = False
+    for path, raw in _index_files(folder).items():
+        old = before.get(path)
+        if old is None or (
+            raw != old and _index_content(path, raw) != _index_content(path, old)
+        ):
+            changed = True
+        elif raw != old:
+            path.write_bytes(old)
+    return written if changed else ""
+
+
 def refresh_one(info: BackendInfo, write: bool = False) -> RefreshOutcome:
     """Refresh one provider's live index, diff it, and optionally persist it.
 
@@ -793,6 +937,7 @@ def refresh_one(info: BackendInfo, write: bool = False) -> RefreshOutcome:
             As a seatbelt against a transient outage blanking a populated
             index, a write whose live fetch returned **no ids** is refused
             (the skip is reported in `detail`, not treated as an error).
+            A file whose content stays the same is left as it was.
 
     Returns:
         The `RefreshOutcome` for `info`.
@@ -830,7 +975,7 @@ def refresh_one(info: BackendInfo, write: bool = False) -> RefreshOutcome:
             )
         else:
             try:
-                written = writer(info, grouped)
+                written = _run_writer(info, writer, grouped)
             except Exception as exc:  # noqa: BLE001 — write failures are reported
                 return RefreshOutcome(
                     provider=info.provider,
@@ -841,6 +986,7 @@ def refresh_one(info: BackendInfo, write: bool = False) -> RefreshOutcome:
                     new_ids=new_ids,
                     removed_ids=removed_ids,
                 )
+            detail = "" if written else "the index is up to date"
 
     return RefreshOutcome(
         provider=info.provider,

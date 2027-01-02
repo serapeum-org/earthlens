@@ -19,7 +19,7 @@ from earthlens.cli.toolkit import (
 _BROWSE_URL = "https://api.eumetsat.int/data/browse/collections"
 
 #: Persists a live collection-id fetch into the bundled `available_datasets:` block.
-writer = index_writer("available_datasets")
+writer = index_writer("available_datasets", keep_curated=True)
 
 #: Curated-id resolver over the catalog's collection ids (the `audit` axis).
 curated_ids = curated_collection_ids

@@ -177,6 +177,22 @@ def refresher(catalog: Any) -> dict[str, list[str]]:
     return grouped
 
 
+def curated_ids(_catalog: Any) -> list[str]:
+    """Return no ids, because the refresher never lists a curated extension.
+
+    `refresher` reports only releases *newer* than the pins, so an extension key
+    can never appear in its output. Comparing the two would call every extension
+    broken; with nothing to compare, `audit` reports the newer releases alone.
+
+    Args:
+        _catalog: The loaded Caravan `Catalog`, unused.
+
+    Returns:
+        Always an empty list.
+    """
+    return []
+
+
 def _archive_issues(label: str, archive: Any) -> list[str]:
     """Flag one archive file that could not be fetched or verified."""
     issues = []
