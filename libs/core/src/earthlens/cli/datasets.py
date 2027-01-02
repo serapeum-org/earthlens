@@ -455,7 +455,9 @@ def _refresh_tiles(selected: list[BackendInfo], *, json_output: bool) -> None:
             results.append({"provider": info.provider, "status": "unsupported"})
             continue
         try:
-            path, count = regen()
+            # Keep SDK stdout off the `--json` report (see `refresh`).
+            with contextlib.redirect_stdout(sys.stderr):
+                path, count = regen()
             results.append(
                 {
                     "provider": info.provider,
@@ -735,22 +737,24 @@ def curate(
             "curate needs an upstream_id (unless gee --fill-empty)"
         )
 
-    result = emit_stanza(
-        info,
-        upstream_id,
-        key=key or None,
-        minimal=minimal,
-        hydrate=hydrate,
-        version=version,
-        cmr_provider=cmr_provider,
-        daac=daac,
-        cloud_hosted=cloud_hosted,
-        name=name,
-        units=units,
-        group=group,
-        services=service or None,
-        server=server or None,
-    )
+    # Keep SDK stdout off the stanza, which is meant to be piped or pasted.
+    with contextlib.redirect_stdout(sys.stderr):
+        result = emit_stanza(
+            info,
+            upstream_id,
+            key=key or None,
+            minimal=minimal,
+            hydrate=hydrate,
+            version=version,
+            cmr_provider=cmr_provider,
+            daac=daac,
+            cloud_hosted=cloud_hosted,
+            name=name,
+            units=units,
+            group=group,
+            services=service or None,
+            server=server or None,
+        )
     _report_stanza(
         info,
         result,

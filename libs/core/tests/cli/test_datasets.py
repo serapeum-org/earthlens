@@ -892,6 +892,12 @@ def _noisy_auditor():
     return [("a-dataset", "a-variable", {"day": "01"})]
 
 
+def _noisy_tiles():
+    """A tile step that prints to stdout, then reports three tiles."""
+    print("noise from the SDK")
+    return "tiles.geojson", 3
+
+
 class TestSdkStdoutIsolation:
     """A provider SDK that prints must not corrupt a `--json` report (#1535).
 
@@ -964,3 +970,20 @@ class TestSdkStdoutIsolation:
         assert payload[0]["dataset"] == "a-dataset"
         assert "noise from the SDK" in result.stderr
         assert "noise" not in result.stdout
+
+    def test_curate_json_is_valid_when_the_emitter_prints(self, monkeypatch):
+        """`curate --json` keeps a printing emitter's output off stdout."""
+        monkeypatch.setattr(datasets_mod, "emit_stanza", _noisy_outcome)
+        result = runner.invoke(app, ["datasets", "curate", "stac", "x", "--json"])
+        assert result.exit_code == 0, result.stderr
+        assert json.loads(result.stdout)["provider"] == "stac"
+        assert "noise from the SDK" in result.stderr
+
+    def test_tiles_json_is_valid_when_the_step_prints(self, monkeypatch):
+        """`refresh --tiles --json` keeps a printing step's output off stdout."""
+        monkeypatch.setitem(datasets_mod._TILE_REGENS, "stac", _noisy_tiles)
+        result = runner.invoke(
+            app, ["datasets", "refresh", "stac", "--tiles", "--json"]
+        )
+        assert json.loads(result.stdout)[0]["tiles"] == 3
+        assert "noise from the SDK" in result.stderr
