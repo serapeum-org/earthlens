@@ -74,6 +74,37 @@ class TestMain:
         assert checker.main([str(report)]) == 0, "an all-ok report must pass"
         assert "1 provider(s) audited" in capsys.readouterr().out
 
+    def test_missing_datasets_are_named(self, checker, tmp_path, capsys, monkeypatch):
+        """The log and the run summary say what is missing; the exit code stays 0."""
+        summary = tmp_path / "summary.md"
+        monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summary))
+        report = _report(
+            tmp_path / "a.json",
+            {"provider": "ecmwf", "status": "ok", "broken": ["a", "b"]},
+            {"provider": "erddap", "status": "ok", "variable_drift": ["d:wtmp"]},
+            {"provider": "stac", "status": "ok", "broken": []},
+        )
+        assert checker.main([str(report)]) == 0, "the audit itself fails on drift"
+        out = capsys.readouterr().out
+        written = summary.read_text(encoding="utf-8")
+        for line in ("ecmwf: 2 missing: a, b", "erddap: 1 missing variables: d:wtmp"):
+            assert f"::error::{line}\n" in out, out
+            assert f"{line}\n" in written, written
+        assert "stac" not in out
+
+    def test_missing_datasets_are_named_beside_a_hard_error(
+        self, checker, tmp_path, capsys, monkeypatch
+    ):
+        """A provider that could not be audited does not hide the others."""
+        monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
+        report = _report(
+            tmp_path / "a.json",
+            {"provider": "ecmwf", "status": "ok", "broken": ["a"]},
+            {"provider": "gee", "status": "error", "detail": "401 Unauthorized"},
+        )
+        assert checker.main([str(report)]) == 1
+        assert "::error::ecmwf: 1 missing: a" in capsys.readouterr().out
+
     def test_an_errored_provider_fails_and_is_named(self, checker, tmp_path, capsys):
         """A provider whose audit could not run fails the gate, with its reason."""
         report = _report(
