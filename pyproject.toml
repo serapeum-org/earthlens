@@ -416,6 +416,7 @@ files = [
     # Named individually because mypy skips dot-prefixed directories.
     ".github/scripts/assert_tests_ran.py",
     ".github/scripts/assert_audit_ran.py",
+    ".github/scripts/report_drift.py",
 ]
 warn_return_any = true
 warn_unused_configs = false

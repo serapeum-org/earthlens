@@ -25,6 +25,12 @@ name: Catalog drift (scheduled)
 # credentials, so it would be slow and flaky as a required check, and a
 # contributor should never have their PR blocked because NOAA renamed a
 # dataset. The point is to attribute drift to drift, on a cadence.
+#
+# A red run alone told nobody: 14 runs failed before somebody looked (#1540). So
+# the job `report` keeps one open issue with the label `catalog-drift`. It is a
+# job of its own because it may write issues, and the audit holds every provider
+# key. Only the four fields that `report_drift.py reduce` keeps go from one to
+# the other, never the error text of an SDK.
 
 permissions:
   contents: read
@@ -129,3 +135,46 @@ jobs:
           # being the CLI's job; the full report stays on the runner.
           python .github/scripts/assert_audit_ran.py "$RUNNER_TEMP/audit.json"
           exit "$drift"
+
+      - name: Keep the result without the error texts
+        if: always()
+        run: python .github/scripts/report_drift.py reduce "$RUNNER_TEMP/audit.json" "$RUNNER_TEMP/drift.json"
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always()
+        with:
+          name: drift
+          path: ${{ runner.temp }}/drift.json
+          if-no-files-found: ignore
+          retention-days: 7
+
+  report:
+    needs: drift
+    # Also after a failed or cancelled audit: that is when the issue matters. A
+    # manual run for only some providers knows nothing about the others, so it
+    # leaves the issue alone.
+    if: >-
+      always() && github.repository == 'serapeum-org/earthlens' &&
+      (github.event_name == 'schedule' || inputs.providers == 'all')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        continue-on-error: true # no artifact: the check did not work, and the issue says so
+        with:
+          name: drift
+          path: ${{ runner.temp }}
+
+      - name: Open, update or close the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          RESULT: ${{ needs.drift.result }}
+        run: python3 .github/scripts/report_drift.py publish "$RUNNER_TEMP/drift.json"
