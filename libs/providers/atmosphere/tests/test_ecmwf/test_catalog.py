@@ -1117,6 +1117,7 @@ class TestCopernicusRenames:
             "ecmwf_ifs"
         ]
 
+
 class TestUnservedDatasetsRemoved:
     """Rows dropped because ECMWF no longer serves them (#1536)."""
 
