@@ -1,7 +1,7 @@
 {
     "name": "earthlens",
     "displayName": "earthlens",
-    "version": "0.37.0",
+    "version": "0.38.0",
     "description": "Download satellite, climate and hazard data by describing the area, the dates and the data you need.",
     "author": {
         "name": "Mostafa Farrag",
