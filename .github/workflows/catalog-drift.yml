@@ -29,8 +29,8 @@ name: Catalog drift (scheduled)
 # A red run alone told nobody: 14 runs failed before somebody looked (#1540). So
 # the job `report` keeps one open issue with the label `catalog-drift`. It is a
 # job of its own because it may write issues, and the audit holds every provider
-# key. Only the four fields that `report_drift.py reduce` keeps go from one to
-# the other, never the error text of an SDK.
+# key. Only what `report_drift.py reduce` keeps goes from one to the other, never
+# the error text of an SDK.
 
 permissions:
   contents: read
@@ -140,7 +140,7 @@ jobs:
 
       - name: Keep the result without the error texts
         if: always()
-        run: python .github/scripts/report_drift.py reduce "$RUNNER_TEMP/audit.json" "$RUNNER_TEMP/drift.json"
+        run: python .github/scripts/report_drift.py reduce
 
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: always()
@@ -153,10 +153,11 @@ jobs:
   report:
     needs: drift
     # Also after a failed or cancelled audit: that is when the issue matters. A
-    # manual run for only some providers knows nothing about the others, so it
-    # leaves the issue alone.
+    # manual run for only some providers knows nothing about the others, and one
+    # from another branch has other catalogs, so both leave the issue alone.
     if: >-
       always() && github.repository == 'serapeum-org/earthlens' &&
+      github.ref == 'refs/heads/main' &&
       (github.event_name == 'schedule' || inputs.providers == 'all')
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -179,4 +180,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           RESULT: ${{ needs.drift.result }}
-        run: python3 .github/scripts/report_drift.py publish "$RUNNER_TEMP/drift.json"
+        run: python3 .github/scripts/report_drift.py publish

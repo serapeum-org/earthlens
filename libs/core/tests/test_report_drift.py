@@ -47,8 +47,9 @@ def _opened(drift, *rows):
 class TestReduce:
     """`reduce` decides what leaves the job that holds the provider keys."""
 
-    def test_the_error_texts_are_dropped(self, drift, tmp_path):
+    def test_the_error_texts_are_dropped(self, drift, tmp_path, monkeypatch):
         """No text that an SDK wrote reaches the public artifact."""
+        monkeypatch.setenv("RUNNER_TEMP", str(tmp_path))
         audit, out = tmp_path / "audit.json", tmp_path / "drift.json"
         row = {
             "provider": "gee",
@@ -59,22 +60,33 @@ class TestReduce:
             "broken": [],
             "untracked": ["x"],
             "variable_status": "error",
-            "variable_drift": [],
+            "variable_drift": ["d:wtmp"],
             "variable_detail": "token=SECRET",
         }
         audit.write_text(json.dumps([row]), encoding="utf-8")
-        assert drift.main(["reduce", str(audit), str(out)]) == 0
+        assert drift.main(["reduce"]) == 0
         assert "SECRET" not in out.read_text(encoding="utf-8")
         kept = json.loads(out.read_text(encoding="utf-8"))
-        assert kept == [{"provider": "gee", "status": "error", "broken": []}]
+        assert kept == [
+            {
+                "provider": "gee",
+                "status": "error",
+                "broken": [],
+                "variable_drift": ["d:wtmp"],
+                "variables_checked": False,
+            }
+        ]
 
     @pytest.mark.parametrize("text", [None, "", "noise\n[]", "{}", "[1]"])
-    def test_no_file_is_written_for_an_unusable_report(self, drift, tmp_path, text):
+    def test_no_file_is_written_for_an_unusable_report(
+        self, drift, tmp_path, monkeypatch, text
+    ):
         """A missing or broken report leaves nothing for the next job to trust."""
+        monkeypatch.setenv("RUNNER_TEMP", str(tmp_path))
         audit, out = tmp_path / "audit.json", tmp_path / "drift.json"
         if text is not None:
             audit.write_text(text, encoding="utf-8")
-        assert drift.main(["reduce", str(audit), str(out)]) == 0
+        assert drift.main(["reduce"]) == 0
         assert not out.exists()
 
 
@@ -100,7 +112,8 @@ class TestDecide:
         issue = _opened(drift, _row("ecmwf", "a", "b"))
         decision = drift.decide([_row("ecmwf", "b", "c")], "failure", issue, _NEXT_RUN)
         assert decision.action == "update"
-        assert "- `c`" in decision.body and "- `a`" not in decision.body
+        assert "- `c`" in decision.body
+        assert "- `a`" not in decision.body
         assert "- New in ecmwf: `c`" in decision.comment
         assert "- No longer missing in ecmwf: `a`" in decision.comment
 
@@ -124,13 +137,17 @@ class TestDecide:
         assert "### cmems: 1 missing, not checked this week" in decision.body
         assert decision.comment == "", "the list did not change"
 
-    def test_variables_keep_their_list_when_only_they_failed(self, drift):
-        """The ids are current, and only the variables are marked."""
-        issue = _opened(drift, _row("erddap", "a", variable_drift=["a:wtmp"]))
-        row = {"provider": "erddap", "status": "ok", "broken": ["a"]}
-        body = drift.decide([row], "failure", issue, _NEXT_RUN).body
-        assert "### erddap: 1 missing\n" in body
-        assert "### erddap (variables): 1 missing, not checked this week" in body
+    def test_a_partly_checked_list_keeps_the_old_and_adds_the_new(self, drift):
+        """One failed request hides neither last week's finding nor a new one."""
+        issue = _opened(drift, _row("erddap", "a", variable_drift=["a:old"]))
+        row = _row("erddap", "a", variable_drift=["b:new"], variables_checked=False)
+        decision = drift.decide([row], "failure", issue, _NEXT_RUN)
+        assert "### erddap: 1 missing\n" in decision.body
+        assert (
+            "### erddap (variables): 2 missing, not all checked this week\n\n"
+            "- `a:old`\n- `b:new`"
+        ) in decision.body
+        assert "- New in erddap (variables): `b:new`" in decision.comment
 
     def test_a_provider_that_could_not_be_checked_is_reported(self, drift):
         """A wrong key fails the run although no dataset is missing."""
@@ -202,9 +219,10 @@ class TestPublish:
         monkeypatch.setattr(drift, "_gh", fake)
         monkeypatch.setenv("RESULT", result)
         monkeypatch.setenv("RUN_URL", _NEXT_RUN)
+        monkeypatch.setenv("RUNNER_TEMP", str(tmp_path))
         report = tmp_path / "drift.json"
         report.write_text(json.dumps(rows), encoding="utf-8")
-        assert drift.main(["publish", str(report)]) == 0
+        assert drift.main(["publish"]) == 0
         assert calls[0][0][:3] == ("label", "create", "catalog-drift")
         return calls[2:]
 
@@ -213,7 +231,7 @@ class TestPublish:
         rows = [_row("ecmwf", "a")]
         ((args, text),) = self._run(drift, monkeypatch, tmp_path, rows, "failure", None)
         assert args[:2] == ("issue", "create")
-        assert "--label=catalog-drift" in args and "--assignee=MAfarrag" in args
+        assert {"--label=catalog-drift", "--assignee=MAfarrag"} <= set(args)
         assert "- `a`" in text
 
     def test_update_edits_and_comments(self, drift, monkeypatch, tmp_path):
@@ -241,8 +259,8 @@ class TestPublish:
         assert self._run(drift, monkeypatch, tmp_path, rows, "failure", issue) == []
 
 
-@pytest.mark.parametrize("argv", [[], ["reduce", "a"], ["publish"], ["other", "a"]])
+@pytest.mark.parametrize("argv", [[], ["reduce", "a"], ["other"]])
 def test_a_bad_command_line_is_a_usage_error(drift, argv, capsys):
-    """Anything but the two commands exits 2 with the usage."""
+    """A path is not an argument any more: the files have fixed names."""
     assert drift.main(argv) == 2
     assert "usage:" in capsys.readouterr().err

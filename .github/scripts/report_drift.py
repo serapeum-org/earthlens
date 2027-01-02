@@ -5,14 +5,15 @@ dataset. This script turns the report of `earthlens datasets audit --json` into
 one open issue, which it finds by its own label.
 
 Usage:
-    python .github/scripts/report_drift.py reduce <audit.json> <drift.json>
-    python .github/scripts/report_drift.py publish <drift.json>
+    python .github/scripts/report_drift.py reduce
+    python .github/scripts/report_drift.py publish
 
-`reduce` runs in the job that holds the provider keys. It keeps only the fields
-that are safe to publish: the error texts of a report can hold whatever an SDK
-put into an exception. `publish` runs in a job that may write issues and gets no
-provider key. It reads `RESULT` (the result of the audit job) and `RUN_URL` from
-the environment, and calls `gh`.
+Both work on files in `$RUNNER_TEMP`. `reduce` runs in the job that holds the
+provider keys. It makes `drift.json` from `audit.json`, with only the fields that
+are safe to publish: the error texts of a report can hold whatever an SDK put
+into an exception. `publish` runs in a job that may write issues and gets no
+provider key. It reads `drift.json`, and `RESULT` (the result of the audit job)
+and `RUN_URL` from the environment, and calls `gh`.
 
 The last result is stored in the issue itself, in a comment that GitHub does not
 show. `decide` compares the new result with it and has no side effects.
@@ -46,6 +47,9 @@ _COMMENT_IDS = 50
 #: Added to the name of a provider for its missing variables.
 _VARIABLES = " (variables)"
 
+#: Makes `gh` read a text from its standard input.
+_STDIN = "--body-file=-"
+
 _STATE = re.compile(r"<!-- drift-state: (.*) -->")
 _RUN_LINK = re.compile(r"\(\S*/actions/runs/\d+\)")
 
@@ -62,6 +66,11 @@ class Decision(NamedTuple):
     action: str
     body: str = ""
     comment: str = ""
+
+
+def _temp(name: str) -> Path:
+    """Return the path of a file in the temporary folder of the runner."""
+    return Path(os.environ["RUNNER_TEMP"]) / name
 
 
 def _strings(value: Any) -> list[str]:
@@ -97,20 +106,19 @@ def reduce_report(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
     Returns:
         One row per provider with `provider`, `status`, `broken` and
-        `variable_drift`. `variable_drift` is left out when the variables could
-        not be checked, so that "not checked" does not read as "nothing missing".
+        `variable_drift`, and with `variables_checked`, which is false when the
+        variables of at least one dataset could not be read.
     """
-    reduced = []
-    for row in rows:
-        kept: dict[str, Any] = {
+    return [
+        {
             "provider": str(row.get("provider", "?")),
             "status": str(row.get("status", "")),
             "broken": _strings(row.get("broken")),
+            "variable_drift": _strings(row.get("variable_drift")),
+            "variables_checked": row.get("variable_status") != "error",
         }
-        if row.get("variable_status") != "error":
-            kept["variable_drift"] = _strings(row.get("variable_drift"))
-        reduced.append(kept)
-    return reduced
+        for row in rows
+    ]
 
 
 def _state(body: str) -> dict[str, list[str]]:
@@ -134,38 +142,49 @@ def _state(body: str) -> dict[str, list[str]]:
     return {name: _strings(ids) for name, ids in items if _strings(ids)}
 
 
+def _checks(row: dict[str, Any]) -> list[tuple[str, list[str], bool]]:
+    """Split a row into its two checks: the datasets and their variables.
+
+    Args:
+        row: One reduced row.
+
+    Returns:
+        For each check its name, what is missing, and whether it was complete.
+    """
+    name = str(row.get("provider", "?"))
+    reached = row.get("status") != "error"
+    variables = reached and bool(row.get("variables_checked", True))
+    return [
+        (name, _strings(row.get("broken")), reached),
+        (name + _VARIABLES, _strings(row.get("variable_drift")), variables),
+    ]
+
+
 def _merge(
     rows: list[dict[str, Any]], last: dict[str, list[str]]
 ) -> tuple[dict[str, list[str]], set[str]]:
     """Combine a new report with the last result.
 
-    A provider that could not be checked keeps its last list. Without that, its
-    datasets would vanish from the issue and come back a week later.
+    A check that was not complete keeps its last list and adds what it did find.
+    Without that, a dataset would vanish from the issue and come back a week
+    later, or a new finding would be lost because another request failed.
 
     Args:
         rows: The reduced rows of this run.
         last: The missing ids that the issue holds now.
 
     Returns:
-        The missing ids by name, without empty lists, and the names that could
-        not be checked in this run.
+        The missing ids by name, without empty lists, and the names whose check
+        was not complete.
     """
     missing: dict[str, list[str]] = {}
     unchecked: set[str] = set()
-    for row in rows:
-        name = str(row.get("provider", "?"))
-        failed = row.get("status") == "error"
-        new: dict[str, Any] = {
-            name: None if failed else row.get("broken", []),
-            name + _VARIABLES: None if failed else row.get("variable_drift"),
-        }
-        for key, ids in new.items():
-            kept = last.get(key, []) if ids is None else _strings(ids)
-            if kept:
-                missing[key] = sorted(kept)
-            # A failed provider is named once, unless its variables have a list.
-            if ids is None and (kept or key == name or not failed):
-                unchecked.add(key)
+    for name, ids, complete in (check for row in rows for check in _checks(row)):
+        found = set(ids) if complete else {*ids, *last.get(name, [])}
+        if found:
+            missing[name] = sorted(found)
+        if not complete:
+            unchecked.add(name)
     return missing, unchecked
 
 
@@ -195,12 +214,19 @@ def _render(
     """Write the text of the issue with at most `limit` ids for each provider."""
     lines = [f"{_intro(missing, worked)} See [the run]({run_url})."]
     for name, ids in sorted(missing.items()):
-        mark = ", not checked this week" if name in unchecked else ""
+        how = "not all checked" if name.endswith(_VARIABLES) else "not checked"
+        mark = f", {how} this week" if name in unchecked else ""
         lines += ["", f"### {name}: {len(ids)} missing{mark}", ""]
         lines += [f"- `{dataset}`" for dataset in ids[:limit]]
         if len(ids) > limit:
             lines.append(f"- and {len(ids) - limit} more, see the log of the run")
-    rest = sorted(unchecked - set(missing))
+    # For a provider that did not answer at all, its own name is enough.
+    rest = sorted(
+        name
+        for name in unchecked - set(missing)
+        if not name.endswith(_VARIABLES)
+        or name.removesuffix(_VARIABLES) not in unchecked
+    )
     if rest:
         lines += ["", "### Not checked this week", ""]
         lines += [f"- {name}" for name in rest]
@@ -350,11 +376,11 @@ def publish(report: Path) -> None:
     )
     if decision.action == "open":
         create = ("issue", "create", f"--title={TITLE}", f"--label={LABEL}")
-        _gh(*create, f"--assignee={ASSIGNEE}", "--body-file=-", text=decision.body)
+        _gh(*create, f"--assignee={ASSIGNEE}", _STDIN, text=decision.body)
     elif decision.action == "update":
-        _gh("issue", "edit", number, "--body-file=-", text=decision.body)
+        _gh("issue", "edit", number, _STDIN, text=decision.body)
         if decision.comment:
-            _gh("issue", "comment", number, "--body-file=-", text=decision.comment)
+            _gh("issue", "comment", number, _STDIN, text=decision.comment)
     elif decision.action == "close":
         _gh("issue", "close", number, f"--comment={decision.comment}")
     print(f"drift issue: {decision.action} {number}".rstrip())
@@ -371,19 +397,17 @@ def main(argv: list[str]) -> int:
         wrote no file. 2 on a bad command line.
     """
     code = 0
-    if len(argv) == 3 and argv[0] == "reduce":
-        rows = load_rows(Path(argv[1]))
+    if argv == ["reduce"]:
+        rows = load_rows(_temp("audit.json"))
         if rows is None:
             print("no usable audit report; the issue will say that the check failed")
         else:
             text = json.dumps(reduce_report(rows), indent=2)
-            Path(argv[2]).write_text(text, encoding="utf-8")
-    elif len(argv) == 2 and argv[0] == "publish":
-        publish(Path(argv[1]))
+            _temp("drift.json").write_text(text, encoding="utf-8")
+    elif argv == ["publish"]:
+        publish(_temp("drift.json"))
     else:
-        name = Path(__file__).name
-        print(f"usage: {name} reduce <audit.json> <drift.json>", file=sys.stderr)
-        print(f"       {name} publish <drift.json>", file=sys.stderr)
+        print(f"usage: {Path(__file__).name} reduce|publish", file=sys.stderr)
         code = 2
     return code
 
