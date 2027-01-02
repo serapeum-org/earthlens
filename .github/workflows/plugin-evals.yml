@@ -75,7 +75,7 @@ jobs:
         run: |
           sudo install -d -o "$(id -un)" "$FOLDER"
           mkdir "$FOLDER/tmp"
-          cp -r "$GITHUB_WORKSPACE" "$FOLDER/repo"
+          cp -R "$GITHUB_WORKSPACE" "$FOLDER/repo"
           uv sync --locked --no-dev --no-install-workspace --no-build \
             --extra s3 --extra stac --extra fdsn --extra usgs-water --extra ecmwf --extra gee
           uv build --all-packages --wheel --out-dir "$FOLDER/wheels"
@@ -152,13 +152,23 @@ jobs:
             # Both models are fixed, so that a new default of Claude Code does not change the scores.
             "${RUN[@]}" claude plugin eval plugin --tag "$TAG" --case "$CASE" --runs "$RUNS" \
               --model "$MODEL" --judge-model claude-haiku-5-5 --ablation none --trust-plugin --scaffold \
-              --no-publish "${LIMITS[@]}" || RESULT=failed
+              --no-publish --keep-temp --concurrency 3 "${LIMITS[@]}" || RESULT=failed
           done
           if [ "$RESULT" = failed ]; then
             # The results are lost with the runner. `| ` keeps a line of an answer from being a command to GitHub.
             jq -r '.cases[] | .name as $case | .arms[][].graders[] | select(.passed == false and .evidence)
               | "\($case), \(.name):", (.evidence | split("\n")[] | "| " + .)' \
               plugin/evals/results/*/aggregate-result.json || true
+          fi
+          # A request can give the right answer and still waste tokens, so each one has a budget.
+          if ls plugin/evals/results/*/aggregate-result.json > /dev/null 2>&1; then
+            CODE=0
+            /usr/bin/python3 plugin/evals/measure.py plugin/evals/results/*/aggregate-result.json > cost.md || CODE=$?
+            tee -a "$GITHUB_STEP_SUMMARY" < cost.md
+            if [ "$RESULT" = passed ] && [ "$CODE" != 0 ]; then
+              # 3 is a request over its budget. Anything else is a mistake in the script.
+              [ "$CODE" = 3 ] && RESULT="over budget" || RESULT="not measured"
+            fi
           fi
           echo "$RESULT"
           [ "$RESULT" = passed ]

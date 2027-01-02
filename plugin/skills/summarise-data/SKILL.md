@@ -10,8 +10,8 @@ description: Summarise downloaded raster data over time into daily, monthly, sea
 You need the **files**, the **period** (day, month, season or year) and **how** to summarise.
 
 - **No files yet:** first look for a dataset that already has the wanted time step, for example with
-  `earthlens datasets search monthly --json`. That is faster, and needs no calculation. If there is none, get the data
-  with the `download-data` skill, then come back here.
+  `earthlens datasets search monthly --limit 10 --json`. That is faster, and needs no calculation. If there is none, get
+  the data with the `download-data` skill, then come back here.
 - **How:** if the user did not say, take it from the quantity, and tell them:
 
 | Quantity | How |
@@ -22,7 +22,7 @@ You need the **files**, the **period** (day, month, season or year) and **how** 
 | The hottest, coldest or wettest value | `max` or `min` |
 
 **ERA5 rainfall, runoff, evaporation and radiation are not amounts per time step.** A plain `sum` gives a total that is
-far too low and looks right. See [ERA5 time steps](../find-dataset/references/atmosphere.md#era5-time-steps):
+far too low and looks right. See [ERA5 time steps](../find-dataset/references/era5.md):
 
 - **A normal download** has four steps a day. No total can be made from it.
 - **Monthly means** are per day. Multiply each month by its number of days before you add them up.
@@ -31,7 +31,8 @@ far too low and looks right. See [ERA5 time steps](../find-dataset/references/at
 ## 2. Look at the files
 
 Use the `check-files` skill on them. Note the dates, the variable names and the unit, and which Python has earthlens.
-Ask for the unit if you cannot tell.
+`unit` is `null` when the file does not name
+one: then ask, if you cannot tell.
 
 If the files are tables, such as river gauges, skip step 3: group them by station and period with pandas, and count the
 values in each group.

@@ -25,9 +25,9 @@ class _FakeWcsDataset:
     def __init__(self, recorder: dict):
         self._recorder = recorder
 
-    def crop(self, mask=None, touch: bool = True):
+    def crop(self, mask=None, touch: bool = True, *, all_touched: bool = False):
         """Record the polygon-mask call and return the (masked) dataset."""
-        self._recorder["masked"] = {"mask": mask, "touch": touch}
+        self._recorder["masked"] = {"mask": mask, "all_touched": all_touched}
         return self
 
     def to_file(self, path: str) -> None:
@@ -111,7 +111,7 @@ def test_polygon_aoi_masks_before_write(tmp_path: Path, fake_from_wcs: dict):
     masked = fake_from_wcs.get("masked")
     assert masked is not None, "crop(mask=) should be applied for a polygon aoi"
     assert masked["mask"] is not None, "a polygon mask must be passed to crop()"
-    assert masked["touch"] is True, "touch=True should be forwarded to crop()"
+    assert masked["all_touched"] is True, "the cells at the edge must be kept"
 
 
 def test_out_of_domain_raises_before_request(tmp_path: Path, fake_from_wcs: dict):

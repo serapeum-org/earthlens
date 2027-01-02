@@ -78,6 +78,7 @@ Claude picks the skill for your request. You can also start one yourself:
 | `/earthlens:set-up-login` | Checks a login, and explains how to set it up |
 | `/earthlens:check-files` | Says what is in a file, and whether it is complete and plausible |
 | `/earthlens:summarise-data` | Makes daily, monthly, seasonal or yearly values |
+| `/earthlens:use-in-python` | Writes Python code with earthlens, for a script, notebook or program |
 
 ## Monthly and yearly values
 
@@ -95,13 +96,28 @@ the middle of a month. The skill for this is `/earthlens:summarise-data`.
 - **The download is large**, over about 1 GB to transfer or on disk.
 - **A login is missing.** Claude links the setup page and waits.
 
+Before a download above 1 GB, Claude Code itself asks you as well, whatever Claude decided.
+
+## What the plugin refuses
+
+Once Claude uses one of the skills, the plugin checks each command before it runs. It refuses a command that shows a
+login, installs into the Python of your system, prints a whole catalog, downloads something that was not checked, or
+has failed twice already. Claude then gets a short message that says what to do instead. In a session that does not use
+earthlens, nothing is checked.
+
+## Python code
+
+For a script, a notebook or your own program, ask for code:
+
+> Write a Python script that gives me the mean daily rainfall of the polygon in basin.geojson from Google Earth Engine.
+
 ## Logins
 
 Set up a login yourself, by following the provider's page. The [Climate Data Store](examples/authentication.md) and
 [Google Earth Engine](reference/gee/service-account-setup.md) are the most common ones.
 
-**Never paste a key, token or password into the chat.** Claude is told not to ask for one, and not to open your
-credential files. earthlens reads them itself.
+**Never paste a key, token or password into the chat.** Claude is told not to ask for one, and the plugin refuses
+commands that open your credential files. earthlens reads them itself.
 
 ## Check the result
 

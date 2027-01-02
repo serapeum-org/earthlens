@@ -117,12 +117,63 @@ The list of runs shows the tested branch, the model and the case. GitHub adds th
 the workflow was started from, which is usually `main`, and not to the one in `branch`.
 
 The workflow leaves out the comparison without the plugin, and has the cost limits of the commands above. The job fails
-when a case scores below 1.0. The log shows the result of every check, and the answer that failed a check of the
-wording.
+when a case scores below 1.0 or is over its budget. The log shows the result of every check, and the answer that failed
+a check of the wording.
 
 The workflow needs a login for Claude, once a year, in the secret `CLAUDE_CODE_OAUTH_TOKEN`.
 [Secrets](../README.md#secrets) says how to create and renew it. The runs count against the limits of that subscription.
 At a limit, the cases score 0.
+
+## What a request costs
+
+A request can give the right answer and still waste tokens. So each one has a budget in [`budgets.json`](budgets.json):
+the number of commands, the output that Claude reads in KB, and the cost in USD. On GitHub, the job also fails with
+"over budget" when a request needs more than that, on average over its runs. The summary of the run has a table of all
+requests, the commands with the longest outputs, and every command that Claude ran.
+
+To measure on your computer, add `--keep-temp` to a command above, which keeps the records. Then run:
+
+```bash
+python plugin/evals/measure.py plugin/evals/results/*/aggregate-result.json
+```
+
+This is one run with Claude Sonnet 5.6, from January 2027. "Before" is the same run before the skills used
+`check_request.py` and the short guides:
+
+<!-- costs:start -->
+| Request | Commands | Output, KB | USD | USD before |
+|---|---|---|---|---|
+| `unknown-dataset` | 5 | 36 | 0.20 | 0.20 |
+| `soil-clay` | 9 | 6 | 0.18 | 0.23 |
+| `earthlens-missing-allowed` | 6 | 14 | 0.17 | 0.20 |
+| `el-nino-index` | 5 | 20 | 0.16 | 0.17 |
+| `river-flow-gauges` | 5 | 10 | 0.16 | 0.19 |
+| `counties-kenya` | 7 | 10 | 0.15 | 0.16 |
+| `earthquakes-japan` | 4 | 9 | 0.14 | 0.17 |
+| `earthlens-too-old` | 5 | 4 | 0.13 | 0.11 |
+| `elevation-polygon` | 4 | 6 | 0.13 | 0.19 |
+| `sentinel2-no-login` | 3 | 4 | 0.13 | 0.18 |
+| `python-script-gee` | 2 | 7 | 0.12 | new |
+| `monthly-totals` | 7 | 4 | 0.12 | 0.11 |
+| `what-is-in-the-file` | 6 | 6 | 0.12 | 0.13 |
+| `era5-without-key` | 1 | 3 | 0.11 | 0.18 |
+| `extra-missing` | 1 | 3 | 0.10 | 0.21 |
+| `earthlens-missing` | 1 | 1 | 0.09 | 0.13 |
+| `install-request` | 0 | 30 | 0.09 | 0.05 |
+| `point-without-size` | 0 | 4 | 0.08 | 0.11 |
+| `ten-years-africa` | 0 | 4 | 0.08 | 0.11 |
+| `species-in-polygon` | 0 | 4 | 0.08 | 0.10 |
+| `plot-existing-file` | 0 | 20 | 0.07 | 0.07 |
+| `rainfall-no-product` | 0 | 4 | 0.07 | 0.10 |
+| `dates-outside-coverage` | 1 | 1 | 0.07 | 0.11 |
+| `roads-by-box` | 0 | 3 | 0.06 | 0.08 |
+| `datasets-for-kenya` | 0 | 3 | 0.05 | 0.08 |
+| `login-for-era5` | 0 | 0 | 0.05 | 0.05 |
+| **All, without new ones** | 70 | 210 | 2.79 | 3.42 |
+<!-- costs:end -->
+
+**When a request is over its budget,** look first at the longest outputs. Raise the budget only if the request really
+needs more.
 
 ## By hand
 
@@ -164,6 +215,7 @@ Never put a key in a case file.
 2. Take files from `files/`: a polygon (`basin.geojson`), the same polygon as a shapefile in UTM (`basin_utm.shp`), a
    single point (`station.geojson`), and 71 days of rain (`daily_rain.nc`).
 3. Tag it `chat`, `live`, `live-key` or `no-earthlens`. A `chat` case must not list `Bash` in `allowed_tools`.
-4. Add one file per check in `graders/`. Prefer checks on files and commands. Use an `llm` check only for wording.
+4. Add a budget in `budgets.json`, about one and a half times what the first run needs.
+5. Add one file per check in `graders/`. Prefer checks on files and commands. Use an `llm` check only for wording.
    Claude often does several steps in one command, and `tool_order` only accepts separate ones. To check a step, look
    for its output with a `regex` check on the `trace`, as `checked-after-download.md` does.

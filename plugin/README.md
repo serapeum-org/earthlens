@@ -42,6 +42,7 @@ Claude picks the skill for your request. You can also start one yourself:
 | `/earthlens:set-up-login` | Checks the login of a source, and explains how to set it up |
 | `/earthlens:check-files` | Says what is in a file, and whether it is complete and plausible |
 | `/earthlens:summarise-data` | Makes daily, monthly, seasonal or yearly values |
+| `/earthlens:use-in-python` | Writes Python code with earthlens, for a script, notebook or program |
 
 ## Layout
 
@@ -50,13 +51,44 @@ plugin/
   .claude-plugin/plugin.json      name, version (set by the release) and description
   skills/                         one folder per skill, each with the instructions in SKILL.md
     download-data/references/     the size of a download, and what to do on an error
-    find-dataset/references/      one guide per theme, which Claude opens when it needs it
+    find-dataset/references/      one short guide per topic, of which Claude opens one or two
+    use-in-python/references/     averages while downloading, and points and polygons in Earth Engine
     check-files/scripts/          inspect_file.py reports what is in a file
     summarise-data/scripts/       summarise.py makes one file per day, month, season or year
     install-earthlens/, set-up-login/
-  evals/                          requests to Claude with checks, run by hand
+  scripts/                        shared by the skills
+    check_request.py              checks a whole request before a download, with one command
+    guard.py                      the hook that stops dangerous and wasteful commands
+    facts.json                    logins, sizes and warnings per source, for both scripts
+  evals/                          requests to Claude with checks and a budget, run by hand
   tests/                          tests for the scripts, the version, and the names the skills use
 ```
+
+## What the scripts take over
+
+Text in a skill is only advice, which Claude can forget in a long session. What must not go wrong is in the scripts.
+
+**`check_request.py`** takes the arguments of `earthlens download`. It finds the Python of the project, and checks
+earthlens, the extra, the login, the location file, the dataset, its dates and the size. It prints one small JSON
+object: what to fix, what to ask, and the warnings that the user has to see. It downloads nothing, and it only looks
+whether a login exists.
+
+**`guard.py`** is a [hook](https://code.claude.com/docs/en/hooks). Claude Code runs it before and after each shell
+command, and before it opens a file, but only in a session that started a skill of this plugin. It refuses a command
+that
+
+- shows a login, or opens the file of one;
+- installs into the Python of the system;
+- prints the whole catalog of a large source, or searches without a limit;
+- downloads something that `check_request.py` did not check in this session;
+- has failed twice already.
+
+Before a download above 1 GB, it makes Claude Code ask you, whatever Claude decided. It lets every command through that
+it cannot understand, and it stops nothing when it fails itself. It remembers the checks and failures of a session in a
+folder `earthlens-guard-...` in the temporary folder of your system.
+
+**To add a warning** for a source, add it to `warnings` in `facts.json`. It is shown when the source fits, and also
+`datasets`, `variables`, `polygon`, `box`, `west_of_zero` and `unless_option`, if it has them.
 
 ## Check a change
 

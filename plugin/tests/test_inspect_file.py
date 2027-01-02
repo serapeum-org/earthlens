@@ -196,3 +196,43 @@ class TestEvalChecks:
         assert _is_seen("earthquakes-japan", capsys.readouterr().out)
         guide = _SCRIPT.parents[1] / "SKILL.md"
         assert not _is_seen("elevation-polygon", guide.read_text(encoding="utf-8"))
+
+
+_GRID = {"cells": 4, "cells_with_data": 4, "nodata": -9999.0, "min": 1.0, "max": 2.0}
+
+
+@pytest.mark.parametrize(
+    ("details", "expected"),
+    [
+        (_GRID, []),
+        ({**_GRID, "cells_with_data": 0, "min": None}, ["no data at all"]),
+        ({**_GRID, "nodata": None}, ["does not mark missing cells"]),
+        ({**_GRID, "max": 1.0}, ["the same value, 1.0"]),
+        (
+            {"variables": {"t2m": {**_GRID, "nodata": None, "min": 0.0, "max": 0.0}}},
+            ["`t2m` does not mark", "`t2m` has the same value"],
+        ),
+        ({"crs": None, "types": ["Polygon"], "features": 1}, ["names no CRS"]),
+        ({"crs": "EPSG:4326", "types": [], "features": 0}, ["is empty"]),
+        ({"columns": ["a"], "rows": 0}, ["is empty"]),
+        ({"columns": ["a"], "rows": 3}, []),
+    ],
+)
+def test_what_looks_wrong_is_a_warning(details, expected):
+    """An empty file, missing cells that are not marked and a missing CRS each give a warning."""
+    found = inspect_file.find_warnings(details)
+    assert len(found) == len(expected)
+    assert all(part in text for part, text in zip(expected, found, strict=True))
+
+
+def test_the_warnings_are_in_the_output(tmp_path):
+    """A raster without any data is reported as such by the script."""
+    path = _write_raster(tmp_path / "empty.tif", np.full((3, 3), -9999.0))
+    assert "no data at all" in inspect_file.describe(path)["warnings"][0]
+
+
+def test_the_unit_of_a_file_is_shown():
+    """The unit that a NetCDF file names is in the output, so nobody has to guess it."""
+    details = inspect_file.describe(_SAMPLES / "daily_rain.nc")
+    assert details["variables"]["precipitation"]["unit"] == "mm day-1"
+    assert details["warnings"] == []

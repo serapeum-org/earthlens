@@ -894,13 +894,14 @@ def crop_to_aoi(
 
     When `space` carries a polygon `geometry` — set when the request's
     `aoi=` was a polygon rather than a plain bbox — the dataset is masked
-    to that exact shape via `Dataset.spatial.crop(mask=...)`, so pixels outside the
-    polygon become no-data and the raster is trimmed to the polygon's cell
-    extent. Otherwise it is cropped to the rectangular `bbox`. Centralising
-    the choice lets every raster backend honour a polygon `aoi=` the same
-    way without duplicating the branch. On the polygon path a raster that
-    declares no no-data value logs a warning, since the mask can then only
-    trim to the polygon's bounding box (see `_crop_to_mask`).
+    to that shape via `Dataset.spatial.crop(mask=...)`: every cell that the
+    polygon touches is kept, the others become no-data, and the raster is
+    trimmed to the polygon's cell extent. Otherwise it is cropped to the
+    rectangular `bbox`. Centralising the choice lets every raster backend
+    honour a polygon `aoi=` the same way without duplicating the branch. On
+    the polygon path a raster that declares no no-data value logs a warning,
+    since the mask can then only trim to the polygon's bounding box (see
+    `_crop_to_mask`).
 
     Args:
         dataset: A `pyramids.Dataset` (anything exposing `crop`).
@@ -910,8 +911,8 @@ def crop_to_aoi(
             when `space` has no polygon `geometry`.
         epsg: CRS of `bbox`. Defaults to `4326`.
         touch: For the bbox path, whether to keep cells merely touching the
-            box. Ignored on the polygon-mask path, which always keeps
-            touching cells. Defaults to `False`.
+            box. Ignored on the polygon-mask path, which always keeps every
+            cell the polygon touches. Defaults to `False`.
 
     Returns:
         A new cropped `Dataset`.
@@ -948,7 +949,10 @@ def _crop_to_mask(dataset: Any, geometry: Any, *, touch: bool) -> Any:
         dataset: A `pyramids.Dataset` / `NetCDF` (anything exposing `crop`
             and, ideally, `no_data_value`).
         geometry: A WGS84 `GeoDataFrame` polygon mask.
-        touch: Whether to keep cells merely touching the polygon.
+        touch: `True` keeps every cell that the polygon touches, also one
+            whose centre is outside. So a polygon smaller than a cell gives
+            that cell. `False` keeps only cells whose centre is inside and
+            that lie within the polygon's bounding box.
 
     Returns:
         The masked `Dataset`.
@@ -964,7 +968,10 @@ def _crop_to_mask(dataset: Any, geometry: Any, *, touch: bool) -> Any:
             "flagged, so the result is trimmed to the polygon's bbox rather "
             "than its exact shape."
         )
-    return dataset.spatial.crop(mask=geometry, touch=touch)
+    # pyramids goes by the cell centres unless it is told otherwise, also with its own
+    # `touch=True`, and it refuses `all_touched=True` together with `touch=False`.
+    options = {"all_touched": True} if touch else {"touch": False}
+    return dataset.spatial.crop(mask=geometry, **options)
 
 
 def mask_to_geometry(dataset: Any, space: Any, *, touch: bool = True) -> Any:
@@ -983,8 +990,8 @@ def mask_to_geometry(dataset: Any, space: Any, *, touch: bool = True) -> Any:
         dataset: A `pyramids.Dataset` / `NetCDF` (anything exposing `crop`).
         space: A `SpatialExtent` (anything exposing an optional
             `geometry`).
-        touch: Whether to keep cells merely touching the polygon. Defaults
-            to `True`.
+        touch: Whether to keep every cell the polygon touches, or only
+            those whose centre is inside. Defaults to `True`.
 
     Returns:
         The masked `Dataset` when a polygon `geometry` is present, else the

@@ -26,9 +26,9 @@ class _FakeBand:
     def __init__(self, recorder: dict):
         self._recorder = recorder
 
-    def crop(self, mask=None, touch: bool = True):
+    def crop(self, mask=None, touch: bool = True, *, all_touched: bool = False):
         """Record the polygon-mask call and return the (masked) band."""
-        self._recorder["masked"] = {"mask": mask, "touch": touch}
+        self._recorder["masked"] = {"mask": mask, "all_touched": all_touched}
         return self
 
     def to_file(self, path: str) -> None:
@@ -158,7 +158,7 @@ def test_polygon_aoi_masks_band_before_write(
     result = Bathymetry(dataset="gebco_2020", aoi=wkt, path=tmp_path).download()
     masked = fake_pyramids.recorder.get("masked")
     assert masked is not None, "crop(mask=) should be applied for a polygon aoi"
-    assert masked["mask"] is not None and masked["touch"] is True
+    assert masked["mask"] is not None and masked["all_touched"] is True
     assert result[0].exists()
 
 

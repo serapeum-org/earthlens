@@ -1,6 +1,11 @@
 from __future__ import annotations
 
+import geopandas as gpd
+import numpy as np
 import pytest
+from pyramids.base.georeference import GeoReference
+from pyramids.dataset import Dataset
+from shapely.geometry import Polygon
 
 from earthlens.base.spatial import (
     AoiFileNotFoundError,
@@ -401,8 +406,9 @@ class _FakeCropDataset:
         """0.83 engine accessor: `crop` resolves here (Dataset.spatial.crop)."""
         return self
 
-    def crop(self, mask=None, touch=True, *, bbox=None, epsg=None):
+    def crop(self, mask=None, touch=True, *, bbox=None, epsg=None, all_touched=False):
         self.call = {"mask": mask, "bbox": bbox, "epsg": epsg, "touch": touch}
+        self.call["all_touched"] = all_touched
         return self
 
 
@@ -425,20 +431,69 @@ class TestCropToAoi:
         assert ds.call["touch"] is False, f"touch not forwarded: {ds.call}"
 
     def test_geometry_crops_to_mask(self):
-        """With a geometry, the mask path is taken and touch is forced True."""
+        """With a geometry, the mask path is taken and keeps every touched cell."""
         ds = _FakeCropDataset()
         sentinel = object()
         space = _ExtentStub(geometry=sentinel)
         crop_to_aoi(ds, space, bbox=[-75, 4, -74, 5], touch=False)
         assert ds.call["mask"] is sentinel, f"mask not used: {ds.call}"
         assert ds.call["bbox"] is None, f"bbox should be unused: {ds.call}"
-        assert ds.call["touch"] is True, f"mask path keeps touching cells: {ds.call}"
+        assert ds.call["all_touched"] is True, f"touched cells are lost: {ds.call}"
 
     def test_plain_object_without_geometry_attr_uses_bbox(self):
         """A space object lacking a geometry attribute falls back to the bbox."""
         ds = _FakeCropDataset()
         crop_to_aoi(ds, object(), bbox=[-75, 4, -74, 5])
         assert ds.call["bbox"] == [-75, 4, -74, 5], f"bad bbox: {ds.call}"
+
+
+#: A small basin, and a field of about 5 km that holds no cell centre of a 0.25 degree grid.
+_BASIN = Polygon([(-75.45, 4.27), (-74.96, 4.41), (-75.21, 4.68)])
+_FIELD = Polygon([(-75.45, 4.55), (-75.40, 4.55), (-75.42, 4.60)])
+
+
+def _ones(cell_size: float) -> Dataset:
+    """Return a raster of ones over 2 x 2 degrees around the basin."""
+    size = round(2 / cell_size)
+    grid = GeoReference(top_left_corner=(-76.0, 5.5), cell_size=cell_size, epsg=4326)
+    return Dataset.from_array(
+        np.ones((size, size), "float32"), geo_ref=grid, no_data_value=-9999.0
+    )
+
+
+def _space(area: Polygon) -> _ExtentStub:
+    """Return an extent that carries a polygon."""
+    return _ExtentStub(geometry=gpd.GeoDataFrame(geometry=[area], crs=4326))
+
+
+def _cells_with_data(dataset: Dataset) -> int:
+    """Return how many cells of a raster hold data."""
+    return int(dataset.io.read_array(masked=True).count())
+
+
+class TestTouchedCells:
+    """A cut to a polygon keeps every cell that the polygon touches, on real rasters."""
+
+    @pytest.mark.parametrize(
+        ("cell_size", "touched"), [(0.25, 5), (0.1, 19), (0.05, 54)]
+    )
+    def test_every_touched_cell_is_kept(self, cell_size, touched):
+        """Both functions keep the cells at the edge, and not only those with their centre inside."""
+        space = _space(_BASIN)
+        cropped = crop_to_aoi(_ones(cell_size), space, bbox=_BASIN.bounds)
+        masked = mask_to_geometry(_ones(cell_size), space)
+        assert _cells_with_data(cropped) == touched
+        assert _cells_with_data(masked) == touched
+
+    def test_an_area_smaller_than_a_cell_gives_that_cell(self):
+        """A field without any cell centre in it still gets the cell that it lies in."""
+        cropped = crop_to_aoi(_ones(0.25), _space(_FIELD), bbox=_FIELD.bounds)
+        assert _cells_with_data(cropped) == 1
+
+    def test_touched_cells_can_be_left_out(self):
+        """`touch=False` still keeps only cells whose centre is inside."""
+        masked = mask_to_geometry(_ones(0.05), _space(_BASIN), touch=False)
+        assert 0 < _cells_with_data(masked) < 54
 
 
 class TestMaskToGeometry:
@@ -457,7 +512,7 @@ class TestMaskToGeometry:
         sentinel = object()
         mask_to_geometry(ds, _ExtentStub(geometry=sentinel))
         assert ds.call["mask"] is sentinel, f"mask not used: {ds.call}"
-        assert ds.call["touch"] is True, f"touch should default True: {ds.call}"
+        assert ds.call["all_touched"] is True, f"touched cells are lost: {ds.call}"
 
     def test_plain_object_returns_unchanged(self):
         """A space lacking a geometry attribute returns the dataset unchanged."""

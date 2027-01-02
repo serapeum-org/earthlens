@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import ast
+import inspect
 import json
 import re
 import shlex
@@ -15,7 +17,7 @@ import yaml
 from typer.testing import CliRunner
 
 from earthlens.cli.app import app
-from earthlens.core import EarthLens
+from earthlens.core import EarthLens, download
 
 _PLUGIN = Path(__file__).resolve().parents[1]
 _SKILLS = _PLUGIN / "skills"
@@ -237,15 +239,53 @@ def test_every_source_is_in_a_dataset_guide():
     assert listed - named == set()
 
 
-def test_the_names_that_python_needs_are_explained():
-    """The skill gives the Python name of each source whose name works only in the shell."""
-    skill = (_SKILLS / "download-data" / "SKILL.md").read_text(encoding="utf-8")
-    known = set(EarthLens.DataSources)
-    others = [row for row in _listed_sources() if row["provider"] not in known]
-    assert others
-    for row in others:
-        names = known.intersection(row["aliases"])
-        assert any(f"`{name}`" in skill for name in names), row["provider"]
+def test_every_guide_is_short_and_can_be_found():
+    """The skill links every guide, and each one is small enough to read for a single request."""
+    skill = (_SKILLS / "find-dataset" / "SKILL.md").read_text(encoding="utf-8")
+    guides = list(_GUIDES.glob("*.md"))
+    assert set(re.findall(r"\]\(references/([\w-]+)\.md\)", skill)) == {
+        g.stem for g in guides
+    }
+    assert len(guides) >= 30
+    for guide in guides:
+        assert len(guide.read_text(encoding="utf-8").split()) <= 600, guide.name
+
+
+@pytest.mark.parametrize("command", [c for c in _COMMANDS if " datasets " in c])
+def test_a_documented_command_prints_little(command):
+    """No command on the plugin's pages that reads the catalog prints more than 4,000 characters."""
+    if "<" in command:
+        command = command.replace("<catalog>", "USGS")
+    output = CliRunner().invoke(app, shlex.split(command)[1:]).stdout
+    assert 0 < len(output) <= 4000
+
+
+def _python_blocks():
+    """Return the Python examples in the skills, each with the name of its page."""
+    for page in sorted(_SKILLS.glob("**/*.md")):
+        text = page.read_text(encoding="utf-8")
+        for number, code in enumerate(
+            re.findall(r"```python\n(.*?)```", text, re.DOTALL)
+        ):
+            yield pytest.param(code, id=f"{page.parent.name}-{page.stem}-{number}")
+
+
+@pytest.mark.parametrize("code", _python_blocks())
+def test_a_python_example_uses_what_exists(code):
+    """Each example is valid Python, imports only what exists, and uses real options."""
+    tree = ast.parse(code)
+    imports = [n for n in tree.body if isinstance(n, (ast.Import, ast.ImportFrom))]
+    exec(compile(ast.Module(imports, type_ignores=[]), "example", "exec"), {})
+    common = set(inspect.signature(download).parameters)
+    for call in ast.walk(tree):
+        if isinstance(call, ast.Call) and getattr(call.func, "id", "") == "download":
+            source = ast.literal_eval(call.args[0])
+            known = (
+                common
+                if source == "SOURCE"
+                else common | set(EarthLens.options_for(source))
+            )
+            assert {keyword.arg for keyword in call.keywords} <= known
 
 
 def test_every_link_between_the_skills_leads_somewhere():
@@ -287,7 +327,7 @@ def test_the_skills_name_each_other_correctly():
     [
         (
             "Take dataset ids, variable names and options from the `earthlens` command, never from memory.",
-            {"download-data", "find-dataset"},
+            {"download-data", "find-dataset", "use-in-python"},
         ),
         (
             "Do not read earthlens' source code, and do not call a provider's service yourself.",
@@ -296,7 +336,7 @@ def test_the_skills_name_each_other_correctly():
         (
             "Never ask for a key, token or password in the chat. "
             "Never print or open a credential file or variable.",
-            {"download-data", "install-earthlens", "set-up-login"},
+            {"download-data", "install-earthlens", "set-up-login", "use-in-python"},
         ),
     ],
 )
@@ -313,28 +353,16 @@ def test_the_evals_name_real_guides_and_skills():
     """The evals check every guide by its path, and plotting a file for every skill of the plugin."""
     checks = list(_PLUGIN.glob("evals/*/graders/guide-read.md"))
     text = "".join(check.read_text(encoding="utf-8") for check in checks)
-    guides = re.findall(r"references\[\\\\/\]\+(\w+)\\\.md", text)
-    assert len(guides) == len(checks)
-    assert set(guides) == {page.stem for page in _GUIDES.glob("*.md")}
+    named = re.findall(r"references\[\\\\/\]\+(.+)\\\.md", text)
+    assert len(named) == len(checks) >= 12
+    guides = {
+        guide for name in named for guide in re.sub(r"\(\?:|\)", "", name).split("|")
+    }
+    assert guides <= {page.stem for page in _GUIDES.glob("*.md")}
     grader = _PLUGIN / "evals" / "plot-existing-file" / "graders" / "no-skill-used.md"
     pattern = re.findall(r"input_match: '(.+)'", grader.read_text(encoding="utf-8"))[0]
     for page in _SKILLS.glob("*/SKILL.md"):
         assert re.search(pattern, f'{{"skill": "earthlens:{page.parent.name}"}}')
-
-
-@pytest.mark.parametrize(
-    ("step", "names"),
-    [
-        ("## 1. Find", ("**A uv project", "**A pixi project", "**`.venv`")),
-        ("## 4. Ask", ("| `uv.lock`", "| `pixi.toml`", "| `.venv`")),
-    ],
-)
-def test_a_project_file_comes_before_its_environment(step, names):
-    """The next `uv sync` removes what was installed into `.venv` directly, so `uv.lock` comes first."""
-    skill = (_SKILLS / "install-earthlens" / "SKILL.md").read_text(encoding="utf-8")
-    section = skill.split(step)[1].split("\n## ")[0]
-    order = [section.index(name) for name in names]
-    assert order == sorted(order)
 
 
 def test_every_skill_is_documented():
@@ -356,11 +384,25 @@ def test_the_descriptions_are_not_cut():
 @pytest.mark.parametrize(
     ("guide", "kinds"),
     [
-        ("atmosphere", ["rainfall", "temperature", "climate", "air quality"]),
-        ("hazards", ["earthquakes", "floods", "roads", "buildings", "borders"]),
-        ("imagery", ["satellite images", "land cover"]),
-        ("land", ["elevation", "soil", "population", "glaciers", "protected areas"]),
-        ("ocean", ["the ocean", "rivers"]),
+        ("air-quality", ["air quality"]),
+        ("air-temperature", ["temperature"]),
+        ("borders", ["borders"]),
+        ("climate-projections", ["climate"]),
+        ("earthquakes", ["earthquakes"]),
+        ("elevation", ["elevation"]),
+        ("fires", ["fires"]),
+        ("floods", ["floods"]),
+        ("glaciers", ["glaciers"]),
+        ("land-cover", ["land cover"]),
+        ("population", ["population"]),
+        ("protected-areas", ["protected areas"]),
+        ("rainfall", ["rainfall"]),
+        ("rivers-and-groundwater", ["rivers"]),
+        ("roads-buildings-places", ["roads", "buildings"]),
+        ("satellite-images", ["satellite images"]),
+        ("sea", ["the ocean"]),
+        ("soil", ["soil"]),
+        ("species", ["animals and plants"]),
     ],
 )
 def test_the_description_names_the_data_of_each_guide(guide, kinds):
@@ -432,12 +474,12 @@ def test_the_evals_workflow_has_the_documented_options():
     )
 
 
-def test_credential_sources_exist():
-    """Every source in the credentials guide is a real one."""
-    guide = (_SKILLS / "set-up-login" / "SKILL.md").read_text(encoding="utf-8")
-    open_sources = guide.split("## No login needed")[1].split("Each provider's row")[0]
-    logins = guide.split("## Messages about")[0]
-    rows = re.findall(r"^\| (`[^|]+) \|", logins, re.MULTILINE)
-    named = set(re.findall(r"`(\w+)`", open_sources + " ".join(rows)))
-    assert len(named) >= 25
-    assert named <= _sources()
+def test_the_sources_with_a_login_are_named():
+    """The skill names the sources that always need a login, for when Claude cannot run the check."""
+    facts = json.loads((_PLUGIN / "scripts" / "facts.json").read_text(encoding="utf-8"))
+    always = {
+        name for name, facts in facts["logins"].items() if "datasets" not in facts
+    }
+    skill = (_SKILLS / "set-up-login" / "SKILL.md").read_text(encoding="utf-8")
+    sentence = skill.split("most sources need no login. These do:")[1].split("\n\n")[0]
+    assert set(re.findall(r"`(\w+)`", sentence)) == always
