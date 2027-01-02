@@ -821,6 +821,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#other-things-you-can-ask" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Other things you can ask
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#monthly-and-yearly-values" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -23949,6 +23960,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#other-things-you-can-ask" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Other things you can ask
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#monthly-and-yearly-values" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -24069,8 +24091,8 @@ earthlens, and checks the files.</p>
 <h2 id="what-you-need"><a class="toclink" href="#what-you-need">What you need</a><a class="headerlink" href="#what-you-need" title="Permanent link">#</a></h2>
 <ul>
 <li>Claude Code</li>
-<li>Python 3.11 or newer. If earthlens is missing or older than the plugin, Claude offers to install or upgrade it in your
-  project's environment</li>
+<li>Python 3.11.5 or newer. If earthlens is missing or older than the plugin, Claude offers to install or upgrade it in
+  your project's environment</li>
 <li>An account with the data provider, for the providers that need one. Many need none</li>
 </ul>
 <h2 id="install"><a class="toclink" href="#install">Install</a><a class="headerlink" href="#install" title="Permanent link">#</a></h2>
@@ -24101,8 +24123,49 @@ saves a short Python script, so that you can repeat the download without Claude.
 <p>Get me the Copernicus 90 m elevation data for basin.geojson.</p>
 <p>Get me the earthquakes of magnitude 5 or more in the box 135,30,146,42 for January 2024.</p>
 </blockquote>
-<p>For the first one, Claude offers you a choice of datasets. You can also start the skill yourself with
-<code>/earthlens:download-data</code>.</p>
+<p>For the first one, Claude offers you a choice of datasets.</p>
+<h2 id="other-things-you-can-ask"><a class="toclink" href="#other-things-you-can-ask">Other things you can ask</a><a class="headerlink" href="#other-things-you-can-ask" title="Permanent link">#</a></h2>
+<p>You do not have to start with a download:</p>
+<blockquote>
+<p>Which rainfall datasets are there for Kenya?</p>
+<p>Set up my login for ERA5.</p>
+<p>What is in data.nc, and are the values plausible?</p>
+</blockquote>
+<p>Claude picks the skill for your request. You can also start one yourself:</p>
+<table>
+<thead>
+<tr>
+<th>Skill</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/earthlens:download-data</code></td>
+<td>Downloads data, checks it, and saves a script</td>
+</tr>
+<tr>
+<td><code>/earthlens:install-earthlens</code></td>
+<td>Finds, installs or upgrades earthlens</td>
+</tr>
+<tr>
+<td><code>/earthlens:find-dataset</code></td>
+<td>Finds and compares datasets</td>
+</tr>
+<tr>
+<td><code>/earthlens:set-up-login</code></td>
+<td>Checks a login, and explains how to set it up</td>
+</tr>
+<tr>
+<td><code>/earthlens:check-files</code></td>
+<td>Says what is in a file, and whether it is complete and plausible</td>
+</tr>
+<tr>
+<td><code>/earthlens:summarise-data</code></td>
+<td>Makes daily, monthly, seasonal or yearly values</td>
+</tr>
+</tbody>
+</table>
 <h2 id="monthly-and-yearly-values"><a class="toclink" href="#monthly-and-yearly-values">Monthly and yearly values</a><a class="headerlink" href="#monthly-and-yearly-values" title="Permanent link">#</a></h2>
 <p>Claude can also turn files with many time steps into daily, monthly, seasonal or yearly values:</p>
 <blockquote>
