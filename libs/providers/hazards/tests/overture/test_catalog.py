@@ -236,3 +236,18 @@ class TestCatalog:
         """`get_catalog` returns the same object as `datasets`."""
         cat = Catalog()
         assert cat.get_catalog() is cat.datasets
+
+
+@pytest.mark.overture
+class TestAvailableReleasesFallback:
+    """The bundled `available_releases` mirrors the live S3 list (#1536)."""
+
+    _LIVE = ["2026-11-18.0", "2026-12-16.0"]
+
+    def test_fallback_matches_the_live_releases(self):
+        """Overture keeps only the newest release(s); the offline fallback tracks them."""
+        assert Catalog().available_releases == self._LIVE
+
+    def test_fallback_entries_are_release_ids(self):
+        """Each fallback entry is a well-formed `yyyy-mm-dd.n` release id."""
+        assert all(is_release_id(r) for r in Catalog().available_releases)

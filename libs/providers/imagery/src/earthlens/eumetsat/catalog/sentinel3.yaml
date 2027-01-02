@@ -182,17 +182,6 @@ datasets:
     tailor_product_type: SLL2WST
     extent: { lat: [-90.0, 90.0], lon: [-180.0, 180.0] }
     temporal: { start: 2016-05-01, end: null }
-  s3-sral-1a-unpacked-l0-complex-echoes:
-    collection_id: "EO:EUM:DAT:0583"
-    group: Sentinel-3
-    mission: sentinel-3
-    output_kind: raster
-    format: netcdf
-    cadence: subdaily
-    selectors: []
-    tailor_product_type: SRL1SRAA
-    extent: { lat: [-90, 90], lon: [-180, 180] }
-    temporal: { start: 2016-03-01, end: 2019-12-31 }
   s3-sral-1a-unpacked-l0-complex-echoes-2:
     collection_id: "EO:EUM:DAT:0836"
     group: Sentinel-3
@@ -226,17 +215,6 @@ datasets:
     tailor_product_type: SRL1SRA
     extent: { lat: [-90, 90], lon: [-180, 180] }
     temporal: { start: 2023-03-10, end: null }
-  s3-sral-1b-2:
-    collection_id: "EO:EUM:DAT:0584"
-    group: Sentinel-3
-    mission: sentinel-3
-    output_kind: raster
-    format: netcdf
-    cadence: subdaily
-    selectors: []
-    tailor_product_type: SRL1SRA
-    extent: { lat: [-90, 90], lon: [-180, 180] }
-    temporal: { start: 2016-03-01, end: 2019-12-31 }
   s3-sral-1b-3:
     collection_id: "EO:EUM:DAT:0833"
     group: Sentinel-3
@@ -281,17 +259,6 @@ datasets:
     tailor_product_type: SRL1SRABS
     extent: { lat: [-90, 90], lon: [-180, 180] }
     temporal: { start: 2016-05-05, end: 2023-03-09 }
-  s3-sral-2-altimetry-global:
-    collection_id: "EO:EUM:DAT:0586"
-    group: Sentinel-3
-    mission: sentinel-3
-    output_kind: raster
-    format: netcdf
-    cadence: subdaily
-    selectors: []
-    tailor_product_type: SRL2WAT
-    extent: { lat: [-90, 90], lon: [-180, 180] }
-    temporal: { start: 2016-03-01, end: 2019-12-31 }
   s3-sral-2-altimetry-global-2:
     collection_id: "EO:EUM:DAT:0834"
     group: Sentinel-3

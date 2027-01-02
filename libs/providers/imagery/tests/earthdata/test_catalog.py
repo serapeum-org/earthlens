@@ -221,3 +221,41 @@ class TestModels:
         ds = EarthdataDataset(short_name="X")
         with pytest.raises(Exception):
             ds.short_name = "Y"
+
+
+class TestUnservedDatasetsReplaced:
+    """Rows re-pointed to their CMR successor; the provider dropped the originals (#1536)."""
+
+    _REPLACED = {
+        "OISSS_L4_multimission_monthly_v2": "OISSS_L4_multimission_monthly_v3",
+        "CER_SYN1deg-Day_Terra-Aqua-MODIS_Edition4A": (
+            "CER_SYN1deg-Day_Terra-Aqua-NOAA20_Edition4B"
+        ),
+        "PACE_OCI_L3M_CHL_31": "PACE_OCI_L3M_BGC_32",
+        "SEA_SURFACE_HEIGHT_ALT_GRIDS_L4_2SATS_5DAY_6THDEG_V_JPL2205": (
+            "NASA_SSH_REF_SIMPLE_GRID_V11"
+        ),
+    }
+    _SUCCESSOR_SHORT_NAMES = frozenset(
+        {
+            "OISSS_L4_multimission_monthly_v3",
+            "CER_SYN1deg-Day_Terra-Aqua-NOAA20",
+            "PACE_OCI_L3M_BGC",
+            "NASA_SSH_REF_SIMPLE_GRID_V11",
+        }
+    )
+
+    @pytest.mark.parametrize("old_key", list(_REPLACED))
+    def test_dropped_key_is_absent(self, old_key):
+        """The original key the provider stopped serving is no longer curated."""
+        assert old_key not in Catalog().datasets
+
+    @pytest.mark.parametrize("new_key", list(_REPLACED.values()))
+    def test_successor_key_is_present(self, new_key):
+        """The CMR successor is curated under its new key."""
+        assert new_key in Catalog().datasets
+
+    def test_successor_short_names_resolve(self):
+        """Each successor row carries the live CMR short name."""
+        curated = {d.short_name for d in Catalog().datasets.values()}
+        assert self._SUCCESSOR_SHORT_NAMES <= curated

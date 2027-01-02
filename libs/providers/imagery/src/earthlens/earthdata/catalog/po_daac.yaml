@@ -19,9 +19,9 @@ datasets:
       analysed_sst:
         long_name: Analysed sea surface temperature
         units: kelvin
-  SEA_SURFACE_HEIGHT_ALT_GRIDS_L4_2SATS_5DAY_6THDEG_V_JPL2205:
-    short_name: SEA_SURFACE_HEIGHT_ALT_GRIDS_L4_2SATS_5DAY_6THDEG_V_JPL2205
-    version: '2205'
+  NASA_SSH_REF_SIMPLE_GRID_V11:
+    short_name: NASA_SSH_REF_SIMPLE_GRID_V11
+    version: '1.1'
     daac: PO.DAAC
     provider: POCLOUD
     cadence: weekly
@@ -31,11 +31,11 @@ datasets:
     requires_harmony_for_subset: true
     supports_harmony: true
     temporal:
-      start: '1992-10-02'
+      start: '1992-10-21'
       end: null
     bands:
-      SLA:
-        long_name: Sea level anomaly
+      SSHA:
+        long_name: Sea surface height anomaly
         units: m
   SMAP_RSS_L3_SSS_SMI_8DAY-RUNNINGMEAN_V5:
     short_name: SMAP_RSS_L3_SSS_SMI_8DAY-RUNNINGMEAN_V5
@@ -55,9 +55,9 @@ datasets:
       sss_smap:
         long_name: Sea surface salinity
         units: psu
-  OISSS_L4_multimission_monthly_v2:
-    short_name: OISSS_L4_multimission_monthly_v2
-    version: '2.0'
+  OISSS_L4_multimission_monthly_v3:
+    short_name: OISSS_L4_multimission_monthly_v3
+    version: '3.0'
     daac: PO.DAAC
     provider: POCLOUD
     cadence: monthly
@@ -67,7 +67,7 @@ datasets:
     requires_harmony_for_subset: true
     supports_harmony: true
     temporal:
-      start: '2011-08-01'
+      start: '2011-09-01'
       end: null
     bands:
       sss:

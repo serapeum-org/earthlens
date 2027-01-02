@@ -14,7 +14,7 @@ informational `bands` map.
 |-------------|------|-------------|--------|-------------|--------------|
 | `CER_SSF1deg-Day_Terra-MODIS_Edition4A` | ASDC | `LARC_CLOUD` | netcdf4 | raster | yes |
 | `CER_SSF_Terra-FM1-MODIS_Edition4A` | ASDC | `LARC_CLOUD` | hdf4 | raster | yes |
-| `CER_SYN1deg-Day_Terra-Aqua-MODIS_Edition4A` | ASDC | `LARC_CLOUD` | netcdf4 | raster | yes |
+| `CER_SYN1deg-Day_Terra-Aqua-NOAA20_Edition4B` | ASDC | `LARC_CLOUD` | netcdf4 | raster | yes |
 | `TEMPO_NO2_L3_V04` | ASDC | `LARC_CLOUD` | netcdf4 | raster | yes |
 | `OPERA_L2_CSLC-S1_V1` | ASF | `ASF` | hdf5 | raster | yes |
 | `OPERA_L2_RTC-S1_V1` | ASF | `ASF` | cog | raster | yes |
@@ -49,14 +49,14 @@ informational `bands` map.
 | `SPL3SMP_E_006` | NSIDC | `NSIDC_CPRD` | hdf5 | raster | yes |
 | `SPL4SMGP_008` | NSIDC | `NSIDC_CPRD` | hdf5 | raster | yes |
 | `PACE_OCI_L2_AOP_32` | OB.DAAC | `OB_CLOUD` | netcdf4 | raster | yes |
-| `PACE_OCI_L3M_CHL_31` | OB.DAAC | `OB_CLOUD` | netcdf4 | raster | yes |
+| `PACE_OCI_L3M_BGC_32` | OB.DAAC | `OB_CLOUD` | netcdf4 | raster | yes |
 | `Daymet_Daily_V4R1_2129` | ORNL DAAC | `ORNL_CLOUD` | netcdf4 | raster | yes |
 | `FLUXNET_Canada_1335` | ORNL DAAC | `ORNL_CLOUD` | csv | **tabular** | yes |
 | `GEDI_L4A_AGB_Density_V2_1_2056` | ORNL DAAC | `ORNL_CLOUD` | hdf5 | **vector** | yes |
 | `GEDI_L4B_Gridded_Biomass_V2_1_2299` | ORNL DAAC | `ORNL_CLOUD` | geotiff | raster | yes |
 | `MUR-JPL-L4-GLOB-v4.1` | PO.DAAC | `POCLOUD` | netcdf4 | raster | yes |
-| `OISSS_L4_multimission_monthly_v2` | PO.DAAC | `POCLOUD` | netcdf4 | raster | yes |
-| `SEA_SURFACE_HEIGHT_ALT_GRIDS_L4_2SATS_5DAY_6THDEG_V_JPL2205` | PO.DAAC | `POCLOUD` | netcdf4 | raster | yes |
+| `OISSS_L4_multimission_monthly_v3` | PO.DAAC | `POCLOUD` | netcdf4 | raster | yes |
+| `NASA_SSH_REF_SIMPLE_GRID_V11` | PO.DAAC | `POCLOUD` | netcdf4 | raster | yes |
 | `SMAP_RSS_L3_SSS_SMI_8DAY-RUNNINGMEAN_V5` | PO.DAAC | `POCLOUD` | netcdf4 | raster | yes |
 
 Inspect the curated rows programmatically:

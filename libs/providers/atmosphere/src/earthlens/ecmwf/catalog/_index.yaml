@@ -207,8 +207,6 @@ available_datasets:
   - sis-hydrology-europe-seasonal-reforecast
   - sis-hydrology-meteorology-derived-projections
   - sis-hydrology-variables-derived-projections
-  - sis-hydrology-variables-derived-seasonal-forecast
-  - sis-hydrology-variables-derived-seasonal-reforecast
   - sis-marine-properties
   - sis-ocean-wave-indicators
   - sis-ocean-wave-timeseries
@@ -241,7 +239,6 @@ available_datasets:
   - cems-glofas-historical
   - cems-glofas-reforecast
   - cems-glofas-seasonal
-  - cems-glofas-seasonal-reforecast
   - efas-forecast
   - efas-historical
   - efas-reforecast
