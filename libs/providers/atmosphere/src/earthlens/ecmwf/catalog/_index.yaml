@@ -61,7 +61,13 @@
 # Refreshed from all five CADS `/collections` endpoints (CDS + ADS + EWDS +
 # ECDS + XDS) — `available_datasets` is a per-store mapping totalling 174 ids
 # (cds: 141, ads: 16, ewds: 12, ecds: 3, xds: 2). Regenerate with
-# `earthlens datasets refresh ecmwf --write`.
+# `earthlens datasets refresh ecmwf --write`, which drops comments in the block.
+#
+# `provider-c3s-data-rescue-without` is the catalogue entry of the external C3S
+# Data Rescue Service portal, not a retrievable dataset: it publishes neither
+# `form.json` nor `constraints.json` (both 404), so no request can be built for
+# it. Deliberately left uncurated - this is the one `addressable` id that
+# `audit ecmwf --coverage` will never be able to move to DONE.
 #
 # See: https://cds.climate.copernicus.eu/datasets,
 #      https://ads.atmosphere.copernicus.eu/datasets,
@@ -102,11 +108,6 @@ available_datasets:
   - projections-cmip6
   - projections-cmip6-decadal-prototype
   - projections-cordex-domains-single-levels
-  # Catalogue entry for the external C3S Data Rescue Service portal, not a
-  # retrievable dataset: it publishes neither `form.json` nor
-  # `constraints.json` (both 404), so no request can be built for it.
-  # Deliberately left uncurated - this is the one `addressable` id that
-  # `audit ecmwf --coverage` will never be able to move to DONE.
   - provider-c3s-data-rescue-without
   - reanalysis-carra-height-levels
   - reanalysis-carra-means
