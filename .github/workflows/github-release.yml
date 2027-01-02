@@ -257,10 +257,15 @@ jobs:
       # keeps prepare's branch but re-bumps the already-bumped tree / collides on the existing tag; "Re-run all
       # jobs" cuts a fresh auto-branch. Either way: delete the failed release's branch + tag, then dispatch anew.
       - name: Open the release PR into main (merge manually)
-        # Non-fatal: a `gh pr create` hiccup must NOT fail the release run. The tag, GitHub Release and
-        # release-ref artifact are already done by this point, and pypi-release gates on this run's success --
-        # so a failed PR-open would otherwise block the publish. If it fails, open the PR by hand; the publish
-        # still proceeds.
+        # Non-fatal TO THE PUBLISH, but never silent. A `gh pr create` hiccup must NOT fail the release run:
+        # the tag, GitHub Release and release-ref artifact are already done by this point, and pypi-release
+        # gates on this run's success -- so failing here would block an already-earned publish. Hence
+        # continue-on-error. But a dropped PR must still be LOUD: the create is retried and, if it still
+        # fails, the step emits an `::error::` annotation and a job-summary note and exits non-zero (the job
+        # stays green via continue-on-error, yet the failure is unmissable). The earlier version ran a BARE
+        # `gh pr create` under `set -e`, so a transient failure aborted the step with no annotation and took
+        # the job green unnoticed -- which is how 0.38.0 shipped to PyPI while main stayed unbumped with no
+        # PR (serapeum-org/earthlens#1531).
         continue-on-error: true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -283,15 +288,33 @@ jobs:
             exit 0
           fi
           if [ "$OPEN_PRS" -gt 0 ]; then
-            echo "An open PR for ${HEAD_BRANCH} already exists."
-          else
-            gh pr create \
-              --base main \
-              --head "$HEAD_BRANCH" \
-              --title "$TITLE" \
-              --body "Automated release PR. Merge MANUALLY with a MERGE COMMIT (a squash orphans the tag)."
+            echo "An open PR for ${HEAD_BRANCH} already exists; merge it manually into main."
+            exit 0
           fi
-          echo "Release PR for ${HEAD_BRANCH} is open; merge it manually into main."
+          # Retry `gh pr create`: it occasionally hits a transient GitHub GraphQL 5xx ("Something went wrong
+          # while executing your query"), which is no reason to drop the release PR. One clean create exits 0.
+          ATTEMPTS=3
+          for i in $(seq 1 "$ATTEMPTS"); do
+            if gh pr create \
+                 --base main \
+                 --head "$HEAD_BRANCH" \
+                 --title "$TITLE" \
+                 --body "Automated release PR. Merge MANUALLY with a MERGE COMMIT (a squash orphans the tag)."; then
+              echo "Release PR for ${HEAD_BRANCH} is open; merge it manually into main."
+              exit 0
+            fi
+            echo "::warning::gh pr create failed for ${HEAD_BRANCH} (attempt ${i}/${ATTEMPTS})"
+            # Explicit `if` (not `[ ... ] && sleep`): a false test on the last attempt would return non-zero
+            # and, under `set -e`, abort the step before the loud failure branch below could run.
+            if [ "$i" -lt "$ATTEMPTS" ]; then
+              sleep "$((i * 5))"
+            fi
+          done
+          # All attempts failed. Surface it unmissably; stay non-blocking to the publish via continue-on-error.
+          MSG="Release PR for ${HEAD_BRANCH} could not be opened after ${ATTEMPTS} attempts. The version bump, tag and PyPI publish have already happened -- open the PR by hand (base main, head ${HEAD_BRANCH}) and merge it with a MERGE COMMIT so main is bumped."
+          echo "::error::${MSG}"
+          printf '## :warning: Release PR was NOT opened\n\n%s\n' "${MSG}" >> "$GITHUB_STEP_SUMMARY"
+          exit 1
 
   # Delete the branch `prepare` created when a release fails or is cancelled BEFORE the tag was cut, so
   # failed attempts stop littering the remote. It deletes a branch only when all of these hold: this run
