@@ -6,6 +6,8 @@ distribution (issue #863).
 
 from __future__ import annotations
 
+import json
+import shutil
 import sys
 import types
 
@@ -16,6 +18,7 @@ from earthlens.cli.adapter import list_backends, load_catalog
 from earthlens.cli.curate import probe_dataset
 from earthlens.cli.refresh import refresh_one
 from earthlens.cli.stanza import emit_stanza
+from earthlens.earthdata import catalog as earthdata_catalog
 
 pytestmark = pytest.mark.cli
 
@@ -30,7 +33,8 @@ class TestRefresher:
 
     def test_walks_providers_and_paginates(self, monkeypatch):
         """Each provider's CMR pages are gathered into the short-name set."""
-        pages = {None: (["A", "B"], "cursor"), "cursor": (["C"], None)}
+        a, b, c = ({"ShortName": name} for name in "ABC")
+        pages = {None: ([a, b], "cursor"), "cursor": ([c], None)}
         monkeypatch.setattr(
             earthdata_cli, "_cmr_page", lambda provider, after: pages[after]
         )
@@ -53,9 +57,83 @@ class TestCmrPage:
             )
 
         monkeypatch.setattr(earthdata_cli.requests, "get", fake_get)
-        names, cursor = earthdata_cli._cmr_page("GES_DISC", None)
-        assert names == ["GPM"], "only items with a ShortName are kept"
+        records, cursor = earthdata_cli._cmr_page("GES_DISC", None)
+        assert records == [{"ShortName": "GPM"}], "only items with a ShortName are kept"
         assert cursor == "cursor2", "next cursor carried"
+
+
+class TestWriter:
+    """A refresh changes the index and `_auto.json` together."""
+
+    _NEW = {
+        "ShortName": "BRAND_NEW",
+        "EntryTitle": "A new product",
+        "ArchiveAndDistributionInformation": {
+            "FileDistributionInformation": [{"Format": "PDF"}, {"Format": "netCDF-4"}]
+        },
+        "DirectDistributionInformation": {"Region": "us-west-2"},
+    }
+
+    def _copy(self, tmp_path, monkeypatch):
+        """Point the catalog at a copy, and return the copy of `_auto.json`."""
+        dst = tmp_path / "catalog"
+        shutil.copytree(earthdata_catalog.CATALOG_PATH, dst)
+        monkeypatch.setattr(earthdata_catalog, "CATALOG_PATH", dst)
+        monkeypatch.setattr(earthdata_catalog, "AUTO_PATH", dst / "_auto.json")
+        return dst / "_auto.json"
+
+    def test_rows_follow_the_index(self, tmp_path, monkeypatch):
+        """New ids get a row, gone ids lose theirs, the others stay the same."""
+        auto = self._copy(tmp_path, monkeypatch)
+        before = json.loads(auto.read_text("utf-8"))["auto_datasets"]
+        catalog = load_catalog(_info())
+        retired = earthdata_cli.curated_ids(catalog)[0]
+        names = set(catalog.available_datasets) - {"AA_L2A", retired}
+        page = [{"ShortName": name, "Version": "999"} for name in names]
+        page += [{**self._NEW, "Version": v} for v in ("2", "11.4r", "11r")]
+        monkeypatch.setattr(
+            earthdata_cli,
+            "_cmr_page",
+            lambda provider, after: (page if provider == "POCLOUD" else [], None),
+        )
+
+        outcome = refresh_one(_info(), write=True)
+
+        assert outcome.status == "ok", outcome.detail
+        after = json.loads(auto.read_text("utf-8"))["auto_datasets"]
+        assert after.pop("BRAND_NEW") == {
+            "short_name": "BRAND_NEW",
+            "version": "11.4r",
+            "daac": "PO.DAAC",
+            "provider": "POCLOUD",
+            "format": "netcdf4",
+            "output_kind": "raster",
+            "cloud_hosted": True,
+        }
+        del before["AA_L2A"]
+        assert after == before, "an existing row was changed"
+        fresh = load_catalog(_info())
+        rows = len(fresh.datasets) + len(fresh._auto_rows())
+        assert rows == len(fresh.available_datasets)
+        assert retired in fresh.available_datasets, "a curated id was dropped"
+
+    def test_an_unknown_id_writes_nothing(self, tmp_path, monkeypatch):
+        """Without a CMR record neither of the two files changes."""
+        auto = self._copy(tmp_path, monkeypatch)
+        files = [auto, auto.with_name("_index.yaml")]
+        before = [path.read_bytes() for path in files]
+        monkeypatch.setattr(earthdata_cli, "_LIVE_ROWS", {})
+        with pytest.raises(ValueError, match="no CMR record for 1 id.*'NOPE'"):
+            earthdata_cli.writer(_info(), {"POCLOUD": ["NOPE"]})
+        assert [path.read_bytes() for path in files] == before
+
+    @pytest.mark.parametrize(
+        "versions",
+        [("2", "2.5", "3"), ("11r", "11.2r", "11.4r"), ("7", "7a"), ("6", "061")],
+    )
+    def test_versions_sort_from_old_to_new(self, versions):
+        """The real version styles of CMR."""
+        assert sorted(reversed(versions), key=earthdata_cli._version_key) == [*versions]
 
 
 class TestProber:

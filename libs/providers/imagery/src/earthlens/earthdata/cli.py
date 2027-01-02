@@ -8,17 +8,23 @@ so needs `EARTHDATA_USERNAME` / `EARTHDATA_PASSWORD` via `earthaccess`.
 
 from __future__ import annotations
 
+import json
+import re
 from pathlib import Path
 from typing import Any
 
 import requests
 
+from earthlens.cli.adapter import load_catalog
 from earthlens.cli.toolkit import (
     HTTP_TIMEOUT,
+    BackendInfo,
     curated_attr_ids,
+    flatten,
     get_json,
     index_writer,
 )
+from earthlens.earthdata import catalog as earthdata_catalog
 
 #: NASA CMR search endpoints (public, anonymous; UMM-JSON).
 _CMR_COLLECTIONS_URL = "https://cmr.earthdata.nasa.gov/search/collections.umm_json"
@@ -32,10 +38,124 @@ _MAX_PAGES = 50
 curated_ids = curated_attr_ids("short_name")
 
 #: Persist a live fetch back into the bundled `available_datasets` index.
-writer = index_writer("available_datasets")
+_write_index = index_writer("available_datasets", keep_curated=True)
+
+#: The format names of CMR, translated to the `format` labels of the catalog, as
+#: the existing rows of `_auto.json` do it. HDF-EOS5 is the exception: those rows
+#: say `hdf-eos2`, but the files are HDF5. Any other format has the label `""`.
+_FORMAT_LABELS = {
+    "ascii": "csv",
+    "cog": "cog",
+    "csv": "csv",
+    "geotiff": "geotiff",
+    "hdf": "hdf-eos2",
+    "hdf-eos": "hdf-eos2",
+    "hdf-eos2": "hdf-eos2",
+    "hdf-eos5": "hdf5",
+    "hdf4": "hdf-eos2",
+    "hdf5": "hdf5",
+    "netcdf": "netcdf4",
+    "netcdf-3": "netcdf4",
+    "netcdf-4": "netcdf4",
+    "netcdf-4 classic": "netcdf4",
+}
+
+#: The `_auto.json` row of every collection that the last `refresher` call saw.
+#: `writer` needs them for new collections, and CMR sent them with the names.
+_LIVE_ROWS: dict[str, dict[str, Any]] = {}
 
 
-def _cmr_page(provider: str, search_after: str | None) -> tuple[list[str], str | None]:
+def _version_key(version: str) -> list[tuple[int, int, str]]:
+    """Return a sort key that puts the newest collection version last.
+
+    Args:
+        version: A CMR version, e.g. `"061"`, `"11.4r"` or `"Edition2A"`.
+
+    Returns:
+        One entry for each number and word, where a number sorts above a word.
+    """
+    parts = re.findall(r"[0-9]+|[A-Za-z]+", version)
+    return [(1, int(p), "") if p.isdigit() else (0, 0, p.lower()) for p in parts]
+
+
+def _auto_row(umm: dict[str, Any], provider: str, daac: str) -> dict[str, Any]:
+    """Build the `_auto.json` row of a collection from its CMR record.
+
+    Args:
+        umm: The UMM-C record of the collection.
+        provider: The CMR provider code.
+        daac: The name of the data centre behind that code.
+
+    Returns:
+        The row, with the same fields as the existing ones.
+    """
+    short_name = str(umm["ShortName"])
+    archive = umm.get("ArchiveAndDistributionInformation") or {}
+    files = archive.get("FileDistributionInformation") or []
+    names = [str(item.get("Format") or "").strip().lower() for item in files]
+    fmt = next((_FORMAT_LABELS[name] for name in names if name in _FORMAT_LABELS), "")
+    title = str(umm.get("EntryTitle") or "")
+    return {
+        "short_name": short_name,
+        "version": str(umm.get("Version") or ""),
+        "daac": daac,
+        "provider": provider,
+        "format": fmt,
+        "output_kind": _infer_output_kind(short_name, fmt, title),
+        "cloud_hosted": bool(umm.get("DirectDistributionInformation")),
+    }
+
+
+def _update_auto_rows(wanted: set[str]) -> None:
+    """Make `_auto.json` hold exactly one row for each wanted collection.
+
+    An existing row stays as it is. CMR has a newer version for about a third of
+    them, and a refresh that adds new names should not change those as well.
+
+    Args:
+        wanted: The short names that need a row.
+
+    Raises:
+        ValueError: If a new collection was not seen by the last `refresher`
+            call. Nothing is written in that case.
+    """
+    path = earthdata_catalog.AUTO_PATH
+    data = json.loads(path.read_text(encoding="utf-8"))
+    rows = data["auto_datasets"]
+    unknown = sorted(wanted - set(rows) - set(_LIVE_ROWS))
+    if unknown:
+        raise ValueError(f"no CMR record for {len(unknown)} id(s), e.g. {unknown[0]!r}")
+    data["auto_datasets"] = {
+        name: rows[name] if name in rows else _LIVE_ROWS[name]
+        for name in sorted(wanted)
+    }
+    path.write_text(json.dumps(data, indent=4) + "\n", encoding="utf-8")
+
+
+def writer(info: BackendInfo, grouped: dict[str, list[str]]) -> str:
+    """Persist a live fetch into the index and into `_auto.json`.
+
+    Every id of the index without a curated row has a row in `_auto.json`, so
+    the two files have to change together.
+
+    Args:
+        info: The Earthdata backend.
+        grouped: The short names per CMR provider, from `refresher`.
+
+    Returns:
+        The path of the index file.
+
+    Raises:
+        ValueError: If a new collection was not seen by the last `refresher`
+            call.
+    """
+    _update_auto_rows(set(flatten(grouped)) - set(curated_ids(load_catalog(info))))
+    return _write_index(info, grouped)
+
+
+def _cmr_page(
+    provider: str, search_after: str | None
+) -> tuple[list[dict[str, Any]], str | None]:
     """Fetch one CMR collections page for `provider`.
 
     Args:
@@ -44,8 +164,9 @@ def _cmr_page(provider: str, search_after: str | None) -> tuple[list[str], str |
             or `None` for the first page.
 
     Returns:
-        `(short_names, next_search_after)` — the page's collection short
-        names and the cursor for the next page (`None` when exhausted).
+        `(records, next_search_after)` — the UMM-C records of the page that
+        have a short name, and the cursor for the next page (`None` when
+        exhausted).
     """
     headers = {"CMR-Search-After": search_after} if search_after else {}
     params: dict[str, str | int] = {"provider": provider, "page_size": 2000}
@@ -56,19 +177,20 @@ def _cmr_page(provider: str, search_after: str | None) -> tuple[list[str], str |
         timeout=HTTP_TIMEOUT,
     )
     response.raise_for_status()
-    names = [
-        short
+    records = [
+        item["umm"]
         for item in response.json().get("items", [])
-        if (short := item.get("umm", {}).get("ShortName"))
+        if item.get("umm", {}).get("ShortName")
     ]
-    return names, response.headers.get("CMR-Search-After")
+    return records, response.headers.get("CMR-Search-After")
 
 
 def refresher(catalog: Any) -> dict[str, list[str]]:
     """List collection short names per CMR provider, live (public, anonymous).
 
     Walks `CMR-Search-After` pagination for each provider in the catalog's
-    registry (bounded by `_MAX_PAGES` pages per provider).
+    registry (bounded by `_MAX_PAGES` pages per provider). Keeps the newest
+    version of each collection in `_LIVE_ROWS`, for `writer`.
 
     Args:
         catalog: The loaded Earthdata `Catalog` (exposes `providers`).
@@ -77,15 +199,21 @@ def refresher(catalog: Any) -> dict[str, list[str]]:
         A mapping of CMR provider code to its sorted collection short names.
     """
     grouped: dict[str, list[str]] = {}
+    _LIVE_ROWS.clear()
     for code in sorted(catalog.providers):
-        names: set[str] = set()
+        rows: dict[str, dict[str, Any]] = {}
         search_after: str | None = None
         for _ in range(_MAX_PAGES):
             page, search_after = _cmr_page(code, search_after)
-            names.update(str(name) for name in page)
+            for umm in page:
+                row = _auto_row(umm, code, catalog.daacs[code].daac)
+                seen = rows.setdefault(row["short_name"], row)
+                if _version_key(row["version"]) > _version_key(seen["version"]):
+                    rows[row["short_name"]] = row
             if not search_after:
                 break
-        grouped[code] = sorted(names)
+        grouped[code] = sorted(rows)
+        _LIVE_ROWS.update(rows)
     return grouped
 
 
