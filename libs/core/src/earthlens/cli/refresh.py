@@ -239,7 +239,7 @@ def _replace_index_block(path: Path, block_key: str, payload: Any) -> None:
 
 
 def _index_writer(
-    block_key: str, *, grouped: bool = False
+    block_key: str, *, grouped: bool = False, keep_curated: bool = False
 ) -> Callable[[BackendInfo, dict[str, list[str]]], str]:
     """Build a writer that persists a live fetch into a YAML index block.
 
@@ -252,6 +252,11 @@ def _index_writer(
             `"available_collections"`).
         grouped: When `True`, persist the per-group mapping verbatim;
             when `False`, persist the flat sorted union.
+        keep_curated: When `True`, an id with a curated row stays in the index
+            also when the provider no longer serves it. Some catalogs refuse to
+            load when a curated id is missing from their index, and a retired
+            dataset is for `audit` to report, not for a refresh to remove. Only
+            for a flat index.
 
     Returns:
         A `(info, grouped_ids) -> written_path` writer for `_WRITERS`.
@@ -261,6 +266,9 @@ def _index_writer(
         """Rewrite `info`'s index block from the live ids; return the file path."""
         path = _index_path(info)
         payload = grouped_ids if grouped else _flatten(grouped_ids)
+        if keep_curated:
+            curated = _curated_ids(load_catalog(info), info.provider)
+            payload = sorted({*payload, *curated})
         _replace_index_block(path, block_key, payload)
         return str(path)
 
@@ -289,6 +297,29 @@ def _write_sibling_index(info: BackendInfo, filename: str, payload: Any) -> str:
         encoding="utf-8",
     )
     return str(path)
+
+
+def _read_sibling_index(catalog_path: Path, filename: str) -> Any:
+    """Read back what `_write_sibling_index` wrote next to a catalog.
+
+    A provider with such a file compares its live list with it. Compared with
+    the curated rows instead, every id that the file already holds would be
+    reported as new again.
+
+    Args:
+        catalog_path: The `CATALOG_PATH` of the provider, a directory or a file.
+        filename: The name of the sibling file.
+
+    Returns:
+        The value under the single key of the file, or `None` when the file does
+        not exist.
+    """
+    folder = catalog_path if catalog_path.is_dir() else catalog_path.parent
+    path = folder / filename
+    # The USGS file has 78,000 lines: the C loader reads it in about a second.
+    loader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+    text = path.read_text(encoding="utf-8") if path.is_file() else ""
+    return next(iter((yaml.load(text, Loader=loader) or {}).values()), None)
 
 
 def _get_text(url: str) -> str:
@@ -549,6 +580,21 @@ _BUNDLED_IDS: dict[str, Callable[[Any], list[str]]] = {
 }
 
 
+def _curated_ids(catalog: Any, provider: str) -> list[str]:
+    """Return the upstream ids of a provider's curated rows.
+
+    Args:
+        catalog: The loaded provider catalog.
+        provider: The canonical provider id.
+
+    Returns:
+        The ids from the provider's `curated_ids` handler, or the dataset keys
+        when it has none.
+    """
+    resolver = _CURATED_IDS.get(provider)
+    return resolver(catalog) if resolver else [str(key) for key in catalog.datasets]
+
+
 def _bundled_ids(catalog: Any, provider: str) -> list[str]:
     """Return the bundled ids a provider's live fetch is diffed against.
 
@@ -575,10 +621,7 @@ def _bundled_ids(catalog: Any, provider: str) -> list[str]:
         )
         or []
     ]
-    if persisted:
-        return persisted
-    resolver = _CURATED_IDS.get(provider)
-    return resolver(catalog) if resolver else [str(key) for key in catalog.datasets]
+    return persisted or _curated_ids(catalog, provider)
 
 
 def _audit_variables(
@@ -664,10 +707,8 @@ def audit_one(info: BackendInfo) -> AuditOutcome:
         return AuditOutcome(provider=info.provider, status="error", detail=str(exc))
 
     live = set(_flatten(grouped))
-    curated_fn = _CURATED_IDS.get(info.provider)
-    curated = set(curated_fn(catalog)) if curated_fn else set(catalog.datasets)
-    index_attr = _INDEX_ATTR.get(info.provider, "available_datasets")
-    available = {str(ident) for ident in getattr(catalog, index_attr, [])}
+    curated = set(_curated_ids(catalog, info.provider))
+    available = set(_bundled_ids(catalog, info.provider))
     variable_status, variable_drift, variable_detail = _audit_variables(
         catalog, info.provider, live
     )
@@ -793,6 +834,7 @@ def refresh_one(info: BackendInfo, write: bool = False) -> RefreshOutcome:
             As a seatbelt against a transient outage blanking a populated
             index, a write whose live fetch returned **no ids** is refused
             (the skip is reported in `detail`, not treated as an error).
+            Nothing is written either when the live list equals the index.
 
     Returns:
         The `RefreshOutcome` for `info`.
@@ -828,6 +870,10 @@ def refresh_one(info: BackendInfo, write: bool = False) -> RefreshOutcome:
                 "live fetch returned 0 ids; refusing to overwrite the index "
                 "(re-run when the source is reachable, or edit by hand)"
             )
+        elif not new_ids and not removed_ids:
+            # The writer formats YAML in its own way, so writing an unchanged
+            # list would still change hundreds of lines in some files.
+            detail = "the index is up to date"
         else:
             try:
                 written = writer(info, grouped)

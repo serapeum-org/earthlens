@@ -14,7 +14,7 @@ from typing import Any
 from earthlens.cli.toolkit import index_writer
 
 #: Persists a live dataset-id fetch into the bundled `available_datasets:` block.
-writer = index_writer("available_datasets")
+writer = index_writer("available_datasets", keep_curated=True)
 
 
 def _describe() -> Any:

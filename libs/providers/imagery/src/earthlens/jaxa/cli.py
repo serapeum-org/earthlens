@@ -15,7 +15,7 @@ from typing import Any
 from earthlens.cli.toolkit import index_writer
 
 #: Persist a live fetch back into the bundled `available_datasets` index.
-writer = index_writer("available_datasets")
+writer = index_writer("available_datasets", keep_curated=True)
 
 
 def refresher(catalog: Any) -> dict[str, list[str]]:
@@ -68,6 +68,24 @@ def refresher(catalog: Any) -> dict[str, list[str]]:
         "gportal": sorted(set(gp_ids)),
         "ptree": ptree_ids,
     }
+
+
+def curated_ids(catalog: Any) -> list[str]:
+    """Return the JAXA ids of the curated rows.
+
+    The keys of the catalog are our own names, which `refresher` never lists.
+    The catalog makes sure that a row has either a `collection` or a
+    `short_name`.
+
+    Args:
+        catalog: The loaded JAXA `Catalog`.
+
+    Returns:
+        The sorted collection names and product identifiers.
+    """
+    return sorted(
+        {str(row.collection or row.short_name) for row in catalog.datasets.values()}
+    )
 
 
 def prober(catalog: Any, dataset: str) -> dict[str, dict[str, Any]]:

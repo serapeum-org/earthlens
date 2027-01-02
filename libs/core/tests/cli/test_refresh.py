@@ -312,6 +312,61 @@ class TestIndexWriters:
         assert after == before, f"{provider} index drifted on round-trip"
         assert path.endswith("_index.yaml"), "wrote the sharded index file"
 
+    @pytest.mark.parametrize(
+        "provider", ["cmems", "erddap", "eumetsat", "gee", "jaxa", "s3"]
+    )
+    def test_a_retired_curated_id_stays_in_the_index(
+        self, provider, tmp_path, monkeypatch
+    ):
+        """A catalog still loads after one of its curated datasets is retired."""
+        info, module, _dst = _catalog_copy(provider, tmp_path, monkeypatch)
+        catalog = load_catalog(info)
+        retired = refresh_mod._curated_ids(catalog, provider)[0]
+        live = sorted({*catalog.available_datasets, "brand-new"} - {retired})
+        monkeypatch.setitem(
+            refresh_mod._REFRESHERS, provider, lambda catalog: {provider: live}
+        )
+        outcome = refresh_one(info, write=True)
+        module.clear_catalog_cache()
+        after = load_catalog(info).available_datasets
+        assert outcome.status == "ok", outcome.detail
+        assert outcome.removed_ids == [retired], "it is still reported as gone"
+        assert retired in after and "brand-new" in after
+
+    @pytest.mark.parametrize("provider", ["radar", "s3", "sentinel_hub"])
+    def test_an_unchanged_list_leaves_the_file_alone(
+        self, provider, tmp_path, monkeypatch
+    ):
+        """Writing it would only change the quotes and the indentation."""
+        info, _module, dst = _catalog_copy(provider, tmp_path, monkeypatch)
+        path = dst / "_index.yaml" if dst.is_dir() else dst
+        before = path.read_bytes()
+        live = refresh_mod._bundled_ids(load_catalog(info), provider)
+        monkeypatch.setitem(
+            refresh_mod._REFRESHERS, provider, lambda catalog: {provider: live}
+        )
+        outcome = refresh_one(info, write=True)
+        assert (outcome.status, outcome.written) == ("ok", "")
+        assert outcome.detail == "the index is up to date"
+        assert path.read_bytes() == before
+
+
+class TestReadSiblingIndex:
+    """Tests for _read_sibling_index."""
+
+    def test_reads_back_what_was_written(self, tmp_path):
+        """The value comes back without its block name."""
+        (tmp_path / "side.yaml").write_text("available: {'00060': {}}", "utf-8")
+        catalog = tmp_path / "x_data_catalog.yaml"
+        rows = refresh_mod._read_sibling_index(catalog, "side.yaml")
+        assert rows == {"00060": {}}
+
+    def test_a_missing_or_empty_file_gives_none(self, tmp_path):
+        """Before the first write there is nothing to compare with."""
+        (tmp_path / "empty.yaml").write_text("", "utf-8")
+        assert refresh_mod._read_sibling_index(tmp_path, "empty.yaml") is None
+        assert refresh_mod._read_sibling_index(tmp_path, "absent.yaml") is None
+
 
 class TestCuratedCollectionIds:
     """Tests for _curated_collection_ids."""
@@ -371,6 +426,20 @@ class TestAuditOne:
         outcome = audit_one(_info("stac"))
         assert outcome.status == "error", "failure captured, not raised"
         assert "connection refused" in outcome.detail, "reason preserved"
+
+    @pytest.mark.parametrize("provider", ["cmems", "earthdata", "ecmwf", "jaxa"])
+    def test_nothing_is_broken_when_the_live_list_equals_the_index(
+        self, provider, monkeypatch
+    ):
+        """`curated_ids` gives the ids of the provider, not our own names."""
+        info = _info(provider)
+        live = refresh_mod._bundled_ids(load_catalog(info), provider)
+        monkeypatch.setitem(
+            refresh_mod._REFRESHERS, provider, lambda catalog: {provider: live}
+        )
+        outcome = audit_one(info)
+        assert outcome.status == "ok", outcome.detail
+        assert (outcome.broken, outcome.untracked) == ([], [])
 
     def test_variable_drift_flags_a_recased_variable(self, monkeypatch):
         """A curated variable the server re-cased (wtmp -> WTMP) is drift (#1129)."""
