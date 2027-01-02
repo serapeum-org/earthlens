@@ -69,6 +69,19 @@ files = download(
 - `cadence="raw"` makes one image of the whole period. `"monthly"` makes one per month.
 - For Landsat, use `landsat_sr` from the same module, and `ByCloudCoverLte(max_pct=60)`.
 - Cells that were cloudy in every scene stay empty. If there are many, take a longer period.
-- The values are whole numbers that have to be divided: 10,000 for Sentinel-2.
+- The values are whole numbers that have to be scaled: by 0.0001 for Sentinel-2. The check of the dataset shows this in
+  `how_to_read`.
 - **Size:** one band has up to 4 bytes per cell. At 20 m, 100 km by 100 km is 25 million cells, so about 100 MB per
   band.
+
+## Results that are too large for one download
+
+Earth Engine sends at most 32,768 cells per side at once. Above that, the download stops with a `ValueError` before it
+starts. Then add one of these to the arguments:
+
+- **`auto_split=True`** fetches the area in parts and joins them. Use this first.
+- **`export_via="gcs", gcs_bucket="NAME"`** writes to a bucket of Google Cloud. The service account needs the role
+  `roles/storage.objectAdmin` on it.
+- **`export_via="drive", drive_folder="NAME"`** writes to Google Drive.
+
+The last two can take long, and the result is a text such as `gs://...` instead of a file on this computer.

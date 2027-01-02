@@ -253,11 +253,11 @@ def test_every_guide_is_short_and_can_be_found():
 
 @pytest.mark.parametrize("command", [c for c in _COMMANDS if " datasets " in c])
 def test_a_documented_command_prints_little(command):
-    """No command on the plugin's pages that reads the catalog prints more than 8,000 characters."""
+    """No command on the plugin's pages that reads the catalog prints more than 4,000 characters."""
     if "<" in command:
         command = command.replace("<catalog>", "USGS")
     output = CliRunner().invoke(app, shlex.split(command)[1:]).stdout
-    assert 0 < len(output) <= 8000
+    assert 0 < len(output) <= 4000
 
 
 def _python_blocks():

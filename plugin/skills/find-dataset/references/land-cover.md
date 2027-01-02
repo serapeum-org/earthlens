@@ -17,7 +17,7 @@
 - It first fetches the whole tile of 3° by 3°, such as 55 MB, and keeps it in the folder `_raw`. An area over several
   tiles gives several files.
 - The values are codes, not amounts, so never average them. WorldCover: 10 trees, 20 shrubs, 30 grass, 40 crops,
-  50 buildings, 60 bare, 70 snow and ice, 80 water, 90 wetland, 95 mangroves, 100 moss. For the others, see `classes` in
-  `earthlens datasets show gee MODIS/061/MCD12Q1 --json`.
+  50 buildings, 60 bare, 70 snow and ice, 80 water, 90 wetland, 95 mangroves, 100 moss. For the others,
+  name the band in the check of the dataset, such as `-d MODIS/061/MCD12Q1 -v LC_Type1`. It lists the classes.
 - For land cover in `gee`, use `--option nodata=0`.
 - For a dataset of `gee`, also read [earth-engine.md](earth-engine.md). It has the options that every one needs.

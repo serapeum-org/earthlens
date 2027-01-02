@@ -43,6 +43,9 @@ LARGE = 1_000_000_000
 #: How many variables of a dataset are listed.
 MANY = 12
 
+#: For how many variables their scale and classes are shown as well.
+FEW = 3
+
 #: The fields of a catalog record that help to choose a dataset or to read its values.
 USEFUL = frozenset(
     "title long_name display_name description cadence temporal_resolution spatial_resolution "
@@ -328,6 +331,9 @@ def shorten(record: dict[str, Any], words: list[str]) -> dict[str, Any]:
             short[key] = {str(n): unit_of(details.get(n)) for n in listed}
             if len(names) > len(listed):
                 short[f"{key}_in_total"] = len(names)
+            meaning = {str(n): meaning_of(details.get(n)) for n in found[:FEW]}
+            if len(found) <= FEW and any(meaning.values()):
+                short["how_to_read"] = meaning
         elif key in USEFUL:
             short[key] = value[:200] if isinstance(value, str) else value
     return short
@@ -336,6 +342,19 @@ def shorten(record: dict[str, Any], words: list[str]) -> dict[str, Any]:
 def unit_of(details: Any) -> str | None:
     """Return the unit in the record of a variable, or `None` without one."""
     return details.get("units") if isinstance(details, dict) else None
+
+
+def meaning_of(details: Any) -> dict[str, Any]:
+    """Return the scale, the offset and the classes of a variable, which say what its values mean."""
+    found = details if isinstance(details, dict) else {}
+    names = ("scale", "offset", "scale_factor", "add_offset")
+    meaning = {name: found[name] for name in names if found.get(name) is not None}
+    if isinstance(found.get("classes"), dict):
+        meaning["classes"] = {
+            code: str(text).split(":")[0][:50]
+            for code, text in found["classes"].items()
+        }
+    return meaning
 
 
 def check_coverage(

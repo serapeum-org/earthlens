@@ -228,6 +228,15 @@ def test_the_record_of_a_large_dataset_is_short():
     assert len(json.dumps(record)) < 2500
 
 
+def test_it_says_how_to_read_the_values():
+    """The scale of an image and the classes of a map are shown for the band that was named."""
+    image = check.check_dataset("gee", "COPERNICUS/S2_SR_HARMONIZED", ["B4"])
+    assert image["how_to_read"]["B4"]["scale"] == 0.0001
+    cover = check.check_dataset("gee", "MODIS/061/MCD12Q1", ["LC_Type1"])
+    assert cover["how_to_read"]["LC_Type1"]["classes"]["12"] == "Croplands"
+    assert len(json.dumps(cover)) < 3000
+
+
 def test_a_wrong_dataset_gets_a_suggestion():
     """The answer of earthlens to a typing error is passed on."""
     report = _request("chc", "-d", "globl-daily")

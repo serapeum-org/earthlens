@@ -19,8 +19,8 @@ files = download(
 
 - **`freq`:** `"1D"` day, `"1MS"` month, `"QS-DEC"` season (December to February, and so on), `"YS"` year.
 - **`op`:** `sum`, `mean`, `min`, `max` or `std`. Always set it. The default `auto` adds up rainfall and similar data.
-- **`min_count`:** the number of time steps with data that a cell needs. Without it, a cell without any data gets a total
-  of 0, which looks like no rain.
+- **`min_count`:** the number of time steps with data that a cell needs. Without it, a cell without any data gets a
+  total of 0, which looks like no rain.
 - The files go to the folder `aggregated` in `path`, and `files` names only them. Another place: `out_dir=`.
 
 **It does not say when a period is incomplete.** Start and end on full months, or tell the user which ones are not.

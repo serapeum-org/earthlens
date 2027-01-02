@@ -75,7 +75,8 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/check_request.py" ecmwf -d reanalysis-era
 ```
 
 This prints what the catalog knows: the names and units of the variables with that word, and for some sources the dates
-and limits. It also says whether the login and the extra are there. `fix` says so when the dataset does not exist. Show
+and limits. If only a few variables have the word, `how_to_read` has their scale and classes. It also says whether the
+login and the extra are there. `fix` says so when the dataset does not exist. Show
 every text in `warnings` to the user.
 
 ## 3. Choose
