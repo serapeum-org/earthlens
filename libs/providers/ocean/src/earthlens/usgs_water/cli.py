@@ -9,6 +9,7 @@ computed from the curated rows at load time, so there is no in-file block).
 
 from __future__ import annotations
 
+import html
 from typing import Any
 
 from earthlens.cli.toolkit import (
@@ -73,11 +74,13 @@ def _parameter_rows() -> dict[str, dict[str, str]]:
         ).strip()
         if not code:
             continue
-        rows[code] = {
-            "name": str(row.get("parameter_name") or row.get("name") or ""),
-            "group": str(row.get("parameter_group_code") or row.get("group") or ""),
-            "unit": str(row.get("unit_of_measure") or row.get("unit") or ""),
+        fields = {
+            "name": row.get("parameter_name") or row.get("name"),
+            "group": row.get("parameter_group_code") or row.get("group"),
+            "unit": row.get("unit_of_measure") or row.get("unit"),
         }
+        # The service sends `<2mm` as `&lt;2mm`.
+        rows[code] = {key: html.unescape(str(v or "")) for key, v in fields.items()}
     return dict(sorted(rows.items()))
 
 

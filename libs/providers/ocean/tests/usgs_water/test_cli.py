@@ -51,10 +51,15 @@ class TestRefresher:
 class TestBundledIds:
     """A live list is compared with the whole side file, not with 12 rows."""
 
-    def test_only_a_code_that_the_file_lacks_is_new(self, monkeypatch):
+    def test_only_a_code_that_the_file_lacks_is_new(self, tmp_path, monkeypatch):
         """`refresh` and `audit` count in the same way."""
-        codes = usgs_cli.bundled_ids(usgs_catalog.Catalog())
-        assert len(codes) > 19_000, "the codes of available_parameters.yaml"
+        src = usgs_catalog.CATALOG_PATH
+        shutil.copy(src, tmp_path / src.name)
+        monkeypatch.setattr(usgs_catalog, "CATALOG_PATH", tmp_path / src.name)
+        codes = ["00001", *usgs_cli.curated_ids(usgs_catalog.Catalog())]
+        (tmp_path / "available_parameters.yaml").write_text(
+            yaml.safe_dump({"available_parameters": {code: {} for code in codes}})
+        )
         monkeypatch.setattr(usgs_cli, "_parameter_codes", lambda: [*codes, "new"])
         assert refresh_one(_info()).new_ids == ["new"]
         assert audit_one(_info()).untracked == ["new"]
@@ -101,6 +106,12 @@ class TestParameterTable:
         """_parameter_codes returns every parameter_code as a string."""
         self._patch_frame(monkeypatch, [{"parameter_code": 60}, {"parameter_code": 10}])
         assert usgs_cli._parameter_codes() == ["60", "10"], "codes stringified"
+
+    def test_escaped_names_are_read_back(self, monkeypatch):
+        """The service sends `<2mm` as `&lt;2mm`."""
+        row = {"parameter_code": "01", "parameter_name": "Al, bs &lt;2mm"}
+        self._patch_frame(monkeypatch, [row])
+        assert usgs_cli._parameter_rows()["01"]["name"] == "Al, bs <2mm"
 
     def test_rows_keyed_by_code(self, monkeypatch):
         """_parameter_rows keys name/group/unit by the parameter code."""
