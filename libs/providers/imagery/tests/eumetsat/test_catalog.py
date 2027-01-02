@@ -233,3 +233,43 @@ def test_s5p_and_sea_ice_are_not_tailorable(catalog):
     """Sentinel-5P TROPOMI and OSI-SAF sea ice are not Data-Tailor-eligible."""
     for key in ("s5p-l2-no2", "s5p-l2-o3", "osi-saf-sea-ice-conc"):
         assert catalog.get_dataset(key).tailor_product_type is None
+
+
+class TestUnservedDatasetsRemoved:
+    """Rows dropped because EUMETSAT's Data Store now 404s them (#1536)."""
+
+    _REMOVED_KEYS = (
+        "s3-sral-1a-unpacked-l0-complex-echoes",
+        "s3-sral-1b-2",
+        "s3-sral-2-altimetry-global",
+        "s6-poseidon-4-altimetry-1a-high-resolution",
+    )
+    _REMOVED_IDS = (
+        "EO:EUM:DAT:0583",
+        "EO:EUM:DAT:0584",
+        "EO:EUM:DAT:0586",
+        "EO:EUM:DAT:0838",
+    )
+    _KEPT_SIBLINGS = (
+        "s3-sral-1a-unpacked-l0-complex-echoes-2",
+        "s3-sral-1b",
+        "s3-sral-1b-3",
+        "s3-sral-2-altimetry-global-2",
+        "s6-poseidon-4-altimetry-1a-high-resolution-2",
+        "s6-poseidon-4-altimetry-1a-high-resolution-3",
+    )
+
+    @pytest.mark.parametrize("key", _REMOVED_KEYS)
+    def test_removed_key_is_absent(self, catalog, key):
+        """An unserved collection is no longer curated."""
+        assert key not in catalog.datasets
+
+    @pytest.mark.parametrize("collection_id", _REMOVED_IDS)
+    def test_removed_id_is_gone_from_the_index(self, catalog, collection_id):
+        """The informational `available_datasets` index no longer names it."""
+        assert collection_id not in catalog.available_datasets
+
+    @pytest.mark.parametrize("key", _KEPT_SIBLINGS)
+    def test_suffixed_sibling_rows_are_kept(self, catalog, key):
+        """The `-2` / `-3` siblings are deliberately retained (#1536)."""
+        assert key in catalog.datasets
