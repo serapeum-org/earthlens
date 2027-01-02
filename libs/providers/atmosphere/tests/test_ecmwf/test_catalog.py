@@ -1117,12 +1117,35 @@ class TestCopernicusRenames:
             "ecmwf_ifs"
         ]
 
-    def test_glofas_seasonal_reforecast_keeps_the_old_name(self):
-        """`cems-glofas-seasonal-reforecast` still offers the old name upstream."""
-        v = Catalog().get_variable(
-            "cems-glofas-seasonal-reforecast", "river-discharge-in-the-last-24-hours"
-        )
-        assert v.cds_variable == "river_discharge_in_the_last_24_hours"
+class TestUnservedDatasetsRemoved:
+    """Rows dropped because ECMWF no longer serves them (#1536)."""
+
+    _REMOVED = (
+        "cems-glofas-seasonal-reforecast",
+        "sis-hydrology-variables-derived-seasonal-forecast",
+        "sis-hydrology-variables-derived-seasonal-reforecast",
+    )
+
+    @pytest.mark.parametrize("dataset", _REMOVED)
+    def test_removed_row_is_absent(self, dataset):
+        """An unserved dataset is no longer curated."""
+        assert dataset not in Catalog().datasets
+
+    @pytest.mark.parametrize("dataset", _REMOVED)
+    def test_removed_id_is_gone_from_the_index(self, dataset):
+        """The informational `available_datasets` index no longer names it."""
+        assert dataset not in Catalog().available_datasets
+
+    @pytest.mark.parametrize(
+        "successor", ["cems-glofas-seasonal", "sis-hydrology-europe-seasonal"]
+    )
+    def test_named_successor_is_present(self, successor):
+        """Each removed row's ECMWF-named successor is still curated."""
+        assert successor in Catalog().datasets
+
+    def test_glofas_historical_intermediate_alias_is_kept(self):
+        """The historical-intermediate alias is not collateral damage (#1536 note)."""
+        assert "cems-glofas-historical-intermediate" in Catalog().datasets
 
 
 class TestCatalogHealth:
