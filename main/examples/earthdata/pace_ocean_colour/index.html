@@ -100,7 +100,7 @@
   
 
   <meta name="panzoom-theme" content="material">
-<meta name="panzoom-data" content='{"selectors": [".mermaid", ".d2"], "initial_zoom_level": 1.0}'> </head>
+<meta name="panzoom-data" content='{"selectors": [".d2", ".mermaid"], "initial_zoom_level": 1.0}'> </head>
   
   
     
@@ -24674,7 +24674,7 @@ OUT_DIR.mkdir(exist_ok=True)</div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
 <h2 id="1-download-the-chlorophyll-granule">1 · Download the chlorophyll granule<a class="anchor-link" href="#1-download-the-chlorophyll-granule">¶</a></h2><p>Earthdata is a <strong>raster</strong> backend, so <code>download()</code> writes the granule(s) to disk and returns the list of written paths. We build the request first — the dataset, the <code>chlor_a</code> variable, a single day, and a global-ish bounding box.</p>
-<p>Chlorophyll ships inside PACE's Level-3 mapped <strong>biogeochemistry</strong> collection, <code>PACE_OCI_L3M_BGC</code>, alongside <code>poc</code>, <code>pic</code> and <code>carbon_phyto</code> — there is no standalone chlorophyll collection to ask for.</p>
+<p>Chlorophyll ships inside PACE's Level-3 mapped <strong>biogeochemistry</strong> collection — the curated <code>PACE_OCI_L3M_BGC_32</code> entry (the v3.2 pin of short-name <code>PACE_OCI_L3M_BGC</code>) — alongside <code>poc</code>, <code>pic</code> and <code>carbon_phyto</code>; there is no standalone chlorophyll collection to ask for.</p>
 </div>
 </div>
 </div>
@@ -24699,7 +24699,7 @@ OUT_DIR.mkdir(exist_ok=True)</div>
 </div>
 <div class="highlight-ipynb hl-python"><pre><span></span><span class="n">ocean</span> <span class="o">=</span> <span class="n">EarthLens</span><span class="p">(</span>
     <span class="n">data_source</span><span class="o">=</span><span class="s1">'earthdata'</span><span class="p">,</span>
-    <span class="n">dataset</span><span class="o">=</span><span class="s1">'PACE_OCI_L3M_BGC'</span><span class="p">,</span>
+    <span class="n">dataset</span><span class="o">=</span><span class="s1">'PACE_OCI_L3M_BGC_32'</span><span class="p">,</span>
     <span class="n">variables</span><span class="o">=</span><span class="p">[</span><span class="s1">'chlor_a'</span><span class="p">],</span>
     <span class="n">start</span><span class="o">=</span><span class="s1">'2024-06-01'</span><span class="p">,</span>
     <span class="n">end</span><span class="o">=</span><span class="s1">'2024-06-01'</span><span class="p">,</span>
@@ -24709,7 +24709,7 @@ OUT_DIR.mkdir(exist_ok=True)</div>
 </pre></div>
 <div class="clipboard-copy-txt" id="cell-2">ocean = EarthLens(
     data_source='earthdata',
-    dataset='PACE_OCI_L3M_BGC',
+    dataset='PACE_OCI_L3M_BGC_32',
     variables=['chlor_a'],
     start='2024-06-01',
     end='2024-06-01',
