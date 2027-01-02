@@ -39,6 +39,7 @@ _TRACE = [
     _call(1, "Skill", skill="earthlens:find-dataset"),
     _result(1, "Launching skill"),
     json.dumps({"type": "user", "message": {"content": "no blocks"}}),
+    json.dumps({"type": "system", "message": "only text"}),
     _call(2, "Bash", command="earthlens datasets search rain"),
     _result(2, [{"type": "text", "text": "x" * 7000}]),
     _call(3, "Bash", command="ls"),
@@ -88,7 +89,7 @@ def test_a_request_over_its_budget_fails(report, monkeypatch, tmp_path, capsys):
     budgets = tmp_path / "budgets.json"
     budgets.write_text('{"rain": {"commands": 1, "output_kb": 5}}', encoding="utf-8")
     monkeypatch.setattr(measure, "BUDGETS", budgets)
-    assert measure.main([str(report)]) == 1
+    assert measure.main([str(report)]) == 3
     printed = capsys.readouterr().out
     assert "OVER BUDGET `rain`: commands 2.00 instead of 1" in printed
     assert "OVER BUDGET `rain`: output_kb 7.01 instead of 5" in printed

@@ -5,7 +5,7 @@ Run it after `claude plugin eval ... --keep-temp`, which keeps the record of eve
     python plugin/evals/measure.py plugin/evals/results/*/aggregate-result.json
 
 It prints one table row per request, the largest outputs that Claude had to read, and every
-request that is over its budget in `budgets.json`. It exits with 1 if there is one.
+request that is over its budget in `budgets.json`. It exits with 3 if there is one.
 """
 
 from __future__ import annotations
@@ -39,7 +39,9 @@ def text_length(content: Any) -> int:
 
 def blocks(message: dict[str, Any], kind: str) -> list[dict[str, Any]]:
     """Return the content blocks of one kind from a line of the record."""
-    content = (message.get("message") or {}).get("content")
+    # A line about the program itself has a plain text as its message.
+    inner = message.get("message")
+    content = inner.get("content") if isinstance(inner, dict) else None
     found = content if isinstance(content, list) else []
     return [block for block in found if block.get("type") == kind]
 
@@ -136,7 +138,7 @@ def print_report(cases: dict[str, dict[str, Any]]) -> bool:
 
 
 def main(arguments: list[str]) -> int:
-    """Measure the results in the arguments. Return 1 for a request over budget, 2 for no result."""
+    """Measure the results in the arguments. Return 3 for a request over budget, 2 for no result."""
     cases: dict[str, dict[str, Any]] = {}
     for argument in arguments:
         report = json.loads(Path(argument).read_text(encoding="utf-8"))
@@ -144,7 +146,7 @@ def main(arguments: list[str]) -> int:
             if any(run.get("tracePath") for run in case["arms"]["with"]):
                 cases[case["name"]] = measure_case(case)
     if cases:
-        code = int(not print_report(cases))
+        code = 0 if print_report(cases) else 3
     else:
         code = 2
         print("usage: python measure.py aggregate-result.json [...]", file=sys.stderr)

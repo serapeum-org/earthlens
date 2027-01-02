@@ -162,9 +162,13 @@ jobs:
           fi
           # A request can give the right answer and still waste tokens, so each one has a budget.
           if ls plugin/evals/results/*/aggregate-result.json > /dev/null 2>&1; then
-            /usr/bin/python3 plugin/evals/measure.py plugin/evals/results/*/aggregate-result.json > cost.md ||
-              { [ "$RESULT" = failed ] || RESULT="over budget"; }
+            CODE=0
+            /usr/bin/python3 plugin/evals/measure.py plugin/evals/results/*/aggregate-result.json > cost.md || CODE=$?
             tee -a "$GITHUB_STEP_SUMMARY" < cost.md
+            if [ "$RESULT" = passed ] && [ "$CODE" != 0 ]; then
+              # 3 is a request over its budget. Anything else is a mistake in the script.
+              [ "$CODE" = 3 ] && RESULT="over budget" || RESULT="not measured"
+            fi
           fi
           echo "$RESULT"
           [ "$RESULT" = passed ]
