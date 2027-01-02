@@ -7,7 +7,7 @@ Run it with the Python that has earthlens installed:
 
 A vector file reports its CRS, geometry types and lon/lat box. A raster or NetCDF file
 reports its CRS, box, shape and dates, and for each variable how many cells hold data.
-A CSV file reports its columns and number of rows.
+A CSV file reports its columns and number of rows. `warnings` says what looks wrong.
 """
 
 from __future__ import annotations
@@ -113,6 +113,33 @@ def describe_table(path: Path) -> dict[str, Any]:
     return {"columns": [str(name) for name in table.columns], "rows": len(table)}
 
 
+def find_warnings(details: dict[str, Any]) -> list[str]:
+    """Return what the user has to know about a file before they use it."""
+    warnings = []
+    if "types" in details and details["crs"] is None:
+        warnings.append(
+            "The file names no CRS, so its coordinates could be in any system."
+        )
+    if details.get("features", 1) == 0 or details.get("rows", 1) == 0:
+        warnings.append("The file is empty: it has no rows or features.")
+    for name, grid in details.get("variables", {"": details}).items():
+        label = f"`{name}`" if name else "The file"
+        if grid.get("cells_with_data", 1) == 0:
+            warnings.append(
+                f"{label} has no data at all: every cell is marked as missing."
+            )
+        elif "cells" in grid and grid["nodata"] is None:
+            warnings.append(
+                f"{label} does not mark missing cells, so they are counted as data. In files "
+                "of Earth Engine, missing cells are then 0."
+            )
+        if "cells" in grid and grid["min"] is not None and grid["min"] == grid["max"]:
+            warnings.append(
+                f"{label} has the same value, {grid['min']}, in every cell."
+            )
+    return warnings
+
+
 def describe(path: Path) -> dict[str, Any]:
     """Describe one file by its suffix.
 
@@ -133,7 +160,7 @@ def describe(path: Path) -> dict[str, Any]:
         details = describe_table(path)
     else:
         raise ValueError(f"cannot describe a {suffix or 'suffix-less'} file: {path}")
-    return {"file": str(path), **details}
+    return {"file": str(path), **details, "warnings": find_warnings(details)}
 
 
 def main(arguments: list[str]) -> int:

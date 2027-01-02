@@ -1,0 +1,458 @@
+{
+    "logins": {
+        "ecmwf": {
+            "variables": [
+                [
+                    "CDSAPI_URL",
+                    "CDSAPI_KEY"
+                ]
+            ],
+            "files": [
+                "~/.cdsapirc"
+            ],
+            "setup": "https://serapeum-org.github.io/earthlens/latest/examples/authentication/",
+            "note": "The user must also accept the licence of each dataset once, on its own page."
+        },
+        "gee": {
+            "variables": [
+                [
+                    "GEE_SERVICE_ACCOUNT",
+                    "GEE_SERVICE_KEY"
+                ]
+            ],
+            "files": [],
+            "setup": "https://serapeum-org.github.io/earthlens/latest/reference/gee/service-account-setup/",
+            "note": "Registering a project can take a day or two."
+        },
+        "earthdata": {
+            "variables": [
+                [
+                    "EARTHDATA_TOKEN"
+                ],
+                [
+                    "EARTHDATA_USERNAME",
+                    "EARTHDATA_PASSWORD"
+                ]
+            ],
+            "files": [
+                "~/.netrc"
+            ],
+            "setup": "https://serapeum-org.github.io/earthlens/latest/reference/earthdata/introduction/",
+            "note": "A .netrc file only counts with an entry for urs.earthdata.nasa.gov."
+        },
+        "emdat": {
+            "datasets": [
+                "gdis:*"
+            ],
+            "variables": [
+                [
+                    "EARTHDATA_TOKEN"
+                ],
+                [
+                    "EARTHDATA_USERNAME",
+                    "EARTHDATA_PASSWORD"
+                ]
+            ],
+            "files": [
+                "~/.netrc"
+            ],
+            "setup": "https://serapeum-org.github.io/earthlens/latest/reference/earthdata/introduction/"
+        },
+        "asf": {
+            "variables": [
+                [
+                    "EARTHDATA_TOKEN"
+                ],
+                [
+                    "EARTHDATA_USERNAME",
+                    "EARTHDATA_PASSWORD"
+                ]
+            ],
+            "files": [
+                "~/.netrc"
+            ],
+            "setup": "https://serapeum-org.github.io/earthlens/latest/reference/asf/introduction/"
+        },
+        "cmems": {
+            "variables": [
+                [
+                    "COPERNICUSMARINE_SERVICE_USERNAME",
+                    "COPERNICUSMARINE_SERVICE_PASSWORD"
+                ]
+            ],
+            "files": [
+                "~/.copernicusmarine/.copernicusmarine-credentials"
+            ],
+            "setup": "https://serapeum-org.github.io/earthlens/latest/reference/cmems/introduction/"
+        },
+        "eumetsat": {
+            "variables": [
+                [
+                    "EUMETSAT_CONSUMER_KEY",
+                    "EUMETSAT_CONSUMER_SECRET"
+                ]
+            ],
+            "files": [
+                "~/.eumdac/credentials"
+            ],
+            "setup": "https://serapeum-org.github.io/earthlens/latest/reference/eumetsat/introduction/",
+            "note": "The user must also accept the licence of each product in the EUMETSAT portal."
+        },
+        "firms": {
+            "variables": [
+                [
+                    "FIRMS_MAP_KEY"
+                ]
+            ],
+            "files": [],
+            "setup": "https://serapeum-org.github.io/earthlens/latest/reference/firms/introduction/"
+        },
+        "openaq": {
+            "variables": [
+                [
+                    "OPENAQ_API_KEY"
+                ]
+            ],
+            "files": [],
+            "setup": "https://serapeum-org.github.io/earthlens/latest/reference/openaq/introduction/"
+        },
+        "airnow": {
+            "variables": [
+                [
+                    "AIRNOW_API_KEY"
+                ]
+            ],
+            "files": [],
+            "setup": "https://serapeum-org.github.io/earthlens/latest/reference/airnow/introduction/"
+        },
+        "nrel": {
+            "variables": [
+                [
+                    "NREL_API_KEY",
+                    "NREL_EMAIL"
+                ]
+            ],
+            "files": [],
+            "setup": "https://serapeum-org.github.io/earthlens/latest/reference/nrel/introduction/"
+        },
+        "wdpa": {
+            "variables": [
+                [
+                    "WDPA_TOKEN"
+                ]
+            ],
+            "files": [],
+            "setup": "https://serapeum-org.github.io/earthlens/latest/reference/wdpa/introduction/"
+        },
+        "iucn": {
+            "variables": [
+                [
+                    "IUCN_TOKEN"
+                ]
+            ],
+            "files": [],
+            "setup": "https://serapeum-org.github.io/earthlens/latest/reference/iucn/introduction/"
+        },
+        "risk_indicators": {
+            "datasets": [
+                "gfw:*"
+            ],
+            "variables": [
+                [
+                    "GFW_API_KEY"
+                ]
+            ],
+            "files": [],
+            "setup": "https://serapeum-org.github.io/earthlens/latest/reference/risk_indicators/introduction/"
+        },
+        "openeo": {
+            "variables": [
+                [
+                    "OPENEO_CLIENT_ID",
+                    "OPENEO_CLIENT_SECRET"
+                ],
+                [
+                    "OPENEO_REFRESH_TOKEN"
+                ]
+            ],
+            "files": [],
+            "other_ways": true,
+            "setup": "https://serapeum-org.github.io/earthlens/latest/reference/openeo/introduction/"
+        },
+        "sentinel_hub": {
+            "variables": [
+                [
+                    "SENTINELHUB_CLIENT_ID",
+                    "SENTINELHUB_CLIENT_SECRET"
+                ],
+                [
+                    "SH_CLIENT_ID",
+                    "SH_CLIENT_SECRET"
+                ]
+            ],
+            "files": [],
+            "other_ways": true,
+            "setup": "https://serapeum-org.github.io/earthlens/latest/reference/sentinel-hub/introduction/"
+        },
+        "mswep": {
+            "variables": [
+                [
+                    "MSWEP_TOKEN_FILE"
+                ],
+                [
+                    "MSWEP_RCLONE_REMOTE"
+                ]
+            ],
+            "files": [],
+            "other_ways": true,
+            "setup": "https://serapeum-org.github.io/earthlens/latest/reference/mswep/introduction/",
+            "note": "GloH2O gives access to each person, on request."
+        },
+        "jaxa": {
+            "datasets": [
+                "himawari-*"
+            ],
+            "variables": [
+                [
+                    "JAXA_PTREE_USERNAME",
+                    "JAXA_PTREE_PASSWORD"
+                ]
+            ],
+            "files": [],
+            "setup": "https://serapeum-org.github.io/earthlens/latest/reference/jaxa/introduction/"
+        },
+        "stac": {
+            "option": "endpoint=cdse",
+            "variables": [],
+            "files": [],
+            "other_ways": true,
+            "setup": "https://serapeum-org.github.io/earthlens/latest/reference/stac/introduction/"
+        }
+    },
+    "dataset_goes_in": {
+        "variable": [
+            "asf",
+            "emdat",
+            "fdsn",
+            "firms",
+            "gbif",
+            "gdacs",
+            "glaciers",
+            "iucn",
+            "osm",
+            "risk_indicators",
+            "soilgrids",
+            "wdpa"
+        ],
+        "option": [
+            "aqueduct",
+            "catrare",
+            "cmip6",
+            "flopros",
+            "hanze",
+            "jrc",
+            "nsi"
+        ]
+    },
+    "sizes": {
+        "chc": {
+            "datasets": [
+                "*daily*"
+            ],
+            "bytes_per_day": 3000000,
+            "basis": "about 3 MB to transfer for each day, because the source has one global file per day"
+        },
+        "fabdem": {
+            "bytes": 2400000000,
+            "basis": "up to 2.4 GB for each file of 10 by 10 degrees, also for a small area"
+        }
+    },
+    "cut_to_shape": [
+        "bathymetry",
+        "chc",
+        "ecmwf",
+        "fabdem",
+        "gee",
+        "ghsl",
+        "jrc",
+        "nwp",
+        "s3",
+        "soilgrids",
+        "stac",
+        "worldpop"
+    ],
+    "not_cut": [
+        "asf",
+        "dem",
+        "earthdata",
+        "eumetsat",
+        "goes",
+        "mswep"
+    ],
+    "warnings": [
+        {
+            "id": "era5-four-steps",
+            "sources": [
+                "ecmwf"
+            ],
+            "datasets": [
+                "reanalysis-era5-single-levels",
+                "reanalysis-era5-land",
+                "reanalysis-era5-pressure-levels"
+            ],
+            "text": "This ERA5 download holds only 00:00, 06:00, 12:00 and 18:00 UTC, not every hour, although the catalog says hourly."
+        },
+        {
+            "id": "era5-no-totals",
+            "sources": [
+                "ecmwf"
+            ],
+            "datasets": [
+                "reanalysis-era5-single-levels",
+                "reanalysis-era5-land",
+                "reanalysis-era5-pressure-levels"
+            ],
+            "variables": [
+                "*precipitation*",
+                "*runoff*",
+                "*evaporation*",
+                "*radiation*"
+            ],
+            "text": "These four steps a day cannot be added up to a daily or monthly total. For totals, take the monthly means or the daily statistics."
+        },
+        {
+            "id": "era5-monthly-is-per-day",
+            "sources": [
+                "ecmwf"
+            ],
+            "datasets": [
+                "reanalysis-era5-*-monthly-means"
+            ],
+            "variables": [
+                "*precipitation*",
+                "*runoff*",
+                "*evaporation*",
+                "*radiation*"
+            ],
+            "text": "The values are means per day, although the unit does not say so. Multiply each month by its number of days to get a total."
+        },
+        {
+            "id": "era5-daily-is-per-hour",
+            "sources": [
+                "ecmwf"
+            ],
+            "datasets": [
+                "derived-era5-*-daily-statistics"
+            ],
+            "variables": [
+                "*precipitation*",
+                "*runoff*",
+                "*evaporation*",
+                "*radiation*"
+            ],
+            "text": "The values are means per hour, although the unit does not say so. Multiply by 24 to get a daily total."
+        },
+        {
+            "id": "gee-missing-cells-are-zero",
+            "sources": [
+                "gee"
+            ],
+            "unless_option": "nodata",
+            "text": "Cells without data, such as clouds or the sea, are stored as 0 and not marked. Add --option engine=pixels --option nodata=-9999 to mark them."
+        },
+        {
+            "id": "whole-tile-first",
+            "sources": [
+                "stac"
+            ],
+            "text": "The whole satellite tile is fetched first, about 200 MB for each band and image, and then cut to the area."
+        },
+        {
+            "id": "dem-whole-tiles",
+            "sources": [
+                "dem"
+            ],
+            "text": "The result is whole tiles of 1 by 1 degree. They are not cut to the area."
+        },
+        {
+            "id": "mswep-not-commercial",
+            "sources": [
+                "mswep"
+            ],
+            "text": "MSWEP and MSWX are only for non-commercial use."
+        },
+        {
+            "id": "cmip6-west-of-zero",
+            "sources": [
+                "cmip6"
+            ],
+            "west_of_zero": true,
+            "text": "The part of an area that lies west of 0 degrees longitude is missing from the result, without a message. Use isimip or gee for this area."
+        },
+        {
+            "id": "nwp-dates-are-runs",
+            "sources": [
+                "nwp"
+            ],
+            "text": "The dates are the days on which the model ran, not the days that it predicts."
+        },
+        {
+            "id": "soilgrids-divide",
+            "sources": [
+                "soilgrids"
+            ],
+            "text": "The files hold whole numbers that have to be divided first. The scale_factor of the dataset says by how much."
+        },
+        {
+            "id": "worldpop-box",
+            "sources": [
+                "worldpop"
+            ],
+            "box": true,
+            "text": "WorldPop does not cut to a box: the result has every country near it. Give the area as a polygon file."
+        },
+        {
+            "id": "gbif-capped",
+            "sources": [
+                "gbif"
+            ],
+            "text": "The number of records is limited, so the result may not be a fair sample. Some records do not allow commercial use: see the license column."
+        },
+        {
+            "id": "not-cut",
+            "sources": [
+                "asf",
+                "earthdata",
+                "eumetsat",
+                "goes",
+                "mswep"
+            ],
+            "text": "This source gives whole files. They are not cut to the area."
+        },
+        {
+            "id": "box-of-the-polygon",
+            "polygon": true,
+            "not_sources": [
+                "bathymetry",
+                "chc",
+                "ecmwf",
+                "fabdem",
+                "gee",
+                "ghsl",
+                "jrc",
+                "nwp",
+                "s3",
+                "soilgrids",
+                "stac",
+                "worldpop",
+                "asf",
+                "dem",
+                "earthdata",
+                "eumetsat",
+                "goes",
+                "mswep"
+            ],
+            "text": "This source cuts only to the box around the polygon, so the result also has data outside the polygon."
+        }
+    ]
+}
