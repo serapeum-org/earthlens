@@ -3208,6 +3208,15 @@ def _step_using(job: dict, uses_prefix: str) -> dict:
     return result
 
 
+def _step_named(job: dict, name_prefix: str) -> dict:
+    """Return the first step of a job whose `name:` begins with the given prefix."""
+    result: dict = {}
+    for step in job.get("steps", []):
+        if not result and str(step.get("name", "")).startswith(name_prefix):
+            result = step
+    return result
+
+
 class TestReleaseWorkflows:
     """Guard the github-release -> pypi-release contract (serapeum-org/earthlens#1440).
 
@@ -3275,6 +3284,34 @@ class TestReleaseWorkflows:
         release = _load_workflow("github-release.yml")
         assert release["jobs"]["wheel-test"]["with"]["branch"] == (
             "${{ needs.prepare.outputs.branch }}"
+        )
+
+    def test_pr_open_failure_is_surfaced_not_swallowed(self):
+        """A failed `gh pr create` must be loud, not silently swallowed by continue-on-error.
+
+        0.38.0 shipped to PyPI while main stayed unbumped with no PR because the create ran
+        bare under `set -e` with `continue-on-error: true`: a transient GraphQL 5xx aborted the
+        step with no annotation and took the job green. The step stays non-blocking (so the
+        already-earned publish is not held up), but on failure it must retry and then emit an
+        error annotation + job-summary note rather than vanish.
+        """
+        release = _load_workflow("github-release.yml")
+        step = _step_named(release["jobs"]["release"], "Open the release PR")
+        assert step, "the release job lost its Open-the-release-PR step"
+        # Intentional non-blocking: failing here would block a publish whose tag/release/artifact
+        # are already done. That is exactly why the failure must be surfaced some other way.
+        assert step.get("continue-on-error") is True, (
+            "the PR-open step must stay continue-on-error so a dropped PR does not block the publish"
+        )
+        script = step["run"]
+        assert "gh pr create" in script, "the step no longer opens the release PR"
+        # The revert this guards against: a bare `gh pr create` whose failure dies silently. The fix
+        # surfaces it — an ::error:: annotation and a job-summary note — so it cannot go unnoticed again.
+        assert "::error::" in script, (
+            "a failed `gh pr create` must emit an ::error:: annotation, not abort the step silently"
+        )
+        assert "GITHUB_STEP_SUMMARY" in script, (
+            "a failed `gh pr create` must record a job-summary note so the dropped PR is visible"
         )
 
 
