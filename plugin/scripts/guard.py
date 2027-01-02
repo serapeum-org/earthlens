@@ -90,6 +90,8 @@ def words_of(part: str) -> list[str]:
 def shows_login(command: str) -> str | None:
     """Return why a command would show a login, or `None`."""
     reason = None
+    # `${NAME:+set}` prints a word of its own when a variable is set, and not its value.
+    command = re.sub(r"\$\{\w+:\+[^}$]*\}", "", command)
     for part in parts_of(command):
         program = next(iter(words_of(part)), "").rsplit("/", 1)[-1].lower()
         opens = any(name in part.replace("\\", "/") for name in LOGIN_FILES)

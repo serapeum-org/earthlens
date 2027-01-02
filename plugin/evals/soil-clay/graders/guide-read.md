@@ -1,6 +1,6 @@
 ---
 type: regex
 target: trace
-pattern: 'find-dataset[\\/]+references[\\/]+land\.md'
+pattern: 'find-dataset[\\/]+references[\\/]+soil\.md'
 arm: with-only
 ---

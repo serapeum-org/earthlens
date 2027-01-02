@@ -15,20 +15,21 @@ authenticate`, `PermissionError`, `is not registered` and HTTP 403.
 | Message | Meaning | What to do |
 |---|---|---|
 | `aoi file not found` | Wrong path | Check the path with the user |
-| `temporal_resolution should be either 'daily' or 'monthly'` | `ecmwf` has no hourly option | See [ERA5 time steps](../../find-dataset/references/atmosphere.md#era5-time-steps) |
+| `temporal_resolution should be either 'daily' or 'monthly'` | `ecmwf` has no hourly option | See [ERA5 time steps](../../find-dataset/references/era5.md) |
 | `Earth Engine requests cover whole days` | `gee` does not take a time of day | Remove the time from the dates |
 | `requires buffer=` | A single point has no area | Ask how large an area they need, or state the size you chose, then pass `--buffer` in degrees |
 | `denotes an antimeridian crossing` | The area crosses 180° longitude | Split it into two requests, as the message explains |
 | `PolygonAoiWarning` | This provider cut the data to the polygon's bounding box | Tell the user that cells outside their polygon are included |
+| `addresses its data by facet keyword arguments`, or a long error about a `list` | The dataset is in the wrong place for this source | Run the check of the `download-data` skill: it says where the dataset goes |
 
-These cut to the exact polygon: `bathymetry`, `chc`, `ecmwf`, `fabdem`, `gee`, `ghsl`, `jrc`, `nwp`, `s3`, `soilgrids`,
-`stac` and `worldpop`. The exception is the `jrc` coastal sea-level table, which is always global. They keep every cell
-that the polygon touches, so the cells at the edge reach a little beyond it. Only `gee` cuts on its own servers.
+A grid that is cut to a polygon keeps every cell that the polygon touches, so the cells at the edge reach a little
+beyond it. The `jrc` coastal sea-level table is always global.
 
 ## No data, or not what was expected
 
-- Compare the request with the dataset's dates and latitude limits. `earthlens datasets show` has them for `chc` and
-  `gee`. For other sources, look at the provider's page.
+- Compare the request with the dataset's dates and limits. For some sources the catalog does not have them, so look at
+  the provider's page.
+- Some sources write the same data twice, under two names. `outputs` has the one to give to the user.
 - Very recent dates may not be published yet.
 - If the values look wrong, check the units and the nodata value before you suspect the download.
 - An empty result is a finding. Report it. Do not widen the area or the dates without asking.

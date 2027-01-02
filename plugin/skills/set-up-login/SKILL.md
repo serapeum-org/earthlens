@@ -28,8 +28,7 @@ hooks:
 
 # Set up a login for a data source
 
-Check the login before the first download, not after it fails. Find the source below, check whether its login exists,
-and if not, explain the setup and link its page.
+Check the login before the first download, not after it fails.
 
 ## Rules
 
@@ -40,111 +39,53 @@ and if not, explain the setup and link its page.
 - Never put a credential in a command, in `--option`, or in a script you write. earthlens reads them itself.
 - If a login is missing, say so, link the setup page, and offer a dataset that needs no login if one fits.
 
-Some sources need a login only for some of their datasets. The "Login" column in the guides of the `find-dataset` skill
-says which.
+## 1. Check
 
-## No login needed
-
-`chc`, `s3`, `dem`, `fabdem`, `bathymetry`, `soilgrids`, `ghsl`, `worldpop`, `nwp`, `nwm`, `goes`, `cmip6`, `erddap`,
-`argo`, `usgs_water`, `osm`, `overture`, `admin`, `gdacs` and most others. Each provider's row in the
-[provider list](https://serapeum-org.github.io/earthlens/latest/reference/providers/) says what it needs.
-
-`stac` depends on the endpoint: `earth-search` datasets are open, and `cdse` ones need an account.
-
-## ECMWF Climate Data Store (`ecmwf`)
-
-Needs a free account and a file named `.cdsapirc` in the home folder, or the variables `CDSAPI_URL` and `CDSAPI_KEY`.
-
-Check that it exists, without reading it:
+Name the source. Some sources need a login only for some of their datasets, so add the dataset if you know it. Write
+`python` where `python3` does not exist:
 
 ```bash
-test -f ~/.cdsapirc && echo found
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/check_request.py" ecmwf
 ```
 
-```powershell
-Test-Path "$HOME/.cdsapirc"
-```
+It never reads a value. `login` in the result says:
 
-Setup: [CDS credentials](https://serapeum-org.github.io/earthlens/latest/examples/authentication/)
+- `needed`: `false`, `true`, or for which datasets only.
+- `found`: whether a login exists. `null` means that this source has several ways to log in, which it cannot check.
+- `where`: the file or the variables that hold the login. Any one of them is enough.
+- `setup`: the page that explains it. `note`: what else the user has to know.
 
-**The user must also accept each dataset's licence once**, on that dataset's own page. Most are on the CDS site, but
-some are on its sister sites, such as the Atmosphere Data Store. The error message names the page. A missing licence
-only shows up when the download starts, and only the user can accept it.
+If you cannot run commands, most sources need no login. These do: `ecmwf`, `gee`, `cmems`, `earthdata`, `asf`,
+`eumetsat`, `firms`, `openaq`, `airnow`, `nrel`, `wdpa`, `iucn`, `openeo`, `sentinel_hub` and `mswep`.
 
-## Google Earth Engine (`gee`)
+## 2. Explain
 
-Needs a Google Cloud project registered for Earth Engine, and a service account with a JSON key file. Set:
+**ECMWF Climate Data Store (`ecmwf`):** a free account, and a file named `.cdsapirc` in the home folder. Setup:
+[CDS credentials](https://serapeum-org.github.io/earthlens/latest/examples/authentication/). The user must also accept
+each dataset's licence once, on that dataset's own page. Most are on the CDS site, but some are on its sister sites,
+such as the Atmosphere Data Store. A missing licence only shows up when the download starts, and the error names the
+page.
 
-- `GEE_SERVICE_ACCOUNT`: the service account's email
-- `GEE_SERVICE_KEY`: the path to the key file
-- `GEE_PROJECT`: only when the project is not the one named in the key file
+**Google Earth Engine (`gee`):** a Google Cloud project registered for Earth Engine, and a service account with a JSON
+key file. `GEE_SERVICE_ACCOUNT` is the email of the service account and `GEE_SERVICE_KEY` the path to the key file.
+`GEE_PROJECT` is only needed when the project is not the one named in the key file. Setup:
+[service account guide](https://serapeum-org.github.io/earthlens/latest/reference/gee/service-account-setup/). It has
+several steps, and registration can take a day or two. If the user is in a hurry, look for the same data elsewhere.
 
-Check that they are set, without showing them:
+**Any other source:** link the page in `setup`. For `openeo`, `sentinel_hub` and `mswep`, read that page before you
+advise the user.
 
-```bash
-[ -n "$GEE_SERVICE_ACCOUNT" ] && [ -n "$GEE_SERVICE_KEY" ] && echo set
-```
+## 3. After the user set it up
 
-```powershell
-[bool]$env:GEE_SERVICE_ACCOUNT -and [bool]$env:GEE_SERVICE_KEY
-```
-
-Setup: [service account guide](https://serapeum-org.github.io/earthlens/latest/reference/gee/service-account-setup/).
-It has several steps, and registration can take a day or two. If the user is in a hurry, look for the same data
-elsewhere first.
-
-## Other providers
-
-Many of these also accept a login saved in a file. Check for the file before you say that a login is missing, but do not
-open it.
-
-| Source | Variables | Saved login | Setup page |
-|---|---|---|---|
-| `earthdata` | `EARTHDATA_TOKEN`, or `EARTHDATA_USERNAME` and `EARTHDATA_PASSWORD` | `~/.netrc` | [Earthdata][earthdata] |
-| `emdat`, only for `gdis:` | The same as `earthdata` | `~/.netrc` | [Earthdata][earthdata] |
-| `asf` | The same as `earthdata` | `~/.netrc` | [ASF][asf] |
-| `cmems` | `COPERNICUSMARINE_SERVICE_USERNAME` and `COPERNICUSMARINE_SERVICE_PASSWORD` | `~/.copernicusmarine/.copernicusmarine-credentials` | [CMEMS][cmems] |
-| `eumetsat` | `EUMETSAT_CONSUMER_KEY` and `EUMETSAT_CONSUMER_SECRET` | `~/.eumdac/credentials` | [EUMETSAT][eumetsat] |
-| `firms` | `FIRMS_MAP_KEY` | none | [FIRMS][firms] |
-| `openaq` | `OPENAQ_API_KEY` | none | [OpenAQ][openaq] |
-| `airnow` | `AIRNOW_API_KEY` | none | [AirNow][airnow] |
-| `nrel` | `NREL_API_KEY` and `NREL_EMAIL` | none | [NREL][nrel] |
-| `wdpa` | `WDPA_TOKEN` | none | [WDPA][wdpa] |
-| `iucn` | `IUCN_TOKEN` | none | [IUCN][iucn] |
-| `gfw` | `GFW_API_KEY` | none | [Risk indicators][risk] |
-
-A `~/.netrc` file only counts if it has an entry for `urs.earthdata.nasa.gov`. If you cannot tell, ask the user.
-
-For radar data that comes through `earthdata`, such as OPERA, a token alone does not work. Use the user name and
-password there, or take the data from `asf`.
-
-`openeo`, `sentinel_hub` and `mswep` also need an account, and each has more than one way to log in. Read the provider's
-own page before you advise the user. The same goes for `himawari-ahi-fldk` of `jaxa`. Its other datasets in the guides
-are open.
+Check again. A variable set in another terminal does not reach this session: if it is still missing, ask the user to set
+it permanently and restart Claude Code. A new file works straight away.
 
 ## Messages about a login or a licence
 
 | Message | Meaning | What to do |
 |---|---|---|
-| `AuthenticationError` | The login is missing, wrong or expired | Find the source above |
+| `AuthenticationError` | The login is missing, wrong or expired | Check it as in step 1 |
 | `cdsapi could not authenticate` | `.cdsapirc` is missing or wrong | Send the user to the CDS setup page |
 | `PermissionError` from `ecmwf` | The dataset's licence is not accepted | Give the user the link in the message. Only they can accept it |
 | `is not registered to use Earth Engine` | The Google Cloud project is not registered | Send the user to the Earth Engine guide |
 | HTTP 403 from `eumetsat` | The product's licence is not accepted | The user accepts it in the EUMETSAT portal |
-
-## After the user sets a credential
-
-A variable set in another terminal does not reach this session. If a check still fails, ask the user to set it
-permanently and restart Claude Code. A new `.cdsapirc` file works straight away.
-
-[earthdata]: https://serapeum-org.github.io/earthlens/latest/reference/earthdata/introduction/
-[asf]: https://serapeum-org.github.io/earthlens/latest/reference/asf/introduction/
-[cmems]: https://serapeum-org.github.io/earthlens/latest/reference/cmems/introduction/
-[eumetsat]: https://serapeum-org.github.io/earthlens/latest/reference/eumetsat/introduction/
-[firms]: https://serapeum-org.github.io/earthlens/latest/reference/firms/introduction/
-[openaq]: https://serapeum-org.github.io/earthlens/latest/reference/openaq/introduction/
-[airnow]: https://serapeum-org.github.io/earthlens/latest/reference/airnow/introduction/
-[nrel]: https://serapeum-org.github.io/earthlens/latest/reference/nrel/introduction/
-[wdpa]: https://serapeum-org.github.io/earthlens/latest/reference/wdpa/introduction/
-[iucn]: https://serapeum-org.github.io/earthlens/latest/reference/iucn/introduction/
-[risk]: https://serapeum-org.github.io/earthlens/latest/reference/risk_indicators/introduction/

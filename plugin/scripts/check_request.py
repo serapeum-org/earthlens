@@ -48,7 +48,7 @@ USEFUL = frozenset(
     "title long_name display_name description cadence temporal_resolution spatial_resolution "
     "resolution resolution_m native_resolution start_date end_date extent temporal "
     "lat_boundaries lon_boundaries coverage data_period unit units scale_factor mapped_units "
-    "depths license license_note licence terms_note monthly retention_days".split()
+    "depths default_reducer license license_note licence terms_note monthly retention_days".split()
 )
 
 

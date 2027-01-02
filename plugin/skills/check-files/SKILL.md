@@ -20,16 +20,17 @@ lon/lat.
 
 ## Data
 
+**Show every text in `warnings` to the user.** They are what the script found suspicious by itself.
+
 Compare the result with what the user asked for, or with what the file claims to be:
 
 - **Dates:** is every time step there? Count the files or `steps`.
 - **Area:** does `bbox` cover the requested box? A difference of one cell is normal.
 - **Values:** is `cells_with_data` above zero, and are `min` and `max` believable for the unit? Cells without data are
-  normal over the sea, or outside a polygon. The script does not show the unit: take it from the dataset's guide or
-  `earthlens datasets show`, or ask.
-- **`nodata` is `null`:** the file cannot tell missing cells from real values, so `cells_with_data` counts them all. In
-  `gee` files, missing cells are then 0. The [imagery guide](../find-dataset/references/imagery.md) has the options that
-  prevent it.
+  normal over the sea, or outside a polygon. The script does not show the unit: take it from the dataset's guide, or
+  ask.
+- **`nodata` is `null`:** the file cannot tell missing cells from real values, so `cells_with_data` counts them all. For
+  `gee` files, [earth-engine.md](../find-dataset/references/earth-engine.md) has the options that prevent it.
 - **Tables and points:** are `rows` or `features` above zero?
 
 Report anything that does not match. Do not hide it or fix it silently, and do not plot or analyse the data unless the
