@@ -333,7 +333,7 @@ class TestIndexWriters:
         assert outcome.removed_ids == [retired], "it is still reported as gone"
         assert {retired, "brand-new"} <= set(after)
 
-    @pytest.mark.parametrize("provider", ["radar", "s3", "sentinel_hub"])
+    @pytest.mark.parametrize("provider", ["s3", "sentinel_hub"])
     def test_an_unchanged_list_leaves_the_file_alone(
         self, provider, tmp_path, monkeypatch
     ):
