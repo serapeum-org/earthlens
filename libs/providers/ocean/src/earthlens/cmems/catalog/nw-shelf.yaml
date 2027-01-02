@@ -24,66 +24,75 @@
 
 datasets:
 
-  MetO-NWS-WAV-RAN:
-    product: NWSHELF_REANALYSIS_WAV_004_015
-    title: 3-hourly-instantaneous wave
+  cmems_mod_nws_wav_my_1.5km_PT1H-i:
+    product: NWSHELF_MULTIYEAR_WAV_004_015
+    title: Atlantic - European North West Shelf - Wave Physics Reanalysis
     cadence: irregular
     domain: nw-shelf
     temporal:
       start: 1980-01-01
-      end: null              # null = NRT / rolling
+      end: 2026-11-30
     variables:
+      VCMX:
+        units: m
+        long_name: sea_surface_wave_maximum_height
       VHM0:
         units: m
-        long_name: Sea surface wave significant height
+        long_name: sea_surface_wave_significant_height
       VHM0_SW1:
         units: m
-        long_name: Sea surface primary swell wave significant height
+        long_name: sea_surface_primary_swell_wave_significant_height
       VHM0_SW2:
         units: m
-        long_name: Sea surface secondary swell wave significant height
+        long_name: sea_surface_secondary_swell_wave_significant_height
       VHM0_WW:
         units: m
-        long_name: Sea surface wind wave significant height
+        long_name: sea_surface_wind_wave_significant_height
       VMDR:
         units: degree
-        long_name: Sea surface wave from direction
+        long_name: sea_surface_wave_from_direction
       VMDR_SW1:
         units: degree
-        long_name: Sea surface primary swell wave from direction
+        long_name: sea_surface_primary_swell_wave_from_direction
       VMDR_SW2:
         units: degree
-        long_name: Sea surface secondary swell wave from direction
+        long_name: sea_surface_secondary_swell_wave_from_direction
       VMDR_WW:
         units: degree
-        long_name: Sea surface wind wave from direction
+        long_name: sea_surface_wind_wave_from_direction
+      VMXL:
+        units: m
+        long_name: sea_surface_wave_maximum_crest_height
       VPED:
         units: degree
-        long_name: Sea surface wave from direction at variance spectral density maximum
+        long_name: sea_surface_wave_from_direction_at_variance_spectral_density_maximum
       VSDX:
-        units: m s-1
-        long_name: Sea surface wave stokes drift x velocity
+        units: m/s
+        long_name: sea_surface_wave_stokes_drift_x_velocity
       VSDY:
-        units: m s-1
-        long_name: Sea surface wave stokes drift y velocity
+        units: m/s
+        long_name: sea_surface_wave_stokes_drift_y_velocity
       VTM01_SW1:
         units: s
-        long_name: Sea surface primary swell wave mean period
+        long_name: sea_surface_primary_swell_wave_mean_period
       VTM01_SW2:
         units: s
-        long_name: Sea surface secondary swell wave mean period
+        long_name: sea_surface_secondary_swell_wave_mean_period
       VTM01_WW:
         units: s
-        long_name: Sea surface wind wave mean period
+        long_name: sea_surface_wind_wave_mean_period
       VTM02:
         units: s
-        long_name: Sea surface wave mean period from variance spectral density second frequency moment
+        long_name: sea_surface_wave_mean_period_from_variance_spectral_density_second_frequency_moment
       VTM10:
         units: s
-        long_name: Sea surface wave mean period from variance spectral density inverse frequency moment
+        long_name: sea_surface_wave_mean_period_from_variance_spectral_density_inverse_frequency_moment
       VTPK:
         units: s
-        long_name: Sea surface wave period at variance spectral density maximum
+        long_name: sea_surface_wave_period_at_variance_spectral_density_maximum
+      processing_status:
+        units: ''
+        long_name: status_flag
 
   cmems_mod_nws_bgc-chl_anfc_7km-3D_P1D-m:
     product: NWSHELF_ANALYSISFORECAST_BGC_004_002
@@ -1351,9 +1360,9 @@ datasets:
         units: ''
         long_name: Sea binary mask
 
-  cmems_mod_nws_wav_my_1.5km-3D_static:
-    product: NWSHELF_REANALYSIS_WAV_004_015
-    title: cmems_mod_nws_wav_my_1.5km-3D_static
+  cmems_mod_nws_wav_my_1.5km_static:
+    product: NWSHELF_MULTIYEAR_WAV_004_015
+    title: Atlantic - European North West Shelf - Wave Physics Reanalysis
     cadence: irregular
     domain: nw-shelf
     temporal:
@@ -1362,10 +1371,14 @@ datasets:
     variables:
       deptho:
         units: m
-        long_name: Sea floor depth below geoid
+        long_name: sea_floor_depth_below_geoid
       mask:
         units: '1'
-        long_name: Sea binary mask
+        long_name: sea_binary_mask
+      e1t:
+        units: m
+      e2t:
+        units: m
 
   cmems_obs-oc_nws_bgc-optics_nrt_l3-hr-mosaic_P1D-m:
     product: OCEANCOLOUR_NWS_BGC_HR_L3_NRT_009_203

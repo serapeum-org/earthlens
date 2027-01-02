@@ -24,9 +24,9 @@
 
 datasets:
 
-  OMI_CIRCULATION_VOLTRANS_IBI_section_integrated_anomalies_AC:
+  omi_circulation_voltrans_ibi_section_integrated_anomalies_AC:
     product: OMI_CIRCULATION_VOLTRANS_IBI_section_integrated_anomalies
-    title: Volume transport anomaly across monitoring section AC
+    title: Volume Transport Anomaly in Selected Vertical Sections
     cadence: irregular
     domain: indicator
     temporal:
@@ -35,26 +35,23 @@ datasets:
     variables:
       cur_armor:
         units: Sverdrup [10^6m^3/sec]
-        long_name: Volume transport anomaly across monitoring section
+        long_name: volume_transport_anomaly_across_monitoring_section
       cur_glo_myp:
         units: Sverdrup [10^6m^3/sec]
-        long_name: Volume transport anomaly across monitoring section
-      cur_ibi_int:
-        units: Sverdrup [10^6m^3/sec]
-        long_name: Volume transport anomaly across monitoring section
+        long_name: volume_transport_anomaly_across_monitoring_section
       cur_ibi_myp:
         units: Sverdrup [10^6m^3/sec]
-        long_name: Volume transport anomaly across monitoring section
+        long_name: volume_transport_anomaly_across_monitoring_section
       cur_mean:
         units: Sverdrup [10^6m^3/sec]
-        long_name: Volume transport anomaly across monitoring section
+        long_name: volume_transport_anomaly_across_monitoring_section
       cur_std:
         units: Sverdrup [10^6m^3/sec]
-        long_name: Volume transport anomaly across monitoring section
+        long_name: volume_transport_anomaly_across_monitoring_section
 
-  OMI_CIRCULATION_VOLTRANS_IBI_section_integrated_anomalies_ALC:
+  omi_circulation_voltrans_ibi_section_integrated_anomalies_ALC:
     product: OMI_CIRCULATION_VOLTRANS_IBI_section_integrated_anomalies
-    title: Volume transport anomaly across monitoring section ALC
+    title: Volume Transport Anomaly in Selected Vertical Sections
     cadence: irregular
     domain: indicator
     temporal:
@@ -63,29 +60,26 @@ datasets:
     variables:
       cur_armor:
         units: Sverdrup [10^6m^3/sec]
-        long_name: Volume transport anomaly across monitoring section
+        long_name: volume_transport_anomaly_across_monitoring_section
       cur_glo_myp:
         units: Sverdrup [10^6m^3/sec]
-        long_name: Volume transport anomaly across monitoring section
-      cur_ibi_int:
-        units: Sverdrup [10^6m^3/sec]
-        long_name: Volume transport anomaly across monitoring section
+        long_name: volume_transport_anomaly_across_monitoring_section
       cur_ibi_myp:
         units: Sverdrup [10^6m^3/sec]
-        long_name: Volume transport anomaly across monitoring section
+        long_name: volume_transport_anomaly_across_monitoring_section
       cur_mean:
         units: Sverdrup [10^6m^3/sec]
-        long_name: Volume transport anomaly across monitoring section
+        long_name: volume_transport_anomaly_across_monitoring_section
       cur_med_myp:
         units: Sverdrup [10^6m^3/sec]
-        long_name: Volume transport anomaly across monitoring section
+        long_name: volume_transport_anomaly_across_monitoring_section
       cur_std:
         units: Sverdrup [10^6m^3/sec]
-        long_name: Volume transport anomaly across monitoring section
+        long_name: volume_transport_anomaly_across_monitoring_section
 
-  OMI_CIRCULATION_VOLTRANS_IBI_section_integrated_anomalies_CC:
+  omi_circulation_voltrans_ibi_section_integrated_anomalies_CC:
     product: OMI_CIRCULATION_VOLTRANS_IBI_section_integrated_anomalies
-    title: Volume transport anomaly across monitoring section CC
+    title: Volume Transport Anomaly in Selected Vertical Sections
     cadence: irregular
     domain: indicator
     temporal:
@@ -94,26 +88,23 @@ datasets:
     variables:
       cur_armor:
         units: Sverdrup [10^6m^3/sec]
-        long_name: Volume transport anomaly across monitoring section
+        long_name: volume_transport_anomaly_across_monitoring_section
       cur_glo_myp:
         units: Sverdrup [10^6m^3/sec]
-        long_name: Volume transport anomaly across monitoring section
-      cur_ibi_int:
-        units: Sverdrup [10^6m^3/sec]
-        long_name: Volume transport anomaly across monitoring section
+        long_name: volume_transport_anomaly_across_monitoring_section
       cur_ibi_myp:
         units: Sverdrup [10^6m^3/sec]
-        long_name: Volume transport anomaly across monitoring section
+        long_name: volume_transport_anomaly_across_monitoring_section
       cur_mean:
         units: Sverdrup [10^6m^3/sec]
-        long_name: Volume transport anomaly across monitoring section
+        long_name: volume_transport_anomaly_across_monitoring_section
       cur_std:
         units: Sverdrup [10^6m^3/sec]
-        long_name: Volume transport anomaly across monitoring section
+        long_name: volume_transport_anomaly_across_monitoring_section
 
-  OMI_CIRCULATION_VOLTRANS_IBI_section_integrated_anomalies_N48:
+  omi_circulation_voltrans_ibi_section_integrated_anomalies_N48:
     product: OMI_CIRCULATION_VOLTRANS_IBI_section_integrated_anomalies
-    title: Volume transport anomaly across monitoring section N48
+    title: Volume Transport Anomaly in Selected Vertical Sections
     cadence: irregular
     domain: indicator
     temporal:
@@ -122,29 +113,26 @@ datasets:
     variables:
       cur_armor:
         units: Sverdrup [10^6m^3/sec]
-        long_name: Volume transport anomaly across monitoring section
+        long_name: volume_transport_anomaly_across_monitoring_section
       cur_glo_myp:
         units: Sverdrup [10^6m^3/sec]
-        long_name: Volume transport anomaly across monitoring section
-      cur_ibi_int:
-        units: Sverdrup [10^6m^3/sec]
-        long_name: Volume transport anomaly across monitoring section
+        long_name: volume_transport_anomaly_across_monitoring_section
       cur_ibi_myp:
         units: Sverdrup [10^6m^3/sec]
-        long_name: Volume transport anomaly across monitoring section
+        long_name: volume_transport_anomaly_across_monitoring_section
       cur_mean:
         units: Sverdrup [10^6m^3/sec]
-        long_name: Volume transport anomaly across monitoring section
+        long_name: volume_transport_anomaly_across_monitoring_section
       cur_nws_myp:
         units: Sverdrup [10^6m^3/sec]
-        long_name: Volume transport anomaly across monitoring section
+        long_name: volume_transport_anomaly_across_monitoring_section
       cur_std:
         units: Sverdrup [10^6m^3/sec]
-        long_name: Volume transport anomaly across monitoring section
+        long_name: volume_transport_anomaly_across_monitoring_section
 
-  OMI_CIRCULATION_VOLTRANS_IBI_section_integrated_anomalies_RTE:
+  omi_circulation_voltrans_ibi_section_integrated_anomalies_RTE:
     product: OMI_CIRCULATION_VOLTRANS_IBI_section_integrated_anomalies
-    title: Volume transport anomaly across monitoring section RTE
+    title: Volume Transport Anomaly in Selected Vertical Sections
     cadence: irregular
     domain: indicator
     temporal:
@@ -153,25 +141,22 @@ datasets:
     variables:
       cur_armor:
         units: Sverdrup [10^6m^3/sec]
-        long_name: Volume transport anomaly across monitoring section
+        long_name: volume_transport_anomaly_across_monitoring_section
       cur_glo_myp:
         units: Sverdrup [10^6m^3/sec]
-        long_name: Volume transport anomaly across monitoring section
-      cur_ibi_int:
-        units: Sverdrup [10^6m^3/sec]
-        long_name: Volume transport anomaly across monitoring section
+        long_name: volume_transport_anomaly_across_monitoring_section
       cur_ibi_myp:
         units: Sverdrup [10^6m^3/sec]
-        long_name: Volume transport anomaly across monitoring section
+        long_name: volume_transport_anomaly_across_monitoring_section
       cur_mean:
         units: Sverdrup [10^6m^3/sec]
-        long_name: Volume transport anomaly across monitoring section
+        long_name: volume_transport_anomaly_across_monitoring_section
       cur_nws_myp:
         units: Sverdrup [10^6m^3/sec]
-        long_name: Volume transport anomaly across monitoring section
+        long_name: volume_transport_anomaly_across_monitoring_section
       cur_std:
         units: Sverdrup [10^6m^3/sec]
-        long_name: Volume transport anomaly across monitoring section
+        long_name: volume_transport_anomaly_across_monitoring_section
 
   cmems_mod_arc_phy_temp_my_mhw_barentssea_P1D-m:
     product: OMI_EXTREME_MHW_ARCTIC_area_averaged_anomalies
@@ -357,134 +342,125 @@ datasets:
         units: J m-2
         long_name: Integral wrt depth of sea water temperature expressed as heat content
 
-  omi_climate_ohc_global_area_averaged_anomalies_0_2000:
-    product: OMI_CLIMATE_OHC_GLOBAL_area_averaged_anomalies_0_2000
-    title: Area Averaged Ocean Heat Content Anomaly
+  omi_climate_ohc_global_area_averaged_anomalies_2000:
+    product: OMI_CLIMATE_OHC_GLOBAL_area_averaged_anomalies
+    title: Global Ocean Heat Content time series and trend from Reanalysis & Multi-Observations Reprocessing
     cadence: irregular
     domain: indicator
     temporal:
       start: null            # TODO: no time coord in describe()
       end: null              # null = NRT / rolling
     variables:
-      ARMOR-3D:
+      ohc_C-GLORS:
         units: J m-2
-        long_name: Integral wrt depth of sea water potential temperature expressed as heat content
-      C-GLORS:
+        long_name: integral_wrt_depth_of_sea_water_potential_temperature_expressed_as_heat_content
+      ohc_CORA5.2:
         units: J m-2
-        long_name: Integral wrt depth of sea water potential temperature expressed as heat content
-      CORA5.2:
+        long_name: integral_wrt_depth_of_sea_water_potential_temperature_expressed_as_heat_content
+      ohc_GLORYS2V4:
         units: J m-2
-        long_name: Integral wrt depth of sea water potential temperature expressed as heat content
-      GLORYS2V4:
+        long_name: integral_wrt_depth_of_sea_water_potential_temperature_expressed_as_heat_content
+      ohc_ORAS5:
         units: J m-2
-        long_name: Integral wrt depth of sea water potential temperature expressed as heat content
-      ORAS5:
-        units: J m-2
-        long_name: Integral wrt depth of sea water potential temperature expressed as heat content
+        long_name: integral_wrt_depth_of_sea_water_potential_temperature_expressed_as_heat_content
       ohc_bretherton:
         units: J m-2
-        long_name: Integral wrt depth of sea water potential temperature expressed as heat content
-      ohc_bretherton_error:
+        long_name: integral_wrt_depth_of_sea_water_potential_temperature_expressed_as_heat_content
+      ohc_bretherton_uncertainty:
         units: J m-2
-        long_name: Integral wrt depth of sea water potential temperature expressed as heat content
-      ohc_mean_observations:
+        long_name: integral_wrt_depth_of_sea_water_potential_temperature_expressed_as_heat_content
+      ohc_mean_CIGAR:
         units: J m-2
-        long_name: Integral wrt depth of sea water potential temperature expressed as heat content
-      ohc_mean_reanalyses:
+        long_name: integral_wrt_depth_of_sea_water_potential_temperature_expressed_as_heat_content
+      ohc_mean_GREP:
         units: J m-2
-        long_name: Integral wrt depth of sea water potential temperature expressed as heat content
-      ohc_std_observations:
+        long_name: integral_wrt_depth_of_sea_water_potential_temperature_expressed_as_heat_content
+      ohc_std_CIGAR:
         units: J m-2
-        long_name: Integral wrt depth of sea water potential temperature expressed as heat content
-      ohc_std_reanalyses:
+        long_name: integral_wrt_depth_of_sea_water_potential_temperature_expressed_as_heat_content
+      ohc_std_GREP:
         units: J m-2
-        long_name: Integral wrt depth of sea water potential temperature expressed as heat content
+        long_name: integral_wrt_depth_of_sea_water_potential_temperature_expressed_as_heat_content
 
-  omi_climate_ohc_global_area_averaged_anomalies_0_300:
-    product: OMI_CLIMATE_OHC_GLOBAL_area_averaged_anomalies_0_300
-    title: Area Averaged Ocean Heat Content Anomaly
+  omi_climate_ohc_global_area_averaged_anomalies_300:
+    product: OMI_CLIMATE_OHC_GLOBAL_area_averaged_anomalies
+    title: Global Ocean Heat Content time series and trend from Reanalysis & Multi-Observations Reprocessing
     cadence: irregular
     domain: indicator
     temporal:
       start: null            # TODO: no time coord in describe()
       end: null              # null = NRT / rolling
     variables:
-      ARMOR-3D:
+      ohc_C-GLORS:
         units: J m-2
-        long_name: Integral wrt depth of sea water potential temperature expressed as heat content
-      C-GLORS:
+        long_name: integral_wrt_depth_of_sea_water_potential_temperature_expressed_as_heat_content
+      ohc_CORA5.2:
         units: J m-2
-        long_name: Integral wrt depth of sea water potential temperature expressed as heat content
-      CORA5.2:
+        long_name: integral_wrt_depth_of_sea_water_potential_temperature_expressed_as_heat_content
+      ohc_GLORYS2V4:
         units: J m-2
-        long_name: Integral wrt depth of sea water potential temperature expressed as heat content
-      GLORYS2V4:
+        long_name: integral_wrt_depth_of_sea_water_potential_temperature_expressed_as_heat_content
+      ohc_ORAS5:
         units: J m-2
-        long_name: Integral wrt depth of sea water potential temperature expressed as heat content
-      ORAS5:
-        units: J m-2
-        long_name: Integral wrt depth of sea water potential temperature expressed as heat content
+        long_name: integral_wrt_depth_of_sea_water_potential_temperature_expressed_as_heat_content
       ohc_bretherton:
         units: J m-2
-        long_name: Integral wrt depth of sea water potential temperature expressed as heat content
-      ohc_bretherton_error:
+        long_name: integral_wrt_depth_of_sea_water_potential_temperature_expressed_as_heat_content
+      ohc_bretherton_uncertainty:
         units: J m-2
-        long_name: Integral wrt depth of sea water potential temperature expressed as heat content
-      ohc_mean_observations:
+        long_name: integral_wrt_depth_of_sea_water_potential_temperature_expressed_as_heat_content
+      ohc_mean_CIGAR:
         units: J m-2
-        long_name: Integral wrt depth of sea water potential temperature expressed as heat content
-      ohc_mean_reanalyses:
+        long_name: integral_wrt_depth_of_sea_water_potential_temperature_expressed_as_heat_content
+      ohc_mean_GREP:
         units: J m-2
-        long_name: Integral wrt depth of sea water potential temperature expressed as heat content
-      ohc_std_observations:
+        long_name: integral_wrt_depth_of_sea_water_potential_temperature_expressed_as_heat_content
+      ohc_std_CIGAR:
         units: J m-2
-        long_name: Integral wrt depth of sea water potential temperature expressed as heat content
-      ohc_std_reanalyses:
+        long_name: integral_wrt_depth_of_sea_water_potential_temperature_expressed_as_heat_content
+      ohc_std_GREP:
         units: J m-2
-        long_name: Integral wrt depth of sea water potential temperature expressed as heat content
+        long_name: integral_wrt_depth_of_sea_water_potential_temperature_expressed_as_heat_content
 
-  omi_climate_ohc_global_area_averaged_anomalies_0_700:
-    product: OMI_CLIMATE_OHC_GLOBAL_area_averaged_anomalies_0_700
-    title: Area Averaged Ocean Heat Content Anomaly
+  omi_climate_ohc_global_area_averaged_anomalies_700:
+    product: OMI_CLIMATE_OHC_GLOBAL_area_averaged_anomalies
+    title: Global Ocean Heat Content time series and trend from Reanalysis & Multi-Observations Reprocessing
     cadence: irregular
     domain: indicator
     temporal:
       start: null            # TODO: no time coord in describe()
       end: null              # null = NRT / rolling
     variables:
-      ARMOR-3D:
+      ohc_C-GLORS:
         units: J m-2
-        long_name: Integral wrt depth of sea water potential temperature expressed as heat content
-      C-GLORS:
+        long_name: integral_wrt_depth_of_sea_water_potential_temperature_expressed_as_heat_content
+      ohc_CORA5.2:
         units: J m-2
-        long_name: Integral wrt depth of sea water potential temperature expressed as heat content
-      CORA5.2:
+        long_name: integral_wrt_depth_of_sea_water_potential_temperature_expressed_as_heat_content
+      ohc_GLORYS2V4:
         units: J m-2
-        long_name: Integral wrt depth of sea water potential temperature expressed as heat content
-      GLORYS2V4:
+        long_name: integral_wrt_depth_of_sea_water_potential_temperature_expressed_as_heat_content
+      ohc_ORAS5:
         units: J m-2
-        long_name: Integral wrt depth of sea water potential temperature expressed as heat content
-      ORAS5:
-        units: J m-2
-        long_name: Integral wrt depth of sea water potential temperature expressed as heat content
+        long_name: integral_wrt_depth_of_sea_water_potential_temperature_expressed_as_heat_content
       ohc_bretherton:
         units: J m-2
-        long_name: Integral wrt depth of sea water potential temperature expressed as heat content
-      ohc_bretherton_error:
+        long_name: integral_wrt_depth_of_sea_water_potential_temperature_expressed_as_heat_content
+      ohc_bretherton_uncertainty:
         units: J m-2
-        long_name: Integral wrt depth of sea water potential temperature expressed as heat content
-      ohc_mean_observations:
+        long_name: integral_wrt_depth_of_sea_water_potential_temperature_expressed_as_heat_content
+      ohc_mean_CIGAR:
         units: J m-2
-        long_name: Integral wrt depth of sea water potential temperature expressed as heat content
-      ohc_mean_reanalyses:
+        long_name: integral_wrt_depth_of_sea_water_potential_temperature_expressed_as_heat_content
+      ohc_mean_GREP:
         units: J m-2
-        long_name: Integral wrt depth of sea water potential temperature expressed as heat content
-      ohc_std_observations:
+        long_name: integral_wrt_depth_of_sea_water_potential_temperature_expressed_as_heat_content
+      ohc_std_CIGAR:
         units: J m-2
-        long_name: Integral wrt depth of sea water potential temperature expressed as heat content
-      ohc_std_reanalyses:
+        long_name: integral_wrt_depth_of_sea_water_potential_temperature_expressed_as_heat_content
+      ohc_std_GREP:
         units: J m-2
-        long_name: Integral wrt depth of sea water potential temperature expressed as heat content
+        long_name: integral_wrt_depth_of_sea_water_potential_temperature_expressed_as_heat_content
 
   omi_climate_ohc_global_trend:
     product: OMI_CLIMATE_OHC_GLOBAL_trend
@@ -839,9 +815,9 @@ datasets:
         units: ''
         long_name: Sea surface height above sea level
 
-  omi_climate_sst_bal_area_averaged_anomalies:
-    product: OMI_CLIMATE_SST_BAL_area_averaged_anomalies
-    title: Area Averaged Sea Surface Temperature Anomalies
+  omi_climate_sst_baltic_area_averaged_anomalies:
+    product: OMI_CLIMATE_SST_BALTIC_area_averaged_anomalies
+    title: Baltic Sea Surface Temperature anomaly time series and trend from Observations Reprocessing
     cadence: irregular
     domain: indicator
     temporal:
@@ -852,9 +828,9 @@ datasets:
         units: K
         long_name: Sea surface foundation temperature
 
-  omi_climate_sst_bal_trend:
-    product: OMI_CLIMATE_SST_BAL_trend
-    title: Cumulative Sea Surface Temperature Anomaly Trend for Baltic Sea
+  omi_climate_sst_baltic_trend:
+    product: OMI_CLIMATE_SST_BALTIC_trend
+    title: Baltic Sea Surface Temperature trend map from Observations Reprocessing
     cadence: irregular
     domain: indicator
     temporal:
@@ -862,8 +838,11 @@ datasets:
       end: null              # null = NRT / rolling
     variables:
       sst_trend:
-        units: K
-        long_name: Change over time in sea water temperature
+        units: C / year
+        long_name: change_over_time_in_sea_surface_temperature
+      sst_trend_pvalue:
+        units: ''
+        long_name: change_over_time_in_sea_surface_temperature_p_value
 
   omi_climate_sst_ibi_area_averaged_anomalies:
     product: OMI_CLIMATE_SST_IBI_area_averaged_anomalies
@@ -897,9 +876,9 @@ datasets:
         units: kelvin/year
         long_name: Change over time in sea surface temperature
 
-  omi_climate_sst_ist_arctic_anomaly:
-    product: OMI_CLIMATE_SST_IST_ARCTIC_anomaly
-    title: Cumulative Surface Temperature Anomaly for Arctic Sea
+  omi_climate_sst_arctic_anomaly:
+    product: OMI_CLIMATE_SST_ARCTIC_anomaly
+    title: Arctic Sea and Sea Ice Surface Temperature anomaly based on reprocessed observations
     cadence: irregular
     domain: indicator
     temporal:
@@ -910,22 +889,22 @@ datasets:
         units: K
         long_name: Change over time in surface temperature
 
-  omi_climate_sst_ist_arctic_area_averaged_anomalies:
-    product: OMI_CLIMATE_SST_IST_ARCTIC_area_averaged_anomalies
-    title: Area Averaged Sea Surface Temperature Anomalies
+  omi_climate_sst_arctic_area_averaged_anomalies:
+    product: OMI_CLIMATE_SST_ARCTIC_area_averaged_anomalies
+    title: Arctic Sea and Sea Ice Surface Temperature anomaly time series based on reprocessed observations
     cadence: irregular
     domain: indicator
     temporal:
       start: null            # TODO: no time coord in describe()
       end: null              # null = NRT / rolling
     variables:
-      sst_anomaly:
-        units: K
-        long_name: Sea surface foundation temperature
+      st_anomaly:
+        units: C
+        long_name: surface_temperature
 
-  omi_climate_sst_ist_arctic_trend:
-    product: OMI_CLIMATE_SST_IST_ARCTIC_trend
-    title: Cumulative Surface Temperature Anomaly Trend for Arctic Sea
+  omi_climate_sst_arctic_trend:
+    product: OMI_CLIMATE_SST_ARCTIC_trend
+    title: Arctic Sea and Sea Ice Surface Temperature 2D trend from climatology based on reprocessed observations
     cadence: irregular
     domain: indicator
     temporal:
@@ -933,8 +912,11 @@ datasets:
       end: null              # null = NRT / rolling
     variables:
       st_trend:
-        units: K
-        long_name: Change over time in surface temperature
+        units: C / year
+        long_name: change_over_time_in_surface_temperature
+      st_trend_pvalue:
+        units: ''
+        long_name: change_over_time_in_surface_temperature_p_value
 
   omi_climate_sst_northwestshelf_area_averaged_anomalies:
     product: OMI_CLIMATE_SST_NORTHWESTSHELF_area_averaged_anomalies
@@ -1022,91 +1004,85 @@ datasets:
         units: degree_C
         long_name: Sea water temperature
 
-  omi_climate_thsl_global_area_averaged_anomalies_0_2000:
-    product: OMI_CLIMATE_THSL_GLOBAL_area_averaged_anomalies_0_2000
-    title: Area Averaged Ocean Thermosteric Component
+  omi_climate_thsl_global_area_averaged_anomalies_2000:
+    product: OMI_CLIMATE_THSL_GLOBAL_area_averaged_anomalies
+    title: Global Ocean Thermosteric Sea Level anomaly time series and trend from Reanalysis & Multi-Observations Reprocessing
     cadence: irregular
     domain: indicator
     temporal:
       start: null            # TODO: no time coord in describe()
       end: null              # null = NRT / rolling
     variables:
-      thsl_armor:
+      thsl_C-GLORS:
         units: m
-        long_name: Thermosteric change in mean sea level
+        long_name: thermosteric_change_in_mean_sea_level
+      thsl_CORA5.2:
+        units: m
+        long_name: thermosteric_change_in_mean_sea_level
+      thsl_GLORYS2V4:
+        units: m
+        long_name: thermosteric_change_in_mean_sea_level
+      thsl_ORAS5:
+        units: m
+        long_name: thermosteric_change_in_mean_sea_level
       thsl_bretherton:
         units: m
-        long_name: Thermosteric change in mean sea level
-      thsl_bretherton_error:
-        units: ''
-        long_name: ''            # TODO: standard_name missing on describe()
-      thsl_cglo:
+        long_name: thermosteric_change_in_mean_sea_level
+      thsl_bretherton_uncertainty:
         units: m
-        long_name: Thermosteric change in mean sea level
-      thsl_cora:
+        long_name: thermosteric_change_in_mean_sea_level
+      thsl_mean_CIGAR:
         units: m
-        long_name: Thermosteric change in mean sea level
-      thsl_glor:
+        long_name: thermosteric_change_in_mean_sea_level
+      thsl_mean_GREP:
         units: m
-        long_name: Thermosteric change in mean sea level
-      thsl_mean_observations:
+        long_name: thermosteric_change_in_mean_sea_level
+      thsl_std_CIGAR:
         units: m
-        long_name: Thermosteric change in mean sea level
-      thsl_mean_reanalysis:
+        long_name: thermosteric_change_in_mean_sea_level
+      thsl_std_GREP:
         units: m
-        long_name: Thermosteric change in mean sea level
-      thsl_oras:
-        units: m
-        long_name: Thermosteric change in mean sea level
-      thsl_std_observations:
-        units: m
-        long_name: Thermosteric change in mean sea level
-      thsl_std_reanalysis:
-        units: m
-        long_name: Thermosteric change in mean sea level
+        long_name: thermosteric_change_in_mean_sea_level
 
-  omi_climate_thsl_global_area_averaged_anomalies_0_700:
-    product: OMI_CLIMATE_THSL_GLOBAL_area_averaged_anomalies_0_700
-    title: Area Averaged Ocean Thermosteric Component
+  omi_climate_thsl_global_area_averaged_anomalies_700:
+    product: OMI_CLIMATE_THSL_GLOBAL_area_averaged_anomalies
+    title: Global Ocean Thermosteric Sea Level anomaly time series and trend from Reanalysis & Multi-Observations Reprocessing
     cadence: irregular
     domain: indicator
     temporal:
       start: null            # TODO: no time coord in describe()
       end: null              # null = NRT / rolling
     variables:
-      thsl_armor:
+      thsl_C-GLORS:
         units: m
-        long_name: Thermosteric change in mean sea level
+        long_name: thermosteric_change_in_mean_sea_level
+      thsl_CORA5.2:
+        units: m
+        long_name: thermosteric_change_in_mean_sea_level
+      thsl_GLORYS2V4:
+        units: m
+        long_name: thermosteric_change_in_mean_sea_level
+      thsl_ORAS5:
+        units: m
+        long_name: thermosteric_change_in_mean_sea_level
       thsl_bretherton:
         units: m
-        long_name: Thermosteric change in mean sea level
-      thsl_bretherton_error:
-        units: ''
-        long_name: ''            # TODO: standard_name missing on describe()
-      thsl_cglo:
+        long_name: thermosteric_change_in_mean_sea_level
+      thsl_bretherton_uncertainty:
         units: m
-        long_name: Thermosteric change in mean sea level
-      thsl_cora:
+        long_name: thermosteric_change_in_mean_sea_level
+      thsl_mean_CIGAR:
         units: m
-        long_name: Thermosteric change in mean sea level
-      thsl_glor:
+        long_name: thermosteric_change_in_mean_sea_level
+      thsl_mean_GREP:
         units: m
-        long_name: Thermosteric change in mean sea level
-      thsl_mean_observations:
+        long_name: thermosteric_change_in_mean_sea_level
+      thsl_std_CIGAR:
         units: m
-        long_name: Thermosteric change in mean sea level
-      thsl_mean_reanalysis:
+        long_name: thermosteric_change_in_mean_sea_level
+      thsl_std_GREP:
         units: m
-        long_name: Thermosteric change in mean sea level
-      thsl_oras:
-        units: m
-        long_name: Thermosteric change in mean sea level
-      thsl_std_observations:
-        units: m
-        long_name: Thermosteric change in mean sea level
-      thsl_std_reanalysis:
-        units: m
-        long_name: Thermosteric change in mean sea level
+        long_name: thermosteric_change_in_mean_sea_level
 
   omi_climate_thsl_global_trend:
     product: OMI_CLIMATE_THSL_GLOBAL_trend
@@ -1726,9 +1702,9 @@ datasets:
         units: ''
         long_name: Oligotrophication indicator in period
 
-  omi_health_chl_baltic_oceancolour_area_averaged_mean:
-    product: OMI_HEALTH_CHL_BALTIC_OCEANCOLOUR_area_averaged_mean
-    title: Baltic Sea Chlorophyll-a time series
+  omi_health_chl_baltic_area_averaged_mean:
+    product: OMI_HEALTH_CHL_BALTIC_area_averaged_mean
+    title: Baltic Sea Chlorophyll-a time series and trend from Observations Reprocessing
     cadence: irregular
     domain: indicator
     temporal:
@@ -1742,9 +1718,9 @@ datasets:
         units: mg m^-3
         long_name: Mass concentration of chlorophyll in sea water
 
-  omi_health_chl_baltic_oceancolour_trend:
-    product: OMI_HEALTH_CHL_BALTIC_OCEANCOLOUR_trend
-    title: Baltic Sea Chlorophyll-a trend
+  omi_health_chl_baltic_trend:
+    product: OMI_HEALTH_CHL_BALTIC_trend
+    title: Baltic Sea Chlorophyll-a trend map from Observations Reprocessing
     cadence: irregular
     domain: indicator
     temporal:
@@ -1755,9 +1731,9 @@ datasets:
         units: '% yr^-1'
         long_name: Change in mass concentration of chlorophyll in seawater over time
 
-  omi_health_chl_blksea_oceancolour_area_averaged_mean:
-    product: OMI_HEALTH_CHL_BLKSEA_OCEANCOLOUR_area_averaged_mean
-    title: Black Sea Chlorophyll-a time series
+  omi_health_chl_blksea_area_averaged_mean:
+    product: OMI_HEALTH_CHL_BLKSEA_area_averaged_mean
+    title: Black Sea Chlorophyll-a time series and trend from Observations Reprocessing
     cadence: irregular
     domain: indicator
     temporal:
@@ -1771,9 +1747,9 @@ datasets:
         units: mg m^-3
         long_name: Mass concentration of chlorophyll in sea water
 
-  omi_health_chl_blksea_oceancolour_trend:
-    product: OMI_HEALTH_CHL_BLKSEA_OCEANCOLOUR_trend
-    title: Black Sea Chlorophyll-a trend
+  omi_health_chl_blksea_trend:
+    product: OMI_HEALTH_CHL_BLKSEA_trend
+    title: Black Sea Chlorophyll-a trend map from Observations Reprocessing
     cadence: irregular
     domain: indicator
     temporal:
@@ -1784,9 +1760,9 @@ datasets:
         units: '% yr^-1'
         long_name: Change in mass concentration of chlorophyll in seawater over time
 
-  omi_health_chl_global_oceancolour_trend:
-    product: OMI_HEALTH_CHL_GLOBAL_OCEANCOLOUR_trend
-    title: Global Ocean Chlorophyll-a trend
+  omi_health_chl_global_trend:
+    product: OMI_HEALTH_CHL_GLOBAL_trend
+    title: Global Ocean Chlorophyll-a trend map from Observations Reprocessing
     cadence: irregular
     domain: indicator
     temporal:
@@ -1797,9 +1773,9 @@ datasets:
         units: '% yr^-1'
         long_name: Change in mass concentration of chlorophyll in seawater over time
 
-  omi_health_chl_medsea_oceancolour_area_averaged_mean:
-    product: OMI_HEALTH_CHL_MEDSEA_OCEANCOLOUR_area_averaged_mean
-    title: Mediterranean Sea Chlorophyll-a time series
+  omi_health_chl_medsea_area_averaged_mean:
+    product: OMI_HEALTH_CHL_MEDSEA_area_averaged_mean
+    title: Mediterranean Sea Chlorophyll-a time series and trend from Observations Reprocessing
     cadence: irregular
     domain: indicator
     temporal:
@@ -1813,9 +1789,9 @@ datasets:
         units: mg m^-3
         long_name: Mass concentration of chlorophyll in sea water
 
-  omi_health_chl_medsea_oceancolour_trend:
-    product: OMI_HEALTH_CHL_MEDSEA_OCEANCOLOUR_trend
-    title: Mediterranean Sea Chlorophyll-a trend
+  omi_health_chl_medsea_trend:
+    product: OMI_HEALTH_CHL_MEDSEA_trend
+    title: Mediterranean Sea Chlorophyll-a trend map from Observations Reprocessing
     cadence: irregular
     domain: indicator
     temporal:

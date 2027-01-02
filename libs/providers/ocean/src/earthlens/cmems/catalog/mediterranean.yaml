@@ -2844,9 +2844,9 @@ datasets:
         units: degree_C
         long_name: Sea water temperature
 
-  medsea_omi_tempsal_sst_area_averaged_anomalies:
-    product: MEDSEA_OMI_TEMPSAL_sst_area_averaged_anomalies
-    title: Area Averaged Sea Surface Temperature Anomaly
+  omi_climate_sst_medsea_area_averaged_anomalies:
+    product: OMI_CLIMATE_SST_MEDSEA_area_averaged_anomalies
+    title: Mediterranean Sea Surface Temperature time series and trend from Observations Reprocessing
     cadence: irregular
     domain: mediterranean
     temporal:
@@ -2860,9 +2860,9 @@ datasets:
         units: degrees C
         long_name: Sea surface temperature
 
-  medsea_omi_tempsal_sst_trend:
-    product: MEDSEA_OMI_TEMPSAL_sst_trend
-    title: Sea Surface Temperature Trend
+  omi_climate_sst_medsea_trend:
+    product: OMI_CLIMATE_SST_MEDSEA_trend
+    title: Mediterranean Sea Surface Temperature trend map from Observations Reprocessing
     cadence: irregular
     domain: mediterranean
     temporal:

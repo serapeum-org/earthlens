@@ -24,9 +24,9 @@
 
 datasets:
 
-  arctic_omi_si_extent:
-    product: ARCTIC_OMI_SI_extent
-    title: Monthly Sea Ice Extent for Northern Hemisphere
+  omi_climate_si_arctic_extent:
+    product: OMI_CLIMATE_SI_ARCTIC_extent
+    title: Arctic Sea Ice Extent from Reanalysis
     cadence: irregular
     domain: arctic
     temporal:
@@ -49,9 +49,9 @@ datasets:
         units: km2
         long_name: Sea ice extent
 
-  arctic_omi_si_extent_obs:
-    product: ARCTIC_OMI_SI_extent_obs
-    title: Northern Hemisphere Monthly Averaged Sea Ice Extent
+  omi_climate_si_arctic_extent_obs:
+    product: OMI_CLIMATE_SI_ARCTIC_extent_obs
+    title: Arctic Monthly Mean Sea Ice Extent from Observations Reprocessing
     cadence: irregular
     domain: arctic
     temporal:
@@ -67,31 +67,6 @@ datasets:
       siextent:
         units: km^2
         long_name: Sea ice extent
-
-  arctic_omi_tempsal_fwc:
-    product: ARCTIC_OMI_TEMPSAL_FWC
-    title: Monthly Freshwater Content for Arctic
-    cadence: irregular
-    domain: arctic
-    temporal:
-      start: null            # TODO: no time coord in describe()
-      end: null              # null = NRT / rolling
-    variables:
-      fwc_cglo:
-        units: km3
-        long_name: Integral wrt depth of sea water volume defined by reference salinity expressed as
-      fwc_glor:
-        units: km3
-        long_name: Integral wrt depth of sea water volume defined by reference salinity expressed as
-      fwc_mean:
-        units: km3
-        long_name: Integral wrt depth of sea water volume defined by reference salinity expressed as
-      fwc_oras:
-        units: km3
-        long_name: Integral wrt depth of sea water volume defined by reference salinity expressed as
-      fwc_std:
-        units: km3
-        long_name: Integral wrt depth of sea water volume defined by reference salinity expressed as
 
   cmems_mod_arc_bgc_anfc_ecosmo_P1D-m:
     product: ARCTIC_ANALYSISFORECAST_BGC_002_004

@@ -24,9 +24,9 @@
 
 datasets:
 
-  antarctic_omi_si_extent:
-    product: ANTARCTIC_OMI_SI_extent
-    title: Sea Ice Extent for Southern Hemisphere
+  omi_climate_si_antarctic_extent:
+    product: OMI_CLIMATE_SI_ANTARCTIC_extent
+    title: Antarctic Sea Ice Extent from Reanalysis
     cadence: irregular
     domain: global
     temporal:
@@ -49,9 +49,9 @@ datasets:
         units: km2
         long_name: Sea ice extent
 
-  antarctic_omi_si_extent_obs:
-    product: ANTARCTIC_OMI_SI_extent_obs
-    title: Southern Hemisphere Monthly Averaged Sea Ice Extent
+  omi_climate_si_antarctic_extent_obs:
+    product: OMI_CLIMATE_SI_ANTARCTIC_extent_obs
+    title: Antarctic Monthly Sea Ice Extent from Observations Reprocessing
     cadence: irregular
     domain: global
     temporal:
@@ -68,9 +68,9 @@ datasets:
         units: km^2
         long_name: Sea ice extent
 
-  global_omi_climate-variability_nino34_sst_anom:
-    product: GLOBAL_OMI_CLIMVAR_enso_sst_area_averaged_anomalies
-    title: NINO3.4 index
+  omi_extreme_climvar_pacific_enso_sst_area_averaged_anomalies:
+    product: OMI_EXTREME_CLIMVAR_PACIFIC_enso_sst_area_averaged_anomalies
+    title: Nino 3.4 Sea Surface Temperature time series from Reanalysis
     cadence: irregular
     domain: global
     temporal:
@@ -93,9 +93,9 @@ datasets:
         units: degree_C
         long_name: Sea surface temperature
 
-  global_omi_climate-variability_nino34_tzt_anom:
-    product: GLOBAL_OMI_CLIMVAR_enso_Tzt_anomaly
-    title: NINO3.4 Tzt Anomaly
+  omi_extreme_climvar_pacific_enso_Tzt_anomaly:
+    product: OMI_EXTREME_CLIMVAR_PACIFIC_enso_Tzt_anomaly
+    title: Nino 3.4 Temporal Evolution of Vertical Profile of Temperature from Reanalysis
     cadence: irregular
     domain: global
     temporal:
@@ -133,9 +133,9 @@ datasets:
         units: degree_C
         long_name: Sea water temperature
 
-  global_omi_health_carbon_co2_flux_integrated:
-    product: GLOBAL_OMI_HEALTH_carbon_co2_flux_integrated
-    title: Area Integrated Yearly Surface Downward Flux of total CO2
+  omi_health_spco2_global_carbon_co2_flux_integrated:
+    product: OMI_HEALTH_SPCO2_GLOBAL_carbon_co2_flux_integrated
+    title: Global Ocean Yearly CO2 Sink from Multi-Observations Reprocessing
     cadence: irregular
     domain: global
     temporal:
@@ -149,9 +149,9 @@ datasets:
         units: Pg yr-1
         long_name: Global integrated co2 flux expressed as carbon
 
-  global_omi_health_carbon_ph_area_averaged:
-    product: GLOBAL_OMI_HEALTH_carbon_ph_area_averaged
-    title: Area Averaged Yearly Mean Surface Sea Water pH reported on total scale
+  omi_health_ph_global_ph_area_averaged_mean:
+    product: OMI_HEALTH_PH_GLOBAL_carbon_ph_area_averaged_mean
+    title: Global Ocean acidification - mean sea water pH time series and trend from Multi-Observations Reprocessing
     cadence: irregular
     domain: global
     temporal:
@@ -165,9 +165,9 @@ datasets:
         units: '1'
         long_name: Sea water ph reported on total scale
 
-  global_omi_health_carbon_ph_trend:
-    product: GLOBAL_OMI_HEALTH_carbon_ph_trend
-    title: Global surface ocean pH trends
+  omi_health_ph_global_carbon_ph_trend:
+    product: OMI_HEALTH_PH_GLOBAL_carbon_ph_trend
+    title: Global ocean acidification - mean sea water pH trend map from Multi-Observations Reprocessing
     cadence: irregular
     domain: global
     temporal:
@@ -181,9 +181,9 @@ datasets:
         units: yr-1
         long_name: Uncertainty of trend of surface ocean ph reported on total scale
 
-  global_omi_natlantic_amoc_26N_profile:
-    product: GLOBAL_OMI_NATLANTIC_amoc_26N_profile
-    title: global_omi_natlantic_amoc_26N_profile_202411
+  omi_circulation_moc_atlantic_amoc_26n_profile:
+    product: OMI_CIRCULATION_MOC_ATLANTIC_amoc_26N_profile
+    title: Atlantic Meridional Overturning Circulation AMOC profile at 26N from Reanalysis
     cadence: irregular
     domain: global
     temporal:
@@ -206,9 +206,9 @@ datasets:
         units: m3 s-1
         long_name: Ocean meridional overturning streamfunction
 
-  global_omi_natlantic_amoc_max26N_timeseries:
-    product: GLOBAL_OMI_NATLANTIC_amoc_max26N_timeseries
-    title: global_omi_natlantic_amoc_max26N_timeseries_202411
+  omi_circulation_moc_atlantic_amoc_26n_profile_timeseries:
+    product: OMI_CIRCULATION_MOC_ATLANTIC_amoc_26N_profile_timeseries
+    title: Atlantic Meridional Overturning Circulation AMOC timeseries at 26N from Reanalysis
     cadence: irregular
     domain: global
     temporal:
@@ -231,9 +231,9 @@ datasets:
         units: m3 s-1
         long_name: Ocean meridional overturning streamfunction
 
-  global_omi_tempsal_sst_area_averaged_anomalies:
-    product: GLOBAL_OMI_TEMPSAL_sst_area_averaged_anomalies
-    title: Area Averaged Sea Surface Temperature Anomaly
+  omi_climate_sst_global_area_averaged_anomalies:
+    product: OMI_CLIMATE_SST_GLOBAL_area_averaged_anomalies
+    title: Global Ocean Sea Surface Temperature time series and trend from Observations Reprocessing
     cadence: irregular
     domain: global
     temporal:
@@ -247,9 +247,9 @@ datasets:
         units: K
         long_name: Sea surface temperature
 
-  global_omi_tempsal_sst_trend:
-    product: GLOBAL_OMI_TEMPSAL_sst_trend
-    title: Sea Surface Temperature trends 1982-2024
+  omi_climate_sst_global_trend:
+    product: OMI_CLIMATE_SST_GLOBAL_trend
+    title: Global Ocean Sea Surface Temperature trend map from Observations Reprocessing
     cadence: irregular
     domain: global
     temporal:
@@ -260,200 +260,105 @@ datasets:
         units: kelvin/year
         long_name: Sea surface temperature
 
-  global_omi_wmhe_heattrp:
-    product: GLOBAL_OMI_WMHE_heattrp
-    title: Ocean heat transport across lines
+  omi_circulation_heattrp_global_northward_mht:
+    product: OMI_CIRCULATION_HEATTRP_GLOBAL_northward_mht
+    title: Northward Heat Transport for Global Ocean, Atlantic and Indian+Pacific basins from Reanalysis
     cadence: irregular
     domain: global
     temporal:
       start: null            # TODO: no time coord in describe()
       end: null              # null = NRT / rolling
     variables:
-      heattrp_1993-2014_cglo:
+      northward_heat_transport_atl_1993-2022_cglo:
         units: PW
-        long_name: Ocean heat transport across line
-      heattrp_1993-2014_foam:
+        long_name: northward_ocean_heat_transport
+      northward_heat_transport_atl_1993-2022_glor:
         units: PW
-        long_name: Ocean heat transport across line
-      heattrp_1993-2014_glor:
+        long_name: northward_ocean_heat_transport
+      northward_heat_transport_atl_1993-2022_mean:
         units: PW
-        long_name: Ocean heat transport across line
-      heattrp_1993-2014_mean:
+        long_name: northward_ocean_heat_transport
+      northward_heat_transport_atl_1993-2022_oras:
         units: PW
-        long_name: Ocean heat transport across line
-      heattrp_1993-2014_oras:
+        long_name: northward_ocean_heat_transport
+      northward_heat_transport_atl_1993-2022_std:
         units: PW
-        long_name: Ocean heat transport across line
-      heattrp_1993-2014_std:
+        long_name: northward_ocean_heat_transport
+      northward_heat_transport_atl_2024_cglo:
         units: PW
-        long_name: Ocean heat transport across line
-      heattrp_2017_cglo:
+        long_name: northward_ocean_heat_transport
+      northward_heat_transport_atl_2024_glor:
         units: PW
-        long_name: Ocean heat transport across line
-      heattrp_2017_foam:
+        long_name: northward_ocean_heat_transport
+      northward_heat_transport_atl_2024_mean:
         units: PW
-        long_name: Ocean heat transport across line
-      heattrp_2017_glor:
+        long_name: northward_ocean_heat_transport
+      northward_heat_transport_atl_2024_oras:
         units: PW
-        long_name: Ocean heat transport across line
-      heattrp_2017_mean:
+        long_name: northward_ocean_heat_transport
+      northward_heat_transport_atl_2024_std:
         units: PW
-        long_name: Ocean heat transport across line
-      heattrp_2017_oras:
+        long_name: northward_ocean_heat_transport
+      northward_heat_transport_glo_1993-2022_cglo:
         units: PW
-        long_name: Ocean heat transport across line
-
-  global_omi_wmhe_northward_mht:
-    product: GLOBAL_OMI_WMHE_northward_mht
-    title: Northward ocean heat transport
-    cadence: irregular
-    domain: global
-    temporal:
-      start: null            # TODO: no time coord in describe()
-      end: null              # null = NRT / rolling
-    variables:
-      northward_heat_transport_atl_1993-2014_cglo:
+        long_name: northward_ocean_heat_transport
+      northward_heat_transport_glo_1993-2022_glor:
         units: PW
-        long_name: Northward ocean heat transport
-      northward_heat_transport_atl_1993-2014_foam:
+        long_name: northward_ocean_heat_transport
+      northward_heat_transport_glo_1993-2022_mean:
         units: PW
-        long_name: Northward ocean heat transport
-      northward_heat_transport_atl_1993-2014_glor:
+        long_name: northward_ocean_heat_transport
+      northward_heat_transport_glo_1993-2022_oras:
         units: PW
-        long_name: Northward ocean heat transport
-      northward_heat_transport_atl_1993-2014_mean:
+        long_name: northward_ocean_heat_transport
+      northward_heat_transport_glo_1993-2022_std:
         units: PW
-        long_name: Northward ocean heat transport
-      northward_heat_transport_atl_1993-2014_oras:
+        long_name: northward_ocean_heat_transport
+      northward_heat_transport_glo_2024_cglo:
         units: PW
-        long_name: Northward ocean heat transport
-      northward_heat_transport_atl_1993-2014_std:
+        long_name: northward_ocean_heat_transport
+      northward_heat_transport_glo_2024_glor:
         units: PW
-        long_name: Northward ocean heat transport
-      northward_heat_transport_atl_2017_cglo:
+        long_name: northward_ocean_heat_transport
+      northward_heat_transport_glo_2024_mean:
         units: PW
-        long_name: Northward ocean heat transport
-      northward_heat_transport_atl_2017_foam:
+        long_name: northward_ocean_heat_transport
+      northward_heat_transport_glo_2024_oras:
         units: PW
-        long_name: Northward ocean heat transport
-      northward_heat_transport_atl_2017_glor:
+        long_name: northward_ocean_heat_transport
+      northward_heat_transport_glo_2024_std:
         units: PW
-        long_name: Northward ocean heat transport
-      northward_heat_transport_atl_2017_mean:
+        long_name: northward_ocean_heat_transport
+      northward_heat_transport_inp0_1993-2022_cglo:
         units: PW
-        long_name: Northward ocean heat transport
-      northward_heat_transport_atl_2017_oras:
+        long_name: northward_ocean_heat_transport
+      northward_heat_transport_inp0_1993-2022_glor:
         units: PW
-        long_name: Northward ocean heat transport
-      northward_heat_transport_glo_1993-2014_cglo:
+        long_name: northward_ocean_heat_transport
+      northward_heat_transport_inp0_1993-2022_mean:
         units: PW
-        long_name: Northward ocean heat transport
-      northward_heat_transport_glo_1993-2014_foam:
+        long_name: northward_ocean_heat_transport
+      northward_heat_transport_inp0_1993-2022_oras:
         units: PW
-        long_name: Northward ocean heat transport
-      northward_heat_transport_glo_1993-2014_glor:
+        long_name: northward_ocean_heat_transport
+      northward_heat_transport_inp0_1993-2022_std:
         units: PW
-        long_name: Northward ocean heat transport
-      northward_heat_transport_glo_1993-2014_mean:
+        long_name: northward_ocean_heat_transport
+      northward_heat_transport_inp0_2024_cglo:
         units: PW
-        long_name: Northward ocean heat transport
-      northward_heat_transport_glo_1993-2014_oras:
+        long_name: northward_ocean_heat_transport
+      northward_heat_transport_inp0_2024_glor:
         units: PW
-        long_name: Northward ocean heat transport
-      northward_heat_transport_glo_1993-2014_std:
+        long_name: northward_ocean_heat_transport
+      northward_heat_transport_inp0_2024_mean:
         units: PW
-        long_name: Northward ocean heat transport
-      northward_heat_transport_glo_2017_cglo:
+        long_name: northward_ocean_heat_transport
+      northward_heat_transport_inp0_2024_oras:
         units: PW
-        long_name: Northward ocean heat transport
-      northward_heat_transport_glo_2017_foam:
+        long_name: northward_ocean_heat_transport
+      northward_heat_transport_inp0_2024_std:
         units: PW
-        long_name: Northward ocean heat transport
-      northward_heat_transport_glo_2017_glor:
-        units: PW
-        long_name: Northward ocean heat transport
-      northward_heat_transport_glo_2017_mean:
-        units: PW
-        long_name: Northward ocean heat transport
-      northward_heat_transport_glo_2017_oras:
-        units: PW
-        long_name: Northward ocean heat transport
-      northward_heat_transport_inp0_1993-2014_cglo:
-        units: PW
-        long_name: Northward ocean heat transport
-      northward_heat_transport_inp0_1993-2014_foam:
-        units: PW
-        long_name: Northward ocean heat transport
-      northward_heat_transport_inp0_1993-2014_glor:
-        units: PW
-        long_name: Northward ocean heat transport
-      northward_heat_transport_inp0_1993-2014_mean:
-        units: PW
-        long_name: Northward ocean heat transport
-      northward_heat_transport_inp0_1993-2014_oras:
-        units: PW
-        long_name: Northward ocean heat transport
-      northward_heat_transport_inp0_1993-2014_std:
-        units: PW
-        long_name: Northward ocean heat transport
-      northward_heat_transport_inp0_2017_cglo:
-        units: PW
-        long_name: Northward ocean heat transport
-      northward_heat_transport_inp0_2017_foam:
-        units: PW
-        long_name: Northward ocean heat transport
-      northward_heat_transport_inp0_2017_glor:
-        units: PW
-        long_name: Northward ocean heat transport
-      northward_heat_transport_inp0_2017_mean:
-        units: PW
-        long_name: Northward ocean heat transport
-      northward_heat_transport_inp0_2017_oras:
-        units: PW
-        long_name: Northward ocean heat transport
-
-  global_omi_wmhe_voltrp:
-    product: GLOBAL_OMI_WMHE_voltrp
-    title: Ocean volume transport across lines
-    cadence: irregular
-    domain: global
-    temporal:
-      start: null            # TODO: no time coord in describe()
-      end: null              # null = NRT / rolling
-    variables:
-      voltrp_1993-2014_cglo:
-        units: m3/s
-        long_name: Ocean volume transport across line
-      voltrp_1993-2014_foam:
-        units: m3/s
-        long_name: Ocean volume transport across line
-      voltrp_1993-2014_glor:
-        units: m3/s
-        long_name: Ocean volume transport across line
-      voltrp_1993-2014_mean:
-        units: m3/s
-        long_name: Ocean volume transport across line
-      voltrp_1993-2014_oras:
-        units: m3/s
-        long_name: Ocean volume transport across line
-      voltrp_1993-2014_std:
-        units: m3/s
-        long_name: Ocean volume transport across line
-      voltrp_2017_cglo:
-        units: m3/s
-        long_name: Ocean volume transport across line
-      voltrp_2017_foam:
-        units: m3/s
-        long_name: Ocean volume transport across line
-      voltrp_2017_glor:
-        units: m3/s
-        long_name: Ocean volume transport across line
-      voltrp_2017_mean:
-        units: m3/s
-        long_name: Ocean volume transport across line
-      voltrp_2017_oras:
-        units: m3/s
-        long_name: Ocean volume transport across line
+        long_name: northward_ocean_heat_transport
 
   northwestshelf_omi_tempsal_extreme_var_temp_mean_and_anomaly:
     product: NORTHWESTSHELF_OMI_TEMPSAL_extreme_var_temp_mean_and_anomaly
