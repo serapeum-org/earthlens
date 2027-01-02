@@ -301,6 +301,23 @@ def _write_sibling_index(info: BackendInfo, filename: str, payload: Any) -> str:
     return str(path)
 
 
+def _load_yaml(raw: bytes) -> Any:
+    """Parse YAML with the C loader when there is one.
+
+    The USGS side file has 78,000 lines, which takes the C loader about a second
+    and the Python one much longer.
+
+    Args:
+        raw: The content of the file.
+
+    Returns:
+        The parsed data, or `None` for an empty file.
+    """
+    loader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+    # Both are safe loaders; bandit flags every `yaml.load`.
+    return yaml.load(raw, Loader=loader)  # nosec B506
+
+
 def _read_sibling_index(catalog_path: Path, filename: str) -> Any:
     """Read back what `_write_sibling_index` wrote next to a catalog.
 
@@ -318,10 +335,8 @@ def _read_sibling_index(catalog_path: Path, filename: str) -> Any:
     """
     folder = catalog_path if catalog_path.is_dir() else catalog_path.parent
     path = folder / filename
-    # The USGS file has 78,000 lines: the C loader reads it in about a second.
-    loader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
-    text = path.read_text(encoding="utf-8") if path.is_file() else ""
-    return next(iter((yaml.load(text, Loader=loader) or {}).values()), None)
+    data = _load_yaml(path.read_bytes()) if path.is_file() else None
+    return next(iter((data or {}).values()), None)
 
 
 def _get_text(url: str) -> str:
@@ -859,7 +874,7 @@ def _index_content(path: Path, raw: bytes) -> Any:
     """
     text = gzip.decompress(raw) if path.suffix == ".gz" else raw
     if path.suffix == ".yaml":
-        data = yaml.load(text, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))
+        data = _load_yaml(text)
     else:
         data = json.loads(text)
     return _normal(data)
