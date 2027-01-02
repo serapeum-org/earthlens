@@ -222,7 +222,7 @@ def check(rows: list[dict[str, Any]], writable: set[str], root: Path) -> dict[st
     return {"changed": changed, "skipped": skipped}
 
 
-def _render(report: dict[str, Any], run_url: str, limit: int) -> str:
+def _render(report: dict[str, Any], run_url: str, update: bool, limit: int) -> str:
     """Write the text with at most `limit` new ids for each provider."""
     lines = [
         "Our providers have datasets that our indexes do not list yet. The weekly "
@@ -250,23 +250,30 @@ def _render(report: dict[str, Any], run_url: str, limit: int) -> str:
     if report["skipped"]:
         lines += ["", "### Not updated in this run", ""]
         lines += [f"- `{n}`: {why}" for n, why in sorted(report["skipped"].items())]
-        lines += ["", "What an earlier run changed for them is still part of this."]
+    if update:
+        lines += [
+            "",
+            "This describes the last run. What earlier runs changed for other providers "
+            "is still part of this pull request.",
+        ]
     # GitHub runs no CI for a pull request that a workflow opened.
     lines += ["", "To run CI, close and reopen this pull request."]
     return "\n".join(lines)
 
 
-def body(report: dict[str, Any], run_url: str) -> str:
+def body(report: dict[str, Any], run_url: str, update: bool) -> str:
     """Write the text of the pull request, shortened until GitHub accepts it.
 
     Args:
         report: The result of `check`.
         run_url: The address of the workflow run.
+        update: Whether the pull request is already open, and so can hold
+            changes of earlier runs.
 
     Returns:
         The text in Markdown.
     """
-    texts = [_render(report, run_url, limit) for limit in _ID_LIMITS]
+    texts = [_render(report, run_url, update, limit) for limit in _ID_LIMITS]
     return next((text for text in texts if len(text) <= _MAX_BODY), texts[-1])
 
 
@@ -339,7 +346,7 @@ def publish(folder: Path, root: Path) -> None:
     numbers = [str(pr["number"]) for pr in found if not pr["isCrossRepository"]]
     if push(folder / "changes.patch", root, update=bool(numbers)):
         report = json.loads((folder / "report.json").read_text(encoding="utf-8"))
-        text = body(report, os.environ["RUN_URL"])
+        text = body(report, os.environ["RUN_URL"], update=bool(numbers))
         if numbers:
             _gh("pr", "edit", numbers[0], "--body-file=-", text=text)
         else:

@@ -310,24 +310,26 @@ class TestBody:
     def test_names_what_is_new_and_who_failed(self, script):
         """Counts, a folded list, and the reason for each provider left out."""
         report = self._report("a", "b", skipped={"gee": "it returned an empty list"})
-        text = script.body(report, _RUN)
+        text = script.body(report, _RUN, update=False)
         assert "| `hdx` | 2 | 1 |" in text
         assert "<summary>hdx: 2 new</summary>\n\n```text\na\nb\n```" in text
         assert "- `gee`: it returned an empty list" in text
         assert "To run CI, close and reopen this pull request." in text
+        assert "earlier runs" not in text, "there were none"
+        assert "What earlier runs changed" in script.body(report, _RUN, update=True)
 
     def test_a_long_list_fits(self, script):
         """GitHub refuses more than 65,536 characters."""
         ids = {"new": [f"{'x' * 60}{i:05}" for i in range(3000)], "gone": []}
         report = {"changed": {f"p{n}": ids for n in range(17)}, "skipped": {}}
-        text = script.body(report, _RUN)
+        text = script.body(report, _RUN, update=False)
         assert len(text) < 65_536
         assert "p16: 3000 new" in text
         assert "more\n```" in text
 
     def test_a_name_cannot_leave_its_block(self, script):
         """The names come from the providers, not from us."""
-        text = script.body(self._report("a\n```\n@all"), _RUN)
+        text = script.body(self._report("a\n```\n@all"), _RUN, update=False)
         assert "a?????@all" in text
 
 
