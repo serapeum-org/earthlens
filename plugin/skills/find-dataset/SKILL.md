@@ -1,6 +1,29 @@
 ---
 name: find-dataset
 description: Find and compare datasets in the catalog of earthlens, such as rainfall, satellite images, soil or roads. Use when the user asks which data exists for a place or a topic, which dataset fits best, or what resolution, period, licence or login a dataset has. To get the data itself, use download-data.
+allowed-tools: Bash(earthlens datasets search *), Bash(earthlens datasets show *)
+hooks:
+  PreToolUse:
+    - matcher: Bash|PowerShell|Read
+      hooks:
+        - type: command
+          command: python3 "${CLAUDE_PLUGIN_ROOT}/scripts/guard.py" 2>/dev/null || python "${CLAUDE_PLUGIN_ROOT}/scripts/guard.py"
+          timeout: 10
+          onFailure: continue
+  PostToolUse:
+    - matcher: Bash|PowerShell
+      hooks:
+        - type: command
+          command: python3 "${CLAUDE_PLUGIN_ROOT}/scripts/guard.py" 2>/dev/null || python "${CLAUDE_PLUGIN_ROOT}/scripts/guard.py"
+          timeout: 10
+          onFailure: continue
+  PostToolUseFailure:
+    - matcher: Bash|PowerShell
+      hooks:
+        - type: command
+          command: python3 "${CLAUDE_PLUGIN_ROOT}/scripts/guard.py" 2>/dev/null || python "${CLAUDE_PLUGIN_ROOT}/scripts/guard.py"
+          timeout: 10
+          onFailure: continue
 ---
 
 # Find a dataset

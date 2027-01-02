@@ -128,6 +128,17 @@ def test_the_version_of_earthlens_is_checked(monkeypatch, version, part, text):
     assert not part or text in found[part][0]
 
 
+def test_an_old_python_is_reported(monkeypatch):
+    """A Python that earthlens does not support has to be replaced, unless uv brings a new one."""
+    monkeypatch.setattr(check.sys, "version_info", (3, 9, 6))
+    found = check.check_earthlens(_NO_ENVIRONMENT)
+    assert "needs 3.11.5 or newer" in found["fix"][0]
+    monkeypatch.setattr(check.shutil, "which", lambda name, **_: name == "uv" or None)
+    monkeypatch.setattr(importlib.metadata, "version", lambda _: _version(None))
+    found = check.check_earthlens(_NO_ENVIRONMENT)
+    assert "uv venv --python 3.12" in found["fix"][0]
+
+
 def _version(version):
     """Return a version, or fail the way Python does for a missing package."""
     if version is None:
@@ -166,38 +177,38 @@ def test_a_missing_extra_is_found(monkeypatch):
 
 
 @pytest.mark.parametrize(
-    ("source", "dataset", "options", "needed"),
+    ("source", "dataset", "needed"),
     [
-        ("chc", "global-daily", [], False),
-        ("ecmwf", "reanalysis-era5-land", [], True),
-        ("emdat", "gdis:events", [], True),
-        ("emdat", "other", [], False),
-        ("emdat", "", [], "only for gdis:*"),
-        ("stac", "sentinel-2-l2a", [], "only with --option endpoint=cdse"),
-        ("stac", "sentinel-2-l2a", ["endpoint=cdse"], True),
+        ("chc", "global-daily", False),
+        ("ecmwf", "reanalysis-era5-land", True),
+        ("emdat", "gdis:points", True),
+        ("emdat", "emdat:events", False),
+        ("emdat", "", "only for gdis:*"),
+        ("stac", "earth-search/sentinel-2-l2a", False),
+        ("stac", "cdse/sentinel-2-l2a", True),
     ],
 )
-def test_who_needs_a_login(source, dataset, options, needed):
-    """Some sources need a login always, and some only for one dataset or option."""
-    assert check.check_login(source, dataset, options)["needed"] == needed
+def test_who_needs_a_login(source, dataset, needed):
+    """Some sources need a login always, and some only for a few of their datasets."""
+    assert check.check_login(source, dataset)["needed"] == needed
 
 
 def test_a_login_is_found_without_showing_it(tmp_path, monkeypatch):
     """A login counts as a file or as variables, and its value is never in the report."""
-    missing = check.check_login("ecmwf", "", [])
+    missing = check.check_login("ecmwf", "")
     assert missing["found"] is False
     assert "examples/authentication" in missing["fix"][0]
     (tmp_path / "home").mkdir()
     (tmp_path / "home" / ".cdsapirc").write_text("key: secret-1", encoding="utf-8")
     monkeypatch.setenv("FIRMS_MAP_KEY", "secret-2")
-    found = [check.check_login(name, "", []) for name in ("ecmwf", "firms")]
+    found = [check.check_login(name, "") for name in ("ecmwf", "firms")]
     assert [login["found"] for login in found] == [True, True]
     assert "secret" not in json.dumps(found)
 
 
 def test_a_login_with_several_ways_is_a_warning():
     """When the login of a source cannot be checked, the user is told, and can go on."""
-    login = check.check_login("openeo", "", [])
+    login = check.check_login("openeo", "")
     assert (login["found"], login["fix"]) == (None, [])
     assert "more than one way" in login["warnings"][0]
 
@@ -248,7 +259,7 @@ def test_a_request_outside_the_dataset_is_a_question():
         *("--start", "1975-06-01", "--end", "1975-06-30"),
     )
     assert not report["ready"]
-    assert "command" not in report
+    assert not report["size"]["large"]
     assert "covers 1981-01-01 to now" in report["ask"][0]
     assert "-50.0 to 50.0 degrees latitude" in report["ask"][1]
 
@@ -351,6 +362,18 @@ def test_the_facts_name_real_sources():
     assert named <= sources
     ids = [warning["id"] for warning in facts["warnings"]]
     assert len(ids) == len(set(ids))
+
+
+def test_the_flags_of_a_download_are_accepted(monkeypatch, capsys):
+    """A download command can be checked as it is, and its flags are not written twice."""
+    monkeypatch.setattr(check, "find_environment", lambda _: _NO_ENVIRONMENT)
+    day = ["--start", "2022-06-01", "--end", "2022-06-01", "--aoi=5,40,6,41"]
+    words = ["chc", "-d", "global-daily", "-v", "precipitation", *day, "--json"]
+    assert check.main(words) == 0
+    command = json.loads(capsys.readouterr().out)["command"]
+    assert command.count("--json") == 1
+    assert check.main([*words, "--nope"]) == 0
+    assert "--nope" in json.loads(capsys.readouterr().out)["fix"][0]
 
 
 def test_it_starts_again_in_the_python_of_the_project(project):

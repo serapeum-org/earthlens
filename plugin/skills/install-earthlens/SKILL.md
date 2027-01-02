@@ -1,6 +1,29 @@
 ---
 name: install-earthlens
 description: Check, install or upgrade earthlens, and the extra package that one of its data sources needs. Use when the user wants to install or update earthlens, when the `earthlens` command or module is not found, when it has no `download` command, or when a source is skipped or unavailable because its extra is missing.
+allowed-tools: Bash(earthlens datasets search *), Bash(earthlens datasets show *)
+hooks:
+  PreToolUse:
+    - matcher: Bash|PowerShell|Read
+      hooks:
+        - type: command
+          command: python3 "${CLAUDE_PLUGIN_ROOT}/scripts/guard.py" 2>/dev/null || python "${CLAUDE_PLUGIN_ROOT}/scripts/guard.py"
+          timeout: 10
+          onFailure: continue
+  PostToolUse:
+    - matcher: Bash|PowerShell
+      hooks:
+        - type: command
+          command: python3 "${CLAUDE_PLUGIN_ROOT}/scripts/guard.py" 2>/dev/null || python "${CLAUDE_PLUGIN_ROOT}/scripts/guard.py"
+          timeout: 10
+          onFailure: continue
+  PostToolUseFailure:
+    - matcher: Bash|PowerShell
+      hooks:
+        - type: command
+          command: python3 "${CLAUDE_PLUGIN_ROOT}/scripts/guard.py" 2>/dev/null || python "${CLAUDE_PLUGIN_ROOT}/scripts/guard.py"
+          timeout: 10
+          onFailure: continue
 ---
 
 # Install or upgrade earthlens

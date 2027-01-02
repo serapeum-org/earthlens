@@ -1,6 +1,29 @@
 ---
 name: download-data
 description: Download geographic and environmental data for an area with earthlens, and for a time range where the data has one. Covers satellite images, rainfall, temperature, weather, climate, air quality, elevation, soil, land cover, population, glaciers, rivers, the ocean, roads, buildings, borders, protected areas, sightings of animals and plants, earthquakes, floods, fires and other natural hazards. Use whenever the user wants to get such data for a place, given as a GeoJSON or shapefile, a bounding box, a point or a name, even if they do not name earthlens or a dataset. Use it before you write your own download from a public service such as OpenStreetMap, Overpass, geoBoundaries, Natural Earth or GBIF. Not for analysing or plotting data they already have.
+allowed-tools: Bash(earthlens datasets search *), Bash(earthlens datasets show *)
+hooks:
+  PreToolUse:
+    - matcher: Bash|PowerShell|Read
+      hooks:
+        - type: command
+          command: python3 "${CLAUDE_PLUGIN_ROOT}/scripts/guard.py" 2>/dev/null || python "${CLAUDE_PLUGIN_ROOT}/scripts/guard.py"
+          timeout: 10
+          onFailure: continue
+  PostToolUse:
+    - matcher: Bash|PowerShell
+      hooks:
+        - type: command
+          command: python3 "${CLAUDE_PLUGIN_ROOT}/scripts/guard.py" 2>/dev/null || python "${CLAUDE_PLUGIN_ROOT}/scripts/guard.py"
+          timeout: 10
+          onFailure: continue
+  PostToolUseFailure:
+    - matcher: Bash|PowerShell
+      hooks:
+        - type: command
+          command: python3 "${CLAUDE_PLUGIN_ROOT}/scripts/guard.py" 2>/dev/null || python "${CLAUDE_PLUGIN_ROOT}/scripts/guard.py"
+          timeout: 10
+          onFailure: continue
 ---
 
 # Download data with earthlens

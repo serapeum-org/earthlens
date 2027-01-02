@@ -38,7 +38,7 @@
                 "~/.netrc"
             ],
             "setup": "https://serapeum-org.github.io/earthlens/latest/reference/earthdata/introduction/",
-            "note": "A .netrc file only counts with an entry for urs.earthdata.nasa.gov."
+            "note": "A .netrc file only counts with an entry for urs.earthdata.nasa.gov. Radar data such as OPERA needs the user name and password, not the token."
         },
         "emdat": {
             "datasets": [
@@ -222,7 +222,9 @@
             "setup": "https://serapeum-org.github.io/earthlens/latest/reference/jaxa/introduction/"
         },
         "stac": {
-            "option": "endpoint=cdse",
+            "datasets": [
+                "cdse/*"
+            ],
             "variables": [],
             "files": [],
             "other_ways": true,
@@ -289,6 +291,23 @@
         "goes",
         "mswep"
     ],
+    "long_lists": [
+        "asf",
+        "chc",
+        "cmems",
+        "earthdata",
+        "ecmwf",
+        "eumetsat",
+        "gee",
+        "hdx",
+        "iucn",
+        "jaxa",
+        "nwp",
+        "radar",
+        "stac",
+        "wdpa",
+        "worldpop"
+    ],
     "warnings": [
         {
             "id": "era5-four-steps",
@@ -342,7 +361,7 @@
                 "ecmwf"
             ],
             "datasets": [
-                "derived-era5-*-daily-statistics"
+                "derived-era5-single-levels-daily-statistics"
             ],
             "variables": [
                 "*precipitation*",

@@ -31,6 +31,9 @@ from typing import Any
 PLUGIN = Path(__file__).resolve().parents[1]
 FACTS = json.loads(Path(__file__).with_name("facts.json").read_text(encoding="utf-8"))
 
+#: The oldest Python that earthlens runs on.
+FIRST_PYTHON = (3, 11, 5)
+
 #: The first earthlens with the `download` command.
 FIRST_VERSION = (0, 36, 0)
 
@@ -154,7 +157,15 @@ def check_earthlens(environment: dict[str, Any]) -> dict[str, Any]:
         "ask": [],
     }
     command = install_command(environment)
-    if installed is None:
+    uv_brings_one = environment["python"] is None and shutil.which("uv") is not None
+    if sys.version_info < FIRST_PYTHON and not uv_brings_one:
+        result["fix"].append(
+            f"This is Python {sys.version.split()[0]}, and earthlens needs "
+            f"{'.'.join(map(str, FIRST_PYTHON))} or newer. Ask the user for a new "
+            "environment. If they have no newer Python, uv brings its own: "
+            "https://docs.astral.sh/uv/getting-started/installation/"
+        )
+    elif installed is None:
         result["fix"].append(
             f"earthlens is not installed here. Ask the user, then install it with: {command}"
         )
@@ -241,22 +252,21 @@ def check_source(name: str, environment: dict[str, Any]) -> dict[str, Any]:
     return result
 
 
-def check_login(source: str, dataset: str, options: list[str]) -> dict[str, Any]:
+def check_login(source: str, dataset: str) -> dict[str, Any]:
     """Return whether a source needs a login, and whether one exists. Its value is not read."""
     facts = FACTS["logins"].get(source)
     only = facts.get("datasets") if facts else None
-    option = facts.get("option") if facts else None
     result: dict[str, Any] = {"needed": False, "fix": [], "warnings": []}
     if facts and only and not dataset:
         result["needed"] = f"only for {', '.join(only)}"
-    elif facts and option and option not in options:
-        result["needed"] = f"only with --option {option}"
     elif facts and (not only or any(fnmatch(dataset, pattern) for pattern in only)):
         groups = facts["variables"]
         files = [name for name in facts["files"] if Path(name).expanduser().exists()]
         set_variables = [g for g in groups if all(os.environ.get(v) for v in g)]
         result.update(needed=True, found=bool(files or set_variables))
-        result["where"] = files or [" and ".join(g) for g in set_variables or groups]
+        every = facts["files"] + [" and ".join(group) for group in groups]
+        there = files + [" and ".join(group) for group in set_variables]
+        result["where"] = there or every
         result.update({key: facts[key] for key in ("setup", "note") if key in facts})
         if not result["found"] and facts.get("other_ways"):
             result["found"] = None
@@ -537,7 +547,10 @@ def dry_run(source: str, arguments: list[str]) -> dict[str, Any]:
 
 
 def parse(arguments: list[str]) -> argparse.Namespace:
-    """Read the arguments, which are those of `earthlens download`."""
+    """Read the arguments, which are those of `earthlens download`.
+
+    An option that is not known here stays in the command, and the dry run checks it.
+    """
     parser = argparse.ArgumentParser(
         description="Check a request for data before anything is downloaded."
     )
@@ -549,7 +562,7 @@ def parse(arguments: list[str]) -> argparse.Namespace:
         parser.add_argument(name)
     parser.add_argument("--option", action="append", default=[], help="key=value")
     parser.add_argument("--in-environment", help=argparse.SUPPRESS)
-    return parser.parse_args(arguments)
+    return parser.parse_known_args(arguments)[0]
 
 
 def check_request(request: argparse.Namespace, arguments: list[str]) -> dict[str, Any]:
@@ -569,7 +582,7 @@ def check_request(request: argparse.Namespace, arguments: list[str]) -> dict[str
         source = report["source"]["name"]
         if "python_name" in report["source"]:
             named = request.dataset or next(iter(request.variable), "")
-            report["login"] = check_login(source, named, request.option)
+            report["login"] = check_login(source, named)
             warnings += report["login"].pop("warnings")
             report["source"]["fix"] += dataset_flag(request, source)
         if request.aoi:
@@ -589,6 +602,7 @@ def check_request(request: argparse.Namespace, arguments: list[str]) -> dict[str
             if plan.get("size_bytes") and source != "gee":
                 size.update(bytes=plan["size_bytes"], basis="reported by the source")
             size["ask"] = ask_about_size(size)
+            size["large"] = bool(size["ask"])
             report["size"] = {**size, "fix": plan["fix"]}
             if plan.get("products"):
                 report["size"]["products"] = plan["products"]
@@ -603,7 +617,7 @@ def collect(report: dict[str, Any]) -> dict[str, Any]:
     fix = [text for part in parts for text in part.pop("fix", [])]
     ask = [text for part in parts for text in part.pop("ask", [])]
     ready = not fix and not ask
-    if not ready:
+    if fix:
         report.pop("command", None)
     return {"ready": ready, "fix": fix, "ask": ask, **report}
 
@@ -621,6 +635,7 @@ def main(arguments: list[str]) -> int:
         code = subprocess.run(command, check=False).returncode
     else:
         rest = arguments[2:] if request.in_environment else arguments[:]
+        rest = [word for word in rest if word not in ("--json", "--dry-run")]
         if request.source:
             rest.remove(request.source)
         print(json.dumps(collect(check_request(request, rest)), ensure_ascii=False))

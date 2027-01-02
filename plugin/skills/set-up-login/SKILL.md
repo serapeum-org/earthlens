@@ -1,6 +1,29 @@
 ---
 name: set-up-login
 description: Check and set up the login that a data source of earthlens needs, such as ERA5 from the Climate Data Store, Google Earth Engine, NASA Earthdata or Copernicus Marine. Use when the user asks how to get or set up such an account or key, when a login is missing, or when a download fails because of a login or a licence that is not accepted.
+allowed-tools: Bash(earthlens datasets search *), Bash(earthlens datasets show *)
+hooks:
+  PreToolUse:
+    - matcher: Bash|PowerShell|Read
+      hooks:
+        - type: command
+          command: python3 "${CLAUDE_PLUGIN_ROOT}/scripts/guard.py" 2>/dev/null || python "${CLAUDE_PLUGIN_ROOT}/scripts/guard.py"
+          timeout: 10
+          onFailure: continue
+  PostToolUse:
+    - matcher: Bash|PowerShell
+      hooks:
+        - type: command
+          command: python3 "${CLAUDE_PLUGIN_ROOT}/scripts/guard.py" 2>/dev/null || python "${CLAUDE_PLUGIN_ROOT}/scripts/guard.py"
+          timeout: 10
+          onFailure: continue
+  PostToolUseFailure:
+    - matcher: Bash|PowerShell
+      hooks:
+        - type: command
+          command: python3 "${CLAUDE_PLUGIN_ROOT}/scripts/guard.py" 2>/dev/null || python "${CLAUDE_PLUGIN_ROOT}/scripts/guard.py"
+          timeout: 10
+          onFailure: continue
 ---
 
 # Set up a login for a data source
