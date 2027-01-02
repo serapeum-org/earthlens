@@ -66,6 +66,7 @@ from __future__ import annotations
 
 from earthlens.osm._helpers import (
     LicenseWarning,
+    OhsomeBlockedError,
     OhsomeResponseError,
     OhsomeUnavailableError,
     bbox_swne,
@@ -96,6 +97,7 @@ __all__ = [
     "LicenseWarning",
     "OSM",
     "OhsomeResponseError",
+    "OhsomeBlockedError",
     "OhsomeUnavailableError",
     "bbox_swne",
     "bbox_wsen",

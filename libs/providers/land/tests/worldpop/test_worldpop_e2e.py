@@ -3,7 +3,7 @@
 Hits the real, public, anonymous WorldPop hub (`hub.worldpop.org` /
 `data.worldpop.org`), so these tests are gated behind the `e2e` pytest
 marker plus network availability — no credentials are needed (CC-BY-4.0). A
-default `pytest` invocation skips them; they also skip cleanly offline.
+default `pytest` invocation skips them; an unreachable hub is reported as UNAVAILABLE.
 
 Run with:
     pixi run -e dev pytest -m "e2e and worldpop" tests/worldpop
@@ -18,7 +18,7 @@ import pytest
 
 from earthlens.aggregate import AggregationConfig
 from earthlens.earthlens import EarthLens
-from earthlens.testing import skip_live_unavailable
+from earthlens.testing import raise_unavailable
 from earthlens.worldpop.rest import BASE_URL
 
 pytestmark = [pytest.mark.e2e, pytest.mark.worldpop]
@@ -30,7 +30,7 @@ _LON_LIM = [43.2, 44.6]
 
 
 def _online() -> bool:
-    """Return whether the WorldPop REST API is reachable (skip guard)."""
+    """Return whether the WorldPop REST API is reachable."""
     import requests
 
     try:
@@ -44,7 +44,7 @@ def _online() -> bool:
 def _require_network():
     """Skip the whole module when the WorldPop hub is unreachable."""
     if not _online():
-        skip_live_unavailable("WorldPop hub unreachable; skipping live e2e.")
+        raise_unavailable("WorldPop hub unreachable")
 
 
 def _worldpop(tmp_path: Path, **kw):

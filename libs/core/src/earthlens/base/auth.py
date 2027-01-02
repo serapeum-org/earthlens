@@ -90,6 +90,27 @@ class AuthenticationError(Exception):
     """
 
 
+class MissingCredentialsError(AuthenticationError):
+    """Raised when a key, token or account is not configured at all.
+
+    Told apart from a plain `AuthenticationError`, which also covers a key the
+    service rejected. A missing key is fixed by supplying one; a rejected key is
+    wrong or expired.
+
+    Examples:
+        - An existing `except AuthenticationError` still catches it:
+            ```python
+            >>> from earthlens.base import AuthenticationError, MissingCredentialsError
+            >>> try:
+            ...     raise MissingCredentialsError("AIRNOW_API_KEY is not set")
+            ... except AuthenticationError as exc:
+            ...     print(exc)
+            AIRNOW_API_KEY is not set
+
+            ```
+    """
+
+
 class AbstractAuth(ABC, Generic[CredentialsT]):
     """Blueprint for every backend's auth class.
 

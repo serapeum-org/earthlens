@@ -1,8 +1,8 @@
 """Live end-to-end tests for the OpenAQ v3 air-quality backend.
 
 Hits the real OpenAQ v3 web service, which requires a free API key, so
-these tests are gated behind both the `e2e` pytest marker and a skip on
-a missing `OPENAQ_API_KEY` (mirrors the CMEMS e2e gate). A default
+these tests are gated behind both the `e2e` pytest marker and a
+`requires_credentials` marker for `OPENAQ_API_KEY` (mirrors the CMEMS e2e gate). A default
 `pytest` invocation skips them.
 
 Run with:
@@ -46,7 +46,9 @@ def _recent_window() -> tuple[str, str]:
 
 @pytest.mark.e2e
 @pytest.mark.openaq
-@pytest.mark.skipif(not _HAVE_KEY, reason="set OPENAQ_API_KEY to run live OpenAQ e2e")
+@pytest.mark.requires_credentials(
+    _HAVE_KEY, reason="set OPENAQ_API_KEY to run live OpenAQ e2e"
+)
 class TestOpenaqLiveQuery:
     """Live OpenAQ v3 queries (require a free OPENAQ_API_KEY)."""
 

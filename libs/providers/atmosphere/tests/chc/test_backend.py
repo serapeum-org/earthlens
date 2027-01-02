@@ -28,6 +28,14 @@ def test_chirps_supports_aggregate():
     assert "AGGREGATE_REFUSAL_REASON" not in CHIRPS.__dict__
 
 
+def _next(answers):
+    """Return the next prepared answer, or raise it when it is an error."""
+    answer = next(answers)
+    if isinstance(answer, Exception):
+        raise answer
+    return answer
+
+
 def _raise_ftp_down(*_args, **_kwargs):
     """Stand in for `_download_dataset` and always fail.
 
@@ -385,20 +393,83 @@ def test_chirps_download_errors_raise_propagates(tmp_path, monkeypatch):
         chirps.download(progress_bar=False, errors="raise")
 
 
-def test_chirps_download_errors_warn_keeps_going(tmp_path, monkeypatch):
-    """The default policy drops the failed variable and returns the rest."""
-    chirps = CHIRPS(
+def _two_dataset_chirps(tmp_path) -> CHIRPS:
+    """A two-day request for one variable of two datasets."""
+    return CHIRPS(
         start="2020-01-01",
         end="2020-01-02",
-        variables=["precipitation"],
-        temporal_resolution="daily",
+        variables={
+            "global-daily": ["precipitation"],
+            "africa-daily": ["precipitation"],
+        },
         lat_lim=[4.0, 5.0],
-        lon_lim=[-75.0, -74.0],
+        lon_lim=[30.0, 31.0],
         path=str(tmp_path),
     )
+
+
+def test_chirps_download_errors_warn_keeps_going(tmp_path, monkeypatch):
+    """The default policy drops the failed variable and returns the rest."""
+    chirps = _two_dataset_chirps(tmp_path)
+    answers = iter([RuntimeError("ftp down"), [tmp_path / "a.tif"]])
+    monkeypatch.setattr(chirps, "_download_dataset", lambda *a, **k: _next(answers))
+
+    assert chirps.download(progress_bar=False) == [tmp_path / "a.tif"]
+
+
+@pytest.mark.parametrize("errors", ["warn", "ignore"])
+def test_chirps_download_raises_when_everything_failed(tmp_path, monkeypatch, errors):
+    """A dead server is an error, not an empty result (#1520)."""
+    chirps = _two_dataset_chirps(tmp_path)
     monkeypatch.setattr(chirps, "_download_dataset", _raise_ftp_down)
 
+    with pytest.raises(RuntimeError, match="ftp down"):
+        chirps.download(progress_bar=False, errors=errors)
+
+
+@pytest.mark.parametrize("cores", [None, 2])
+def test_chirps_download_raises_when_every_date_failed(tmp_path, monkeypatch, cores):
+    """The loop over the dates does not hide a dead server either."""
+    chirps = _two_dataset_chirps(tmp_path)
+    fetch = "_fetch_dates_parallel" if cores else "_fetch_dates_sequential"
+    dead = TimeoutError("timed out")
+    monkeypatch.setattr(
+        chirps,
+        fetch,
+        lambda *a, **k: (
+            [],
+            [(pd.Timestamp("2020-01-01"), dead), (pd.Timestamp("2020-01-02"), dead)],
+        ),
+    )
+    with pytest.raises(TimeoutError, match="timed out"):
+        chirps.download(progress_bar=False, cores=cores)
+
+
+def test_chirps_download_raises_when_the_rest_had_no_data(tmp_path, monkeypatch):
+    """No data for one dataset does not hide that the other one failed."""
+    chirps = _two_dataset_chirps(tmp_path)
+    answers = iter([[], RuntimeError("ftp down")])
+    monkeypatch.setattr(chirps, "_download_dataset", lambda *a, **k: _next(answers))
+    with pytest.raises(RuntimeError, match="ftp down"):
+        chirps.download(progress_bar=False)
+
+
+def test_chirps_download_without_data_is_empty(tmp_path, monkeypatch):
+    """No data and no failure is still an empty list."""
+    chirps = _two_dataset_chirps(tmp_path)
+    monkeypatch.setattr(chirps, "_download_dataset", lambda *a, **k: [])
     assert chirps.download(progress_bar=False) == []
+
+
+def test_chirps_download_keeps_the_dates_that_worked(tmp_path, monkeypatch):
+    """One bad date is still only logged."""
+    chirps = _two_dataset_chirps(tmp_path)
+    some = (
+        [tmp_path / "a.tif"],
+        [(pd.Timestamp("2020-01-02"), TimeoutError("timed out"))],
+    )
+    monkeypatch.setattr(chirps, "_fetch_dates_sequential", lambda *a, **k: some)
+    assert chirps.download(progress_bar=False) == [tmp_path / "a.tif"] * 2
 
 
 def test_chirps_download_rejects_an_unknown_errors_policy(tmp_path):

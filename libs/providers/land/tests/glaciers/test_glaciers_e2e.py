@@ -2,7 +2,7 @@
 
 Hits the three real, open sources — RGI 7.0 region shapefiles on UNESCO IHP-WINS,
 the GLIMS GeoServer WFS, and the WGMS Fluctuations of Glaciers archive — gated
-only on the `e2e` marker plus a per-host network-reachability skip (no
+only on the `e2e` marker plus a per-host network-reachability check (no
 credentials: every source is open). A default `pytest` run skips them all.
 
 Run with:

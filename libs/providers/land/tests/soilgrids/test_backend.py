@@ -191,6 +191,17 @@ def _locked_unlink(self, *args, **kwargs) -> None:
     raise OSError("file is locked")
 
 
+def test_all_coverages_failing_keeps_the_cause(
+    fake_from_wcs: type[FakeDataset], tmp_path: Path
+) -> None:
+    """The first real error stays reachable, so an outage can be told apart (#1520)."""
+    fake_from_wcs.fail_coverages = {f"clay_{d}_mean" for d in STD_DEPTHS}
+    backend = _backend(tmp_path, ["clay"])
+    with pytest.raises(RuntimeError, match="all 6 requested") as caught:
+        backend.download()
+    assert caught.value.__cause__ is not None
+
+
 def _raise_replace(src, dst, *args, **kwargs) -> None:
     """Stand-in for os.replace that fails as if the rename were blocked."""
     raise OSError("rename blocked")

@@ -12,6 +12,7 @@ import pytest
 import earthlens.argo
 from earthlens.argo import ARGO
 from earthlens.argo._helpers import ARGO_COLUMNS, region_box
+from earthlens.base import UpstreamUnavailableError
 
 from .conftest import DataNotFound, FakeArgo
 
@@ -146,6 +147,26 @@ def test_empty_via_raise(
     result = backend.download()
     assert list(result.columns) == ARGO_COLUMNS
     assert len(result) == 0
+
+
+def test_an_unreachable_data_server_is_named(
+    argo_kwargs: Callable[..., dict[str, Any]], fake_argopy: Any
+):
+    """argopy hides why every file failed, so the backend says whose problem it is."""
+    fake_argopy.raises = ValueError("Errors happened with all URLs, this could be ...")
+    backend = ARGO(**argo_kwargs())
+    with pytest.raises(UpstreamUnavailableError, match="could not read any file"):
+        backend.download()
+
+
+def test_another_value_error_is_left_alone(
+    argo_kwargs: Callable[..., dict[str, Any]], fake_argopy: Any
+):
+    """Only that one message means the server; anything else is ours."""
+    fake_argopy.raises = ValueError("bad box")
+    backend = ARGO(**argo_kwargs())
+    with pytest.raises(ValueError, match="bad box"):
+        backend.download()
 
 
 def test_empty_via_empty_frame(

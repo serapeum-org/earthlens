@@ -39,7 +39,13 @@ import pandas as pd
 from pyramids.feature.collection import FeatureCollection
 from shapely.geometry import LineString, Point, Polygon, box
 
-from earthlens.base import exception_chain, is_http_status, response_status
+from earthlens.base import (
+    UpstreamBlockedError,
+    UpstreamUnavailableError,
+    exception_chain,
+    is_http_status,
+    response_status,
+)
 
 # `LicenseWarning` is shared across the ODbL / restrictive-license backends; it
 # lives in the biodiversity cluster's helper module (overture re-exports the same
@@ -76,14 +82,11 @@ class OhsomeResponseError(RuntimeError):
     so a caller (and the logs) can tell those cases apart, instead of guessing
     behind a decoder error (`#930`).
 
-    Deliberately a plain `RuntimeError`, **not** an
-    `earthlens.base.UpstreamUnavailableError`: this is a broad "response we could
-    not use" catch-all, and its `OhsomeUnavailableError` subtype can carry a
-    non-transient status (a `404` / `600` from a bad filter is an earthlens
-    defect, not an outage). The transient-vs-real triage is the osm backend's own
-    job (`ohsome_http_status` + the e2e `_skip_on_network` helper); subclassing
-    the shared availability type would let `is_upstream_unavailable` mask those
-    deliberate failures as skips.
+    Deliberately a plain `RuntimeError`, **not** an `earthlens.base.UpstreamError`:
+    this is the broad "response we could not use" catch-all, and an unreadable
+    answer to a bad filter is an earthlens defect, not a server problem. Only its
+    `OhsomeUnavailableError` / `OhsomeBlockedError` subtypes, which the backend
+    raises for a `5xx` and for a `403` / `429`, belong to that family.
     """
 
     def __init__(
@@ -109,16 +112,13 @@ class OhsomeResponseError(RuntimeError):
         self.body_preview = body_preview
 
 
-class OhsomeUnavailableError(OhsomeResponseError):
-    """The public ohsome endpoint refused a request with a retry-worthy status.
+class OhsomeUnavailableError(OhsomeResponseError, UpstreamUnavailableError):
+    """The public ohsome endpoint could not serve a request.
 
-    A specialisation of `OhsomeResponseError` for the throttle / block / outage
-    case: raised when `api.ohsome.org` answers a `403` (its front proxy blocking
-    / throttling this client — the endpoint is public and keyless, so it is never
-    a credential problem), a `429`, or a `5xx` server-side outage that outlived
-    the SDK's automatic retries. Carries the HTTP `status_code` so a caller can
-    tell a transient public-endpoint unavailability apart from a genuine request
-    error and back off rather than fail hard.
+    Raised when `api.ohsome.org` answers with a `5xx` that outlived the SDK's
+    automatic retries. Its subclass `OhsomeBlockedError` covers a refusal, so
+    `except OhsomeUnavailableError` catches both. Carries the HTTP `status_code`,
+    so a caller can tell it apart from a genuine request error and back off.
     """
 
     def __init__(
@@ -132,8 +132,7 @@ class OhsomeUnavailableError(OhsomeResponseError):
 
         Args:
             message: Human-facing explanation — what happened and what to do.
-            status_code: The HTTP status that triggered it (`403` / `429` /
-                `5xx`), or `None` when it could not be recovered from the SDK
+            status_code: The HTTP status that triggered it, or `None` when it could not be recovered from the SDK
                 error.
             content_type: The response `Content-Type` header, or `None`.
             body_preview: The first characters of the response body, or `None`.
@@ -144,6 +143,24 @@ class OhsomeUnavailableError(OhsomeResponseError):
             content_type=content_type,
             body_preview=body_preview,
         )
+
+
+class OhsomeBlockedError(UpstreamBlockedError, OhsomeUnavailableError):
+    """The public ohsome endpoint blocks or limits this client.
+
+    Raised on a `403` or a `429`. The endpoint is public and keyless, so a `403`
+    is its front proxy refusing this address, never a credential problem.
+
+    Examples:
+        - It says what kind of problem it is, and keeps the status:
+            ```python
+            >>> from earthlens.osm import OhsomeBlockedError
+            >>> err = OhsomeBlockedError("too many requests", status_code=429)
+            >>> err.kind, err.status_code
+            ('blocked', 429)
+
+            ```
+    """
 
 
 def ohsome_http_status(exc: Exception) -> int | None:

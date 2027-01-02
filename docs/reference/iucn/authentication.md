@@ -51,8 +51,8 @@ token is held as a `pydantic.SecretStr`, so it is never echoed in a
 Store the token as a CI secret (e.g. a GitHub Actions repository secret
 `IUCN_TOKEN`) and export it into the job environment; the backend picks
 it up via the env-var path with no code change. The gated live e2e test
-(`tests/iucn/test_iucn_e2e.py`) skips cleanly when the variable is
-absent.
+(`tests/iucn/test_iucn_e2e.py`) reports `NO CREDENTIALS` when the
+variable is absent.
 
 ## 4. Rate limits and licensing
 

@@ -25,6 +25,8 @@ Public surface (re-exported from this package):
 * `AuthenticationError` — raised when `copernicusmarine.login`
   cannot authenticate; subclass of
   `earthlens.base.AuthenticationError`.
+* `CmemsLoginUnavailableError` — its subclass for a login server that
+  cannot be reached; also an `earthlens.base.UpstreamUnavailableError`.
 * `CATALOG_PATH` — absolute path to the bundled `catalog/`
   directory; monkey-patchable to redirect the loader at a temporary
   directory or single file.
@@ -55,6 +57,7 @@ from earthlens.cmems.auth import (
     AuthenticationError,
     CmemsAuth,
     CmemsCredentials,
+    CmemsLoginUnavailableError,
 )
 from earthlens.cmems.backend import CMEMS
 from earthlens.cmems.catalog import CATALOG_PATH, Catalog, Dataset, Variable
@@ -66,6 +69,7 @@ __all__ = [
     "Catalog",
     "CmemsAuth",
     "CmemsCredentials",
+    "CmemsLoginUnavailableError",
     "Dataset",
     "Variable",
 ]

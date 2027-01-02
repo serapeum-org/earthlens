@@ -85,6 +85,41 @@ data for your window — not a refusal by the upstream to serve anything at all.
 outage as every item being empty. `earthlens.ecmwf` marks
 [`CadsUnavailableError`](../ecmwf/datastores.md#when-a-store-is-throttling) fatal for exactly that reason.
 
+### Errors of an outside server
+
+When earthlens itself recognises that a server is down or limits you, it raises an `UpstreamError`:
+
+```python
+from earthlens.base import UpstreamBlockedError, UpstreamError
+
+try:
+    paths = lens.download()
+except UpstreamBlockedError as exc:
+    print("the server limits or blocks us:", exc)   # wait, ask for less, or ask the provider
+except UpstreamError as exc:
+    print("the server is down:", exc)               # retry later
+```
+
+Two cases raise it today:
+
+- **An outage page.** Any backend that downloads through the shared HTTP client raises `UpstreamUnavailableError` when
+  the server sends the request to a "temporarily unavailable" page.
+- **A backend with its own rule:** `argo`, `bathymetry`, `cmems`, `ecmwf`, `gdacs`, `jaxa`, `mswep`, `osm` and `pvgis`.
+
+!!! note "Other errors still come through unchanged"
+    A dropped connection or a `503` in any other backend reaches you as the error of the library underneath, usually a
+    `requests.RequestException`. Catch that as well if your code has to survive every outage.
+
+A key that is missing or rejected is never an `UpstreamError`; that is an `AuthenticationError`.
+`MissingCredentialsError` is its subclass for a key that is not configured at all. The backends do not raise it yet, only
+the live tests do.
+
+::: earthlens.base.UpstreamError
+
+::: earthlens.base.UpstreamUnavailableError
+
+::: earthlens.base.UpstreamBlockedError
+
 ## Streaming and connection pooling
 
 - **Downloads are streamed and atomic.** Six whole-body `.content` writes were replaced with streamed writes to a

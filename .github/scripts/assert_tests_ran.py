@@ -1,91 +1,82 @@
-"""Fail a CI lane whose tests were all skipped for a configuration reason.
+"""Judge a live lane: warn about outside servers, fail on what is ours to fix.
 
-A lane where every test skips is indistinguishable, in the checks UI, from a
-lane where everything passed: both are a green tick. That is how four e2e
-lanes ran zero tests for an unknown number of weeks while reporting success
-(see #1133), and why the catalog drift in #1129 surfaced only when it broke
-an unrelated pull request.
+pytest gives every live test its real result (`earthlens.testing._live`) and
+writes the ones that name a problem to the JUnit report, as the `live_kind` and
+`live_reason` properties. This script turns them into something a person sees:
 
-**This extends an existing guard rather than introducing the idea.**
-`earthlens.testing.pytest_sessionfinish` already fails a lane that collected
-tests, passed none, and skipped at least one for *upstream availability* -
-it counts skips carrying that module's `live e2e skipped — ` prefix. The two
-partition the problem and never double-fire:
+- `unavailable` / `blocked` - an outside server is the cause. One warning
+  annotation per server problem, a row in the run summary, and a green lane.
+- `no credentials` - ours to fix, so the lane fails, unless the backend is
+  declared in `_NO_CREDENTIALS_EXPECTED` with a reason. Then it warns.
 
-- upstream was down, whole lane -> the in-process guard fails the lane, pytest
-                          exits non-zero, and this script is never reached
-- upstream was down, one backend beside passing neighbours -> the in-process
-                          guard does NOT fire (something passed), so this
-                          script runs; it reads the skip reasons and spares a
-                          backend whose skips are *all* availability skips (see
-                          `_availability_only_backends`) - a transient outage is
-                          not a configuration gap
-- nothing was configured -> the skips carry no availability prefix, so neither
-                          guard spares it; pytest exits 0 and this script fails
-                          the lane. That is the gap it closes - the CMEMS case,
-                          where the credentials were simply never passed in.
+It also fails a lane, or a backend inside a shared lane, that contributed only
+*skips*. A lane where every test skips looks exactly like one where everything
+passed; that is how four live lanes ran zero tests for an unknown number of
+weeks while reporting success (#1133).
 
-The workflows also treat "collected nothing" (pytest exit code 5) as a failure
-unless the lane opts out. This carries that from *collected* to *executed*.
+The workflow runs it after every live pytest run that wrote a report, whatever
+pytest's exit code was: the warnings matter just as much beside a real failure.
+
+A test that simply failed keeps the lane red, unless `live_recheck.py` found that
+the last good commit cannot pass it either: then the server is the cause.
 
 Usage:
-    python .github/scripts/assert_tests_ran.py <report.xml> <lane-name>
+    python .github/scripts/assert_tests_ran.py <report.xml> <lane-name> [-]
 
-Exits 0 when every backend in the report executed at least one test (passed,
-failed, or errored); when a backend that ran nothing skipped only for upstream
-availability (its skips all carry the `live e2e skipped — ` prefix); when every
-backend the report names is listed in `_EXPECTED_EMPTY`, so a lane devoted to a
-declared-empty backend is not failed for being empty; and when the report is
-missing, truncated, or holds no tests at all - "collected nothing" is the exit-5
-case, which the caller has already decided about. Exits 1 when a backend not
-listed in `_EXPECTED_EMPTY`, and not all-availability-skipped, contributed only
-skips, whether it sat beside passing neighbours or the whole lane was skipped.
-Exits 2 on a bad command line.
+With `-` it reads the output of `live_recheck.py check` from standard input.
+
+Exits 0 when nothing is ours to fix, and when the report is missing, truncated,
+or holds no tests at all - "collected nothing" is pytest's exit code 5, which
+the caller has already decided about. Exits 1 for an undeclared missing
+credential, a failure of ours, or a backend that contributed only skips. Exits 2
+on a bad command line.
 """
 
 from __future__ import annotations
 
+import datetime as dt
+import json
+import os
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
+from typing import NamedTuple
 
-#: Backends whose tests are expected to contribute only skips, with the reason.
-#: A lane is not failed on their account. Keep this list short and evidenced -
-#: an entry here is a backend nobody is watching.
-#:
-#: Deliberately NOT pre-seeded from a survey of what currently lacks
-#: credentials. This guard is expected to turn several lanes red on the first
-#: runs after it lands, and that is the point: a backend with no credentials in
-#: CI is not being tested, and the whole reason this file exists is that the
-#: previous arrangement reported success instead of saying so. Adding entries
-#: up front to quiet the board would recreate exactly that. Each red is either
-#: fixed by supplying the credential or recorded here with a reason someone
-#: stands behind.
-_EXPECTED_EMPTY = {
+#: Backends whose credentials this repository cannot or will not hold, with the
+#: reason. Their tests still show `NO CREDENTIALS` in every run. Keep this list
+#: short and evidenced - an entry here is a backend nobody is testing.
+_NO_CREDENTIALS_EXPECTED = {
     "wdpa": "WDPA_TOKEN not issued yet (awaiting UNEP-WCMC approval)",
-    # Not about credentials. The `osm` lane collects `test_pbf_e2e.py` too (the
-    # directory tagger marks it `osm`), and its pyrosm test skips there for a
-    # missing opt-in SDK - a skip with no availability prefix, which disqualifies
-    # the whole backend from `_availability_only_backends`. So on a simultaneous
-    # Overpass + ohsome + Geofabrik outage the lane would be failed for an outage
-    # it is meant to forgive, with a "supply its credentials" message for a
-    # backend that needs none.
-    "osm": "the pyrosm pbf engine is opt-in and outside [all], so the osm lane "
-    "always carries one skip that is not an availability skip",
-    "argo": "the argo extra now installs in [all] and its e2e runs in the ocean "
-    "catch-all lane, but argopy's realise step is environment-fragile (the live "
-    "tests treat OSError/RecursionError/AttributeError as skips) and a live Argo "
-    "window can be empty, so the lane is not failed when argo yields only skips",
     "mswep": "the GloH2O share is granted per person; CI cannot hold one",
     "airnow": "AIRNOW_API_KEY has never been issued for this repository",
+    "s3": "the requester-pays buckets bill the caller for every read",
 }
 
-#: Prefix that `earthlens.testing.skip_live_unavailable` (and the automatic
-#: `pytest_runtest_call` hook) stamp on a skip raised because the upstream
-#: service was unreachable. Kept as a literal - not imported - so this guard
-#: stays dependency-free and parses only the JUnit XML. Must stay in step with
-#: `earthlens.testing._LIVE_SKIP_PREFIX`.
-_LIVE_SKIP_PREFIX = "live e2e skipped — "
+#: The result a missing key gets. Must stay in step with
+#: `earthlens.testing._live._NO_CREDENTIALS`; not imported, so this script needs
+#: nothing but the standard library.
+_NO_CREDENTIALS = "no credentials"
+
+
+#: The result of a test that is ours to fix.
+_FAILED = "failed"
+
+#: What `live_recheck.py` found, as the end of a sentence about the test.
+_VERDICTS = {
+    "server": "the last good commit {good} does not pass it either",
+    "recovered": "it passed on the second try",
+    "ours": "the last good commit {good} still passes it, so a change since then broke it",
+}
+
+
+class LiveResult(NamedTuple):
+    """One live test that did not pass, and what is known about the cause."""
+
+    backend: str
+    test: str
+    kind: str
+    reason: str
+    days: int | None = None
 
 
 def _backend(classname: str) -> str:
@@ -145,8 +136,7 @@ def _per_backend(report: Path) -> dict[str, tuple[int, int]]:
         dict[str, tuple[int, int]]: Executed and skipped counts per backend,
             keyed by backend directory name.
     """
-    root = ET.parse(report).getroot()
-    suites = [root] if root.tag == "testsuite" else root.findall("testsuite")
+    suites = _suites(report)
     counts: dict[str, list[int]] = {}
     for suite in suites:
         for case in suite.iter("testcase"):
@@ -163,48 +153,178 @@ def _per_backend(report: Path) -> dict[str, tuple[int, int]]:
     return {name: (ran, skipped) for name, (ran, skipped) in counts.items()}
 
 
-def _availability_only_backends(report: Path) -> set[str]:
-    """Return backends whose skips are *all* upstream-availability skips.
-
-    A skip whose reason carries `_LIVE_SKIP_PREFIX` means the upstream
-    service was unreachable, not that the backend was never configured. A
-    backend that ran nothing and whose every skip is such an availability skip
-    is "reachable-but-down", not "silently unconfigured", so the lane must not
-    be failed on its account - the outage is not this repository's defect, and
-    it will pass again once the service is back.
-
-    This complements, rather than replaces, the dead-backend check: a backend
-    with even one *non*-availability skip (a missing credential / unwired lane)
-    is still failed, so the gap this script exists to catch is untouched. The
-    in-process `earthlens.testing.pytest_sessionfinish` guard only fires when a
-    *whole* lane is availability-masked; this covers the case the in-process
-    guard cannot see - one backend down beside passing neighbours.
+def _suites(report: Path) -> list[ET.Element]:
+    """Return every `<testsuite>` of a report, wrapped or bare.
 
     Args:
         report: Path to a pytest `--junitxml` report.
 
     Returns:
-        set[str]: Backend names whose skips are all availability-classified and
-            which therefore must not redden the lane.
+        list[ET.Element]: The suite elements.
     """
     root = ET.parse(report).getroot()
-    suites = [root] if root.tag == "testsuite" else root.findall("testsuite")
-    skipped: dict[str, int] = {}
-    availability: dict[str, int] = {}
-    for suite in suites:
+    return [root] if root.tag == "testsuite" else root.findall("testsuite")
+
+
+def _with_verdict(kind: str, reason: str, check: dict[str, str]) -> tuple[str, str]:
+    """Let the last good commit correct what the error alone suggests.
+
+    A failure the old commit shares is the server's. An "outage" it does not share
+    is ours: a wrong request can be answered with a 500.
+
+    Args:
+        kind: The result of the test.
+        reason: Its one-line reason.
+        check: What `live_recheck.py` found about the test, or `{}`.
+
+    Returns:
+        tuple[str, str]: The corrected result, and the reason with the finding.
+    """
+    verdict = check.get("verdict")
+    if verdict is not None:
+        found = _VERDICTS[verdict].format(good=check.get("good", "")[:8])
+        reason = f"{reason} - {found}"
+        if verdict == "ours":
+            kind = _FAILED
+        elif kind == _FAILED:
+            kind = "unavailable"
+    return kind, reason
+
+
+def _live_result(
+    case: ET.Element,
+    problem: ET.Element,
+    checked: dict[str, dict[str, str]],
+    today: dt.date,
+) -> LiveResult:
+    """Return what is known about one test that did not pass.
+
+    Args:
+        case: Its `<testcase>` in a JUnit report.
+        problem: The `<failure>` or `<error>` in it.
+        checked: What `live_recheck.py` found per test, or `{}`.
+        today: The current date, to count the days since the first failure.
+
+    Returns:
+        LiveResult: The result with its cause, as far as known.
+    """
+    told = {p.get("name"): p.get("value") or "" for p in case.iter("property")}
+    check = checked.get(told.get("live_test", ""), {})
+    message = (problem.get("message") or "").strip().partition("\n")[0]
+    kind, reason = _with_verdict(
+        told.get("live_kind", _FAILED), told.get("live_reason", message), check
+    )
+    since = check.get("since")
+    return LiveResult(
+        backend=_backend(case.get("classname") or ""),
+        test=case.get("name") or "",
+        kind=kind,
+        reason=reason,
+        days=(today - dt.date.fromisoformat(since)).days + 1 if since else None,
+    )
+
+
+def _live_results(
+    report: Path, checked: dict[str, dict[str, str]], today: dt.date
+) -> list[LiveResult]:
+    """Return the tests that did not pass, in report order.
+
+    Args:
+        report: Path to a pytest `--junitxml` report.
+        checked: What `live_recheck.py` found per test, or `{}`.
+        today: The current date, to count the days since the first failure.
+
+    Returns:
+        list[LiveResult]: One entry per test.
+    """
+    found: list[LiveResult] = []
+    for suite in _suites(report):
         for case in suite.iter("testcase"):
-            marker = case.find("skipped")
-            if marker is None or marker.get("type") == "pytest.xfail":
-                continue
-            backend = _backend(case.get("classname") or case.get("name") or "")
-            skipped[backend] = skipped.get(backend, 0) + 1
-            # pytest records the reason on the `message` attribute and repeats
-            # it in the element text; check both so the prefix is found either
-            # way.
-            reason = f"{marker.get('message') or ''} {marker.text or ''}"
-            if _LIVE_SKIP_PREFIX in reason:
-                availability[backend] = availability.get(backend, 0) + 1
-    return {b for b, n in skipped.items() if n and availability.get(b, 0) == n}
+            problem = next((c for c in case if c.tag in ("failure", "error")), None)
+            if problem is not None:
+                found.append(_live_result(case, problem, checked, today))
+    return found
+
+
+def _escaped(text: str) -> str:
+    """Escape text for a GitHub workflow command, which ends at a line break."""
+    return text.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+
+
+def _undeclared(results: list[LiveResult]) -> list[str]:
+    """Return the backends missing a credential nobody declared, sorted.
+
+    Args:
+        results: The live results of one lane.
+
+    Returns:
+        list[str]: Backend names, each once.
+    """
+    return sorted(
+        {
+            r.backend
+            for r in results
+            if r.kind == _NO_CREDENTIALS and r.backend not in _NO_CREDENTIALS_EXPECTED
+        }
+    )
+
+
+def _announce(results: list[LiveResult]) -> None:
+    """Print one annotation per backend and kind of problem.
+
+    GitHub shows ten annotations of a level per step, so tests that share a
+    backend and a kind share one line, with the number of tests and the first
+    reason. The run summary lists every test.
+
+    Args:
+        results: The live results of one lane.
+    """
+    undeclared = _undeclared(results)
+    groups: dict[tuple[str, str], list[LiveResult]] = {}
+    for result in results:
+        groups.setdefault((result.backend, result.kind), []).append(result)
+    for (backend, kind), members in groups.items():
+        no_key = kind == _NO_CREDENTIALS and backend in undeclared
+        level = "error" if no_key or kind == _FAILED else "warning"
+        advice = (
+            " - supply the credential, or declare the backend in "
+            "_NO_CREDENTIALS_EXPECTED with a reason"
+            if no_key
+            else ""
+        )
+        days = max((m.days for m in members if m.days is not None), default=None)
+        lasting = f", day {days}" if days is not None else ""
+        print(
+            f"::{level} title={kind.upper()} ({backend})::{len(members)} test(s)"
+            f"{lasting}, first {members[0].test}: {_escaped(members[0].reason)}{advice}"
+        )
+
+
+def _write_summary(results: list[LiveResult], lane: str) -> None:
+    """Append every live result to the run summary, when GitHub provides one.
+
+    Args:
+        results: The live results of one lane.
+        lane: The lane name, used as the heading.
+    """
+    target = os.environ.get("GITHUB_STEP_SUMMARY")
+    if not target or not results:
+        return
+    rows = [
+        f"| {r.kind.upper()} | {r.backend} | `{r.test}` | {r.days or ''} "
+        f"| {r.reason.replace('|', '/')} |"
+        for r in results
+    ]
+    table = [
+        f"### {lane}: live tests that did not pass",
+        "",
+        "| Result | Backend | Test | Day | Reason |",
+        "|---|---|---|---|---|",
+        *rows,
+        "",
+    ]
+    with open(target, "a", encoding="utf-8") as handle:
+        handle.write("\n".join(table) + "\n")
 
 
 def _totals(report: Path) -> tuple[int, int]:
@@ -222,8 +342,7 @@ def _totals(report: Path) -> tuple[int, int]:
         tuple[int, int]: Total tests collected, and total skipped excluding
             xfails.
     """
-    root = ET.parse(report).getroot()
-    suites = [root] if root.tag == "testsuite" else root.findall("testsuite")
+    suites = _suites(report)
     collected = sum(int(s.get("tests", 0)) for s in suites)
 
     # Count skips from the per-testcase elements rather than the suite
@@ -247,107 +366,136 @@ def _totals(report: Path) -> tuple[int, int]:
     return collected, skipped
 
 
+def _silent_backends(report: Path) -> list[str]:
+    """Return the backends that contributed only skips, sorted.
+
+    Args:
+        report: Path to a pytest `--junitxml` report.
+
+    Returns:
+        list[str]: Backend names; tests without a backend are not named.
+    """
+    return sorted(
+        name
+        for name, (ran, skipped) in _per_backend(report).items()
+        if name and ran == 0 and skipped > 0
+    )
+
+
+def _read_checked(text: str) -> dict[str, dict[str, str]]:
+    """Return what `live_recheck.py` wrote, or `{}` when it wrote nothing usable.
+
+    The check is an extra: without it a test is judged by its result alone.
+
+    Args:
+        text: The content of its output file.
+
+    Returns:
+        dict[str, dict[str, str]]: The findings per test path.
+    """
+    try:
+        found = json.loads(text)
+    except ValueError:
+        found = {}
+    return found if isinstance(found, dict) else {}
+
+
+def _judge(report: Path, lane: str, checked: dict[str, dict[str, str]]) -> int:
+    """Print the verdict on one readable report and return the exit code.
+
+    Args:
+        report: Path to a pytest `--junitxml` report.
+        lane: The lane name, for the messages.
+        checked: What `live_recheck.py` found per test, or `{}`.
+
+    Returns:
+        int: 1 when something is ours to fix, 0 otherwise.
+    """
+    collected, skipped = _totals(report)
+    today = dt.datetime.now(dt.UTC).date()
+    results = _live_results(report, checked, today)
+    _announce(results)
+    _write_summary(results, lane)
+    failed = any(result.kind == _FAILED for result in results)
+    code = 1 if failed or _undeclared(results) else 0
+    executed = collected - skipped
+    if collected == 0:
+        print(f"{lane}: no tests collected; the exit-5 rule governs this case")
+    elif executed == 0:
+        print(
+            f"::error::{lane}: all {collected} collected test(s) skipped - this lane "
+            f"exercised nothing and would otherwise report success.",
+        )
+        code = 1
+    else:
+        print(
+            f"{lane}: {executed} of {collected} test(s) executed, "
+            f"{len(results)} did not pass"
+        )
+        # A lane-level count only notices a *wholly* dead lane. A backend that
+        # went quiet inside a shared lane stays hidden behind its neighbours,
+        # which is exactly how CMEMS went unexercised. Check each separately.
+        for name in _silent_backends(report):
+            print(
+                f"::error::{lane}: backend '{name}' contributed only skips - it "
+                f"exercised nothing while the rest of the lane ran."
+            )
+            code = 1
+    return code
+
+
+def _judge_file(report: Path, lane: str, checked: dict[str, dict[str, str]]) -> int:
+    """Judge a report that may be missing or cut off, and return the exit code.
+
+    Args:
+        report: Path to a pytest `--junitxml` report.
+        lane: The lane name, for the messages.
+        checked: What `live_recheck.py` found per test, or `{}`.
+
+    Returns:
+        int: The code of `_judge`, or 0 when there is no complete report.
+    """
+    code = 0
+    if not report.is_file():
+        # pytest died before writing one; its exit code carries the failure.
+        print(f"{lane}: no junit report at {report}; nothing to assert")
+    else:
+        try:
+            code = _judge(report, lane, checked)
+        except ET.ParseError as exc:
+            # pytest killed mid-write leaves a truncated report. That is the
+            # timeout's failure, and pytest's own exit code already carries it.
+            print(
+                f"{lane}: junit report at {report} is incomplete ({exc}); "
+                f"nothing to assert"
+            )
+    return code
+
+
 def main(argv: list[str]) -> int:
     """Check the report and explain the verdict on stdout.
 
     Args:
-        argv: Command-line arguments after the program name: the report path
-            and the lane name used in the failure message.
+        argv: Command-line arguments after the program name: the report path,
+            the lane name used in the messages, and optionally `-` to read the
+            output of `live_recheck.py check` from standard input.
 
     Returns:
-        int: 0 when every backend the lane collected executed at least one
-            test, when every backend the report names is a declared
-            `_EXPECTED_EMPTY` exemption, and when the report is missing,
-            truncated, or empty; 1 when a backend outside `_EXPECTED_EMPTY`
-            contributed only skips, whether it sat beside passing neighbours
-            or the whole lane was skipped; 2 when `argv` is not the two
-            expected arguments.
+        int: 0 when nothing is ours to fix, or when there is no complete report
+            to judge; 1 for a failure of ours, a missing credential nobody
+            declared, or a backend that contributed only skips; 2 for any other
+            arguments.
     """
-    if len(argv) != 2:
-        print(f"usage: {Path(__file__).name} <report.xml> <lane-name>", file=sys.stderr)
-        return 2
-    report, lane = Path(argv[0]), argv[1]
-
-    # No report means pytest died before writing one; the caller already
-    # propagated that exit code, so do not second-guess it here.
-    if not report.is_file():
-        print(f"{lane}: no junit report at {report}; nothing to assert")
-        return 0
-
-    try:
-        collected, skipped = _totals(report)
-    except ET.ParseError as exc:
-        # pytest killed mid-write leaves a truncated report. That is the
-        # timeout's failure, not this lane's, and the caller's own exit code
-        # already carries it - failing here would blame the guard instead.
+    if len(argv) not in (2, 3) or argv[2:] not in ([], ["-"]):
         print(
-            f"{lane}: junit report at {report} is incomplete ({exc}); nothing to assert"
+            f"usage: {Path(__file__).name} <report.xml> <lane-name> [-]",
+            file=sys.stderr,
         )
-        return 0
-    if collected == 0:
-        print(f"{lane}: no tests collected; the exit-5 rule governs this case")
-        return 0
-    executed = collected - skipped
-    if executed > 0:
-        print(f"{lane}: {executed} of {collected} test(s) executed")
-
-        # A lane-level count only notices a *wholly* dead lane. A backend that
-        # went quiet inside a shared lane stays hidden behind its neighbours,
-        # which is exactly how CMEMS went unexercised. Check each separately.
-        try:
-            per_backend = _per_backend(report)
-            availability_only = _availability_only_backends(report)
-        except ET.ParseError:
-            # The report is re-read here, so a file still being written can
-            # fail this parse even though the first one succeeded. Same
-            # verdict as there: the caller's exit code carries the real
-            # failure, and the lane did execute tests.
-            return 0
-        # A backend that ran nothing is only "dead" when it was not configured.
-        # One whose every skip is an upstream-availability skip is
-        # reachable-but-down - a transient outage, not this repo's defect - so
-        # it is spared here, exactly like a declared `_EXPECTED_EMPTY` entry.
-        dead = sorted(
-            name
-            for name, (ran, skipped) in per_backend.items()
-            if name
-            and ran == 0
-            and skipped > 0
-            and name not in _EXPECTED_EMPTY
-            and name not in availability_only
-        )
-        if dead:
-            for name in dead:
-                print(
-                    f"::error::{lane}: backend '{name}' contributed only skips - "
-                    f"it exercised nothing while the rest of the lane passed. "
-                    f"Supply its credentials, or add it to _EXPECTED_EMPTY with "
-                    f"a reason.",
-                )
-            return 1
-        return 0
-
-    # A wholly-skipped lane is judged by the same exemptions: a dedicated lane
-    # holds one backend, so if that backend is declared empty the lane is too.
-    # Without this the exemption only reached shared lanes, and a lane devoted
-    # to an exempt backend still failed.
-    try:
-        present = {name for name in _per_backend(report) if name}
-    except ET.ParseError:
-        # Same truncated-report case the first parse already forgave; the
-        # caller's exit code carries the real failure.
-        return 0
-    if present and present <= set(_EXPECTED_EMPTY):
-        reasons = "; ".join(f"{n}: {_EXPECTED_EMPTY[n]}" for n in sorted(present))
-        print(f"{lane}: every backend present is a declared exemption ({reasons})")
-        return 0
-
-    print(
-        f"::error::{lane}: all {collected} collected test(s) skipped - this lane "
-        f"exercised nothing and would otherwise report success. Supply the "
-        f"lane's credentials, or mark it as legitimately empty.",
-    )
-    return 1
+        code = 2
+    else:
+        checked = _read_checked(sys.stdin.read()) if len(argv) == 3 else {}
+        code = _judge_file(Path(argv[0]), argv[1], checked)
+    return code
 
 
 if __name__ == "__main__":

@@ -15,8 +15,7 @@ tiny ROI and reformatted to GeoTIFF, then checks the customised raster opens
 with pyramids and that no customisation is left behind (quota hygiene). A
 Data Store download `403` inside Data Tailor means the account has valid
 credentials but is not authorised to download that collection (accept the
-licence in the EUMETSAT portal) — an account-side configuration, not a code
-regression, so it is reported as a skip.
+licence in the EUMETSAT portal); the test fails, because only we can do that.
 """
 
 from __future__ import annotations
@@ -37,17 +36,7 @@ _HAVE_CREDS = bool(
 
 # OLCI L1 EFR has a short latency; probe a couple of days back so the window
 # is comfortably populated regardless of the exact run time.
-_PROBE_DATE = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=3)).strftime(
-    "%Y-%m-%d"
-)
-
-#: Substrings marking a Data Store download refusal (account not authorised).
-_NOT_AUTHORISED = (
-    "403",
-    "Unauthorised",
-    "Unauthorized",
-    "error downloading from the Data Store",
-)
+_PROBE_DATE = (dt.datetime.now(dt.UTC) - dt.timedelta(days=3)).strftime("%Y-%m-%d")
 
 
 class _RecordSubmitted:
@@ -76,18 +65,19 @@ class _RecordSubmitted:
 
 @pytest.mark.e2e
 @pytest.mark.eumetsat
-@pytest.mark.skipif(
-    not _HAVE_CREDS,
+@pytest.mark.requires_credentials(
+    _HAVE_CREDS,
     reason="set EUMETSAT_CONSUMER_KEY / EUMETSAT_CONSUMER_SECRET to run live EUMETSAT e2e tests",
 )
 class TestEumetsatDataTailorLive:
     """Submit one live customisation and read the customised GeoTIFF back."""
 
+    # Data Tailor queues the job: 30 minutes is normal, 48 the longest pass.
+    @pytest.mark.timeout(3000)
     def test_tailor_one_customisation_roundtrip(self, tmp_path: Path, monkeypatch):
         """A live `tailor=` request customises to GeoTIFF, opens, and cleans up.
 
-        Skips (not fails) when the account is not download-authorised, so the
-        gate is green on a valid-but-unlicensed key.
+        An account that has not accepted the collection licence fails here.
         """
         el = EarthLens(
             data_source="eumetsat",
@@ -113,20 +103,12 @@ class TestEumetsatDataTailorLive:
             _RecordSubmitted(type(backend)._submit_customisation, submitted),
         )
 
-        try:
-            paths = el.download(
-                progress_bar=False,
-                tailor=TailorConfig(
-                    format="geotiff", crs="geographic", bbox=(-1.0, 50.0, 1.0, 52.0)
-                ),
-            )
-        except Exception as exc:  # noqa: BLE001 - classify a download 403 as a skip
-            if any(marker in str(exc) for marker in _NOT_AUTHORISED):
-                pytest.skip(
-                    "credentials are valid but the account is not authorised to "
-                    f"download this collection (accept the licence): {exc}"
-                )
-            raise
+        paths = el.download(
+            progress_bar=False,
+            tailor=TailorConfig(
+                format="geotiff", crs="geographic", bbox=(-1.0, 50.0, 1.0, 52.0)
+            ),
+        )
 
         assert paths, "tailor download returned no paths"
         assert paths[0].exists() and paths[0].stat().st_size > 0

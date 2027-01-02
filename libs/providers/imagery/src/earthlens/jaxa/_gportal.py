@@ -99,7 +99,7 @@ class GportalUnavailableError(UpstreamUnavailableError):
     neither is a local filesystem error while writing the download (disk full /
     permission denied) — both propagate raw. Raised in its place so a caller — a
     live `e2e` test especially — can tell a transient JAXA outage from a genuine
-    request error and skip rather than fail. Carries the originating HTTP
+    request error. Carries the originating HTTP
     `status_code` when one is discernible from the chained exception (the SFTP
     path has none, so it is `None` there).
 

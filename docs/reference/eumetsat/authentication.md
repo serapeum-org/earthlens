@@ -94,4 +94,4 @@ A missing extra surfaces as a friendly `ImportError` naming
 
 The live end-to-end test and the `e2e-eumetsat` GitHub Actions lane read
 the `EUMETSAT_CONSUMER_KEY` / `EUMETSAT_CONSUMER_SECRET` repository
-secrets and skip cleanly when they are unset.
+secrets and report `NO CREDENTIALS` when they are unset, which fails the lane.

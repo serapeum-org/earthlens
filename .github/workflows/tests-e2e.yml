@@ -12,7 +12,7 @@ name: Tests - E2E (full live sweep on merge)
 # dedicated job collected all six members — ~9,400 tests — to execute about
 # seven). Delegating removes the second definition rather than re-syncing it:
 # the lanes, their extras, their timeouts, the `--junitxml` + assert_tests_ran
-# guard and the `allow_empty` / `allow_all_skipped` declarations now have one
+# check and the `allow_empty` declaration now have one
 # home, and `run_all: true` is the only thing this file says that a PR run
 # does not.
 #
@@ -48,19 +48,30 @@ jobs:
   # collected behind it down with it, silently (#925). Lane-level splitting
   # inside each theme bounds the blast radius further still.
   core:
+    permissions:
+      contents: read
+      actions: read # the history of the live tests
     uses: ./.github/workflows/tests-e2e-core.yml
     with:
       run_all: true
     secrets: inherit
 
   atmosphere:
+    permissions:
+      contents: read
+      actions: read # the history of the live tests
     uses: ./.github/workflows/tests-e2e-reusable.yml
     with:
       theme: atmosphere
+      # As its own caller does: the ECMWF feeds are throttled and slow.
+      timeout_minutes: 180
       run_all: true
     secrets: inherit
 
   ocean:
+    permissions:
+      contents: read
+      actions: read # the history of the live tests
     uses: ./.github/workflows/tests-e2e-reusable.yml
     with:
       theme: ocean
@@ -68,16 +79,22 @@ jobs:
     secrets: inherit
 
   imagery:
+    permissions:
+      contents: read
+      actions: read # the history of the live tests
     uses: ./.github/workflows/tests-e2e-reusable.yml
     with:
       theme: imagery
       # Imagery's lanes talk to the slowest hosts in the repo (EUMETSAT Data
       # Store, ASF, CDSE), which is why its caller raises the cap too.
-      timeout_minutes: 60
+      timeout_minutes: 120
       run_all: true
     secrets: inherit
 
   land:
+    permissions:
+      contents: read
+      actions: read # the history of the live tests
     uses: ./.github/workflows/tests-e2e-reusable.yml
     with:
       theme: land
@@ -85,11 +102,55 @@ jobs:
     secrets: inherit
 
   hazards:
+    permissions:
+      contents: read
+      actions: read # the history of the live tests
     uses: ./.github/workflows/tests-e2e-reusable.yml
     with:
       theme: hazards
       run_all: true
     secrets: inherit
+
+  # Pass on what this sweep learned: the last commit each live test passed on, and
+  # the first day it did not. The lanes of the next run, and of every pull request,
+  # read it to tell a server problem from a change of ours, and to show how long a
+  # problem has lasted. An artifact lives 90 days, and every sweep writes a new one.
+  history:
+    needs: [core, atmosphere, ocean, imagery, land, hazards]
+    permissions:
+      contents: read
+      actions: read # the previous history
+    if: ${{ always() && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Fetch the history so far
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python .github/scripts/live_recheck.py fetch "$RUNNER_TEMP/live-history.json"
+
+      - name: Collect the results of every lane
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          pattern: live-results-*
+          path: ${{ runner.temp }}/lanes
+          merge-multiple: true
+
+      - name: Add them to the history
+        run: |
+          shopt -s nullglob
+          python .github/scripts/live_recheck.py merge \
+            "$RUNNER_TEMP/live-history.json" live-history.json \
+            "$RUNNER_TEMP"/lanes/*.json --commit "$GITHUB_SHA"
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: live-history
+          path: live-history.json
+          overwrite: true
+          retention-days: 90
 
   # A lane whose upstream is chronically unreliable is marked `quarantined`
   # rather than deleted or left to redden its neighbours, which means nothing

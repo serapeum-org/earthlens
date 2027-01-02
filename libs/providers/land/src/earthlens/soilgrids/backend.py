@@ -285,7 +285,7 @@ class SoilGrids(AbstractDataSource):
             raise RuntimeError(
                 f"soilgrids: all {len(failed)} requested coverage(s) failed to "
                 f"fetch: {failed}."
-            )
+            ) from failures[0][1]
         if failed:
             logger.warning(
                 f"soilgrids: {len(failed)} of {len(products)} coverage(s) failed "

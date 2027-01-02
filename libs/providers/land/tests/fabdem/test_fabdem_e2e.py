@@ -21,7 +21,7 @@ import pytest
 
 from earthlens.biodiversity import LicenseWarning
 from earthlens.earthlens import EarthLens
-from earthlens.testing import skip_live_unavailable
+from earthlens.testing import raise_unavailable
 
 pytestmark = [pytest.mark.e2e, pytest.mark.slow, pytest.mark.fabdem]
 
@@ -46,9 +46,9 @@ def _bristol_reachable() -> bool:
 
 @pytest.fixture(autouse=True)
 def _skip_when_offline() -> None:
-    """Skip cleanly when the Bristol host is unreachable."""
+    """Report the outage when the Bristol host is unreachable."""
     if not _bristol_reachable():
-        skip_live_unavailable("Bristol data.bris.ac.uk unreachable (offline)")
+        raise_unavailable("Bristol data.bris.ac.uk unreachable (offline)")
 
 
 class TestFabdemLiveFetch:

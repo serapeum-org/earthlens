@@ -3,8 +3,8 @@
 Gated behind `-m e2e`. `TreeEnsemble` documents a majority vote with ties
 broken to the smallest label and says that is Earth Engine's own rule; Earth
 Engine documents the vote but not the tie-break, so only a live evaluation
-settles it. Needs `GEE_SERVICE_ACCOUNT` / `GEE_SERVICE_KEY` and skips cleanly
-without them. The request is a single one-point `classify` over
+settles it. Needs `GEE_SERVICE_ACCOUNT` / `GEE_SERVICE_KEY` and reports
+`NO CREDENTIALS` without them. The request is a single one-point `classify` over
 hand-written tree strings — no imagery, no assets, no queue.
 """
 
@@ -23,8 +23,8 @@ pytestmark = [pytest.mark.e2e]
 _SERVICE_ACCOUNT = os.environ.get("GEE_SERVICE_ACCOUNT")
 _SERVICE_KEY = os.environ.get("GEE_SERVICE_KEY")
 
-_skip_without_creds = pytest.mark.skipif(
-    not (_SERVICE_ACCOUNT and _SERVICE_KEY),
+_needs_gee_key = pytest.mark.requires_credentials(
+    bool(_SERVICE_ACCOUNT and _SERVICE_KEY),
     reason="GEE_SERVICE_ACCOUNT / GEE_SERVICE_KEY not set",
 )
 
@@ -70,7 +70,7 @@ def _local_vote(labels: list[int], value: float) -> float:
     return float(ensemble.predict([[value]])[0])
 
 
-@_skip_without_creds
+@_needs_gee_key
 @pytest.mark.parametrize(
     ("labels", "expected"),
     [
@@ -89,7 +89,7 @@ def test_earth_engine_breaks_a_tie_to_the_smallest_label(labels, expected):
     assert _ee_vote(labels, 0.2) == expected
 
 
-@_skip_without_creds
+@_needs_gee_key
 @pytest.mark.parametrize(
     "labels",
     [[1, 2], [2, 1], [3, 9], [5, 5, 8, 8], [0, 4], [7, 7, 9]],
@@ -100,7 +100,7 @@ def test_the_local_predictor_agrees_with_earth_engine(labels):
     assert _local_vote(labels, 0.2) == _ee_vote(labels, 0.2)
 
 
-@_skip_without_creds
+@_needs_gee_key
 def test_the_tie_break_does_not_depend_on_tree_order():
     """Swapping the members leaves the answer unchanged, so it is by label."""
     assert _ee_vote([9, 3], 0.2) == _ee_vote([3, 9], 0.2)

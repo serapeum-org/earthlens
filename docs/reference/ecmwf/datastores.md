@@ -123,11 +123,11 @@ malformed request only produces the same error three times:
 
 ```python
 from earthlens.core import EarthLens
-from earthlens.ecmwf import CadsUnavailableError
+from earthlens.ecmwf import CadsBlockedError
 
 try:
     paths = EarthLens(data_source="ecmwf", ...).download()
-except CadsUnavailableError as exc:
+except CadsBlockedError as exc:
     print(exc.status_code)   # 400, when the status is discernible
     # wait and retry — do not change the request
 ```
@@ -135,7 +135,8 @@ except CadsUnavailableError as exc:
 !!! warning "This raises even under `errors="ignore"`"
     The `errors=` policy absorbs a *per-variable* failure — that variable has no data for your window. A throttled
     store refused to serve **anything**, so honouring the policy would hand back an empty list and report an outage
-    as every variable being empty. `CadsUnavailableError` therefore propagates whatever `errors=` is set to.
+    as every variable being empty. `CadsBlockedError`, and its parent `CadsUnavailableError` for a store that
+    fails with a `5xx`, therefore propagate whatever `errors=` is set to.
 
     On the [raw-request passthrough](#download-anything--the-raw-request-passthrough) the policy never applies at
     all: that path is a single retrieve, so every error propagates and `errors=` is not consulted.

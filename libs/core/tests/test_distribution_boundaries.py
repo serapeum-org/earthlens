@@ -2539,14 +2539,15 @@ _NETWORK_CALLS: frozenset[str] = frozenset(
     }
 )
 
-#: Words that mark a skip reason as an *availability* skip. One of these in a
-#: bare `pytest.skip` is the bug this rule exists for: the two masked-lane
-#: guards read an unprefixed skip as "this backend was never configured", so an
-#: outage is reported as a missing credential and, beside passing neighbours,
-#: reddens the whole lane (issue in `planning/testing`, finding `C1`).
-_AVAILABILITY_WORDS = re.compile(
-    r"\b(unavailable|unreachable|offline|is down|not responding)\b", re.IGNORECASE
+#: Words that mark a skip reason as hiding a server problem or a missing key.
+#: `SKIPPED` says neither, so such a problem goes unnoticed for weeks (#1520).
+_HIDDEN_PROBLEM_WORDS = re.compile(
+    r"\b(unavailable|unreachable|offline|is down|not responding|credentials?)\b"
+    r"|[A-Z]_(API_)?(KEY|TOKEN|USERNAME|PASSWORD|SECRET)\b"
 )
+
+#: The two spellings of a skip that carry a reason.
+_SKIP_CALLS = frozenset({"pytest.skip", "pytest.mark.skipif"})
 
 
 def _test_modules() -> list[Path]:
@@ -2632,23 +2633,31 @@ def _import_time_probes(path: Path) -> tuple[tuple[int, str], ...]:
     return tuple(sorted(set(found)))
 
 
-@functools.cache
-def _unprefixed_availability_skips(path: Path) -> tuple[tuple[int, str], ...]:
-    """Return `(line, reason)` for every bare `pytest.skip` naming an outage."""
-    found: list[tuple[int, str]] = []
-    for node in ast.walk(ast.parse(_source_text(path))):
-        if not isinstance(node, ast.Call) or _dotted(node.func) != "pytest.skip":
+def _hidden_problems(tree: ast.AST) -> set[tuple[int, str]]:
+    """Return `(line, reason)` for every skip that names an outage or a key."""
+    found: set[tuple[int, str]] = set()
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call) or _dotted(node.func) not in _SKIP_CALLS:
             continue
-        if not node.args:
-            continue
+        # `skip(reason)` takes it first; `skipif(condition, reason=...)` by name.
+        told = [k.value for k in node.keywords if k.arg in ("reason", "msg")]
+        if _dotted(node.func) == "pytest.skip":
+            told += node.args[:1]
         text = " ".join(
             part.value
-            for part in ast.walk(node.args[0])
+            for value in told
+            for part in ast.walk(value)
             if isinstance(part, ast.Constant) and isinstance(part.value, str)
         )
-        if _AVAILABILITY_WORDS.search(text):
-            found.append((node.lineno, text.strip()))
-    return tuple(sorted(set(found)))
+        if _HIDDEN_PROBLEM_WORDS.search(text):
+            found.add((node.lineno, text.strip()))
+    return found
+
+
+@functools.cache
+def _skips_that_hide_a_problem(path: Path) -> tuple[tuple[int, str], ...]:
+    """Return the offending skips of one test module, in line order."""
+    return tuple(sorted(_hidden_problems(ast.parse(_source_text(path)))))
 
 
 class TestNoImportTimeNetworkProbes:
@@ -2696,35 +2705,44 @@ class TestNoImportTimeNetworkProbes:
         assert "_host_ok" in _networking_helpers(tree)
 
 
-class TestAvailabilitySkipsCarryTheGuardPrefix:
-    """An outage skips through the shared helpers, never a bare `pytest.skip`."""
+class TestLiveProblemsAreNamedNotSkipped:
+    """An outage or a missing key is reported by name, never as a bare skip."""
 
     @pytest.mark.parametrize("path", _TEST_MODULES, ids=_TEST_IDS)
-    def test_no_unprefixed_availability_skip(self, path):
-        """A skip that says "unavailable" must be one the guards can count."""
-        offenders = _unprefixed_availability_skips(path)
+    def test_no_skip_hides_a_server_or_a_key(self, path):
+        """`SKIPPED` says nothing about which of the two it was."""
+        offenders = _skips_that_hide_a_problem(path)
         assert not offenders, (
-            f"{path.name} skips for upstream availability without the guard prefix "
+            f"{path.name} skips for an outage or a missing key "
             f"{[f'line {line}: {reason!r}' for line, reason in offenders]}. "
-            "Use `earthlens.testing.skip_on_upstream(exc)` (classify and re-raise) "
-            "or `skip_live_unavailable(reason)`, so a masked lane is diagnosed as an "
-            "outage instead of a missing credential"
+            "Use `raise_upstream(exc)` or `raise_unavailable(reason)` from "
+            "`earthlens.testing` for a server, and "
+            "`@pytest.mark.requires_credentials(available, reason=...)` for a key"
         )
 
-    def test_the_rule_matches_the_idiom_it_retired(self):
-        """The detector fires on the exact spelling the migration removed."""
-        tree = ast.parse('pytest.skip(f"EMODnet WCS unavailable: {exc}")')
-        node = tree.body[0].value
-        text = " ".join(
-            part.value
-            for part in ast.walk(node.args[0])
-            if isinstance(part, ast.Constant) and isinstance(part.value, str)
-        )
-        assert _AVAILABILITY_WORDS.search(text)
+    @pytest.mark.parametrize(
+        "source",
+        [
+            'pytest.skip(f"EMODnet WCS unavailable: {exc}")',
+            'pytest.skip("needs $JAXA_PTREE_USERNAME")',
+            '@pytest.mark.skipif(not _KEY, reason="set AIRNOW_API_KEY to run")\ndef f(): ...',
+            '@pytest.mark.skipif(not _KEY, reason="no openEO credentials")\ndef f(): ...',
+        ],
+    )
+    def test_the_rule_sees_each_retired_spelling(self, source):
+        """The detector fires on every idiom the migration removed."""
+        assert _hidden_problems(ast.parse(source))
 
-    def test_the_rule_leaves_a_configuration_skip_alone(self):
-        """A missing credential is not an outage and must stay a plain skip."""
-        assert not _AVAILABILITY_WORDS.search("set AIRNOW_API_KEY to run live e2e")
+    @pytest.mark.parametrize(
+        "source",
+        [
+            '@pytest.mark.skipif(_MISSING, reason="needs pyrosm")\ndef f(): ...',
+            'pytest.skip("not supported on Windows")',
+        ],
+    )
+    def test_the_rule_leaves_other_skips_alone(self, source):
+        """A missing package or platform is still an ordinary skip."""
+        assert not _hidden_problems(ast.parse(source))
 
 
 #: Import roots that only exist when an optional extra is installed. Derived

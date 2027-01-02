@@ -2,13 +2,8 @@
 
 Hits the real Argo data services through `argopy` (open data, no
 credentials), so these are gated only on the `e2e` marker plus a network
-reachability skip (a default `pytest` run skips them). `argopy`
-realises some access paths through an xarray data-mode-merge step that is
-fragile against the installed xarray (the erddap region path can hit an
-`oindex` / `set_dims` error, and `.float()` / `.profile()` can crash in
-`transform_data_mode`); these env-specific SDK failures are treated as a
-skip, not a test failure — what is asserted is the earthlens contract
-(shape + columns) when `argopy` does return data.
+reachability check (a default `pytest` run skips them). What is asserted is the
+earthlens contract (shape + columns).
 
 Run with:
 
@@ -22,6 +17,7 @@ import pytest
 pytest.importorskip("argopy")
 
 from earthlens.earthlens import EarthLens  # noqa: E402
+from earthlens.testing import raise_unavailable  # noqa: E402
 
 pytestmark = [pytest.mark.e2e, pytest.mark.argo]
 
@@ -34,27 +30,10 @@ _END = "2020-01-31"
 #: A known long-running Argo float (WMO id) for the float-selector case.
 _FLOAT_WMO = "6902746"
 
-#: argopy realise failures that are environment / SDK-version artefacts —
-#: surfaced as a skip so the suite stays green where the SDK is flaky:
-#: `OSError` (network / transport), `RecursionError` (the `argovis` backend),
-#: and `AttributeError` (the documented `ScipyArrayWrapper.oindex` xarray
-#: skew). Deliberately excludes `KeyError` / `ValueError`, which our own
-#: backend could raise — those must fail the e2e, not be skipped.
-_SDK_SKIP = (OSError, RecursionError, AttributeError)
+_needs_host = pytest.mark.requires_host("erddap.ifremer.fr")
 
 
-_offline_skip = pytest.mark.requires_host("erddap.ifremer.fr")
-
-
-def _download_or_skip(backend) -> object:
-    """Run download(), skipping on env-specific argopy/network failures."""
-    try:
-        return backend.download()
-    except _SDK_SKIP as exc:  # pragma: no cover - depends on live SDK/env
-        pytest.skip(f"argopy realise failed (env/SDK artefact): {exc!r}")
-
-
-@_offline_skip
+@_needs_host
 def test_region_fetch_returns_profiles(tmp_path):
     """A live region fetch returns a non-empty profile frame with T/S columns."""
     backend = EarthLens(
@@ -67,14 +46,14 @@ def test_region_fetch_returns_profiles(tmp_path):
         path=str(tmp_path),
         source="gdac",
     )
-    df = _download_or_skip(backend)
+    df = backend.download()
     if df.empty:
-        pytest.skip("region matched no floats in this window")
+        raise_unavailable("Argo returned no floats for a window that has them")
     assert {"TEMP", "PSAL"} <= set(df.columns)
     assert (tmp_path / "argo_phy_region.csv").exists()
 
 
-@_offline_skip
+@_needs_host
 def test_float_fetch_returns_profiles(tmp_path):
     """A live float: fetch for a known WMO returns at least one profile."""
     backend = EarthLens(
@@ -87,7 +66,7 @@ def test_float_fetch_returns_profiles(tmp_path):
         path=str(tmp_path),
         source="gdac",
     )
-    df = _download_or_skip(backend)
+    df = backend.download()
     if df.empty:
-        pytest.skip("float returned no profiles")
+        raise_unavailable(f"Argo returned no profiles for float {_FLOAT_WMO}")
     assert len(df) >= 1

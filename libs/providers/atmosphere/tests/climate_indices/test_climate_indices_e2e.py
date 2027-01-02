@@ -2,7 +2,7 @@
 
 Hits the real NOAA PSL and KNMI Climate Explorer hosts. Both are open
 (no credentials), so these are gated only on the `e2e` marker plus a
-quick network-reachability skip (a default `pytest` run skips them).
+quick network-reachability check (a default `pytest` run skips them).
 
 Run with:
 

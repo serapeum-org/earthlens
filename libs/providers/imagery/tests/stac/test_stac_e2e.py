@@ -16,6 +16,7 @@ asset names that endpoint actually serves.
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 import numpy as np
@@ -79,13 +80,16 @@ class TestPlanetaryComputerE2E:
 
 @pytest.mark.stac
 @pytest.mark.e2e
+@pytest.mark.requires_credentials(
+    bool(os.environ.get("CDSE_S3_ACCESS_KEY") and os.environ.get("CDSE_S3_SECRET_KEY")),
+    reason="needs $CDSE_S3_ACCESS_KEY + $CDSE_S3_SECRET_KEY",
+)
 class TestCdseE2E:
     """Copernicus Data Space — S3-credentialled asset reads.
 
     Credentials come from `CDSE_S3_ACCESS_KEY` / `CDSE_S3_SECRET_KEY` in the
-    environment, but the `e2e` marker — not an env-var check — decides whether
-    this runs, so it executes under `-m e2e` and fails loudly (never skips
-    silently) if the live read breaks. The non-AWS `eodata` endpoint reads with
+    environment. Without them the result is `NO CREDENTIALS`, never a silent
+    skip, and a rejected key fails. The non-AWS `eodata` endpoint reads with
     the default multi-threaded workers: serapeum-org/pyramids#1348 (in
     pyramids-core >=0.71.0, under the pinned 0.75.0 floor) routes the custom
     endpoint to them.
@@ -140,6 +144,7 @@ class TestDeafricaE2E:
 
 @pytest.mark.stac
 @pytest.mark.e2e
+@pytest.mark.requires_host("https://explorer.dea.ga.gov.au/stac")
 class TestDeaE2E:
     """Digital Earth Australia — anonymous, ap-southeast-2."""
 

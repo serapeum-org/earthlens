@@ -1,7 +1,7 @@
 """Live end-to-end tests for the risk-indicators backend.
 
 Hits the real ThinkHazard! and INFORM (JRC) hosts — both public, gated only on
-the `e2e` marker plus a network-reachability skip — and the Global Forest Watch
+the `e2e` marker plus a network-reachability check — and the Global Forest Watch
 Data API, additionally gated on a `GFW_API_KEY` in the environment. A default
 `pytest` run skips them all.
 
@@ -14,8 +14,8 @@ in quick succession, and this module makes several contacts with it — the
 reachability probe at import, the results page, the workbook, then the API pulls.
 `HttpClient` retries a dropped connection at 1s and 2s, which covers it in
 practice; a drop that outlasts that budget surfaces as a transport error, which
-the shared `pytest_runtest_call` hook classifies as an availability skip rather
-than a failure. If it ever does turn flaky, merge the INFORM tests into one pull
+the shared rule in `earthlens.testing` reports as `UNAVAILABLE` rather than as a
+failure. If it ever does turn flaky, merge the INFORM tests into one pull
 per channel.
 
 Run with:
@@ -37,17 +37,16 @@ from earthlens.earthlens import EarthLens
 pytestmark = [pytest.mark.e2e, pytest.mark.risk_indicators]
 
 
-_thinkhazard_skip = pytest.mark.requires_host("thinkhazard.org")
-_inform_skip = pytest.mark.requires_host("drmkc.jrc.ec.europa.eu")
-#: The GFW gate is two separate things: a missing key is a configuration
-#: skip, an unreachable host an availability one, and only the second may
-#: carry the masked-lane prefix.
-_gfw_skip = pytest.mark.skipif(
-    not os.environ.get("GFW_API_KEY"), reason="GFW_API_KEY unset"
+_needs_thinkhazard = pytest.mark.requires_host("thinkhazard.org")
+_needs_inform = pytest.mark.requires_host("drmkc.jrc.ec.europa.eu")
+#: The GFW gate is two separate things: a missing key is ours to supply, an
+#: unreachable host is not, and each gets its own result.
+_needs_gfw_key = pytest.mark.requires_credentials(
+    bool(os.environ.get("GFW_API_KEY")), reason="GFW_API_KEY unset"
 )
 
 
-@_thinkhazard_skip
+@_needs_thinkhazard
 def test_thinkhazard_live(tmp_path: Path) -> None:
     """A live ThinkHazard pull for Kenya returns a river-flood hazard level."""
     df = EarthLens(
@@ -61,7 +60,7 @@ def test_thinkhazard_live(tmp_path: Path) -> None:
     assert df.iloc[0]["level"] in {"VLO", "LOW", "MED", "HIG"}
 
 
-@_thinkhazard_skip
+@_needs_thinkhazard
 def test_thinkhazard_all_live(tmp_path: Path) -> None:
     """A live all-hazards ThinkHazard pull returns the 11 hazards."""
     df = EarthLens(
@@ -73,7 +72,7 @@ def test_thinkhazard_all_live(tmp_path: Path) -> None:
     assert len(df) == 11
 
 
-@_inform_skip
+@_needs_inform
 def test_inform_live(tmp_path: Path) -> None:
     """A live INFORM pull for Kenya reads the current published release."""
     df = EarthLens(
@@ -92,7 +91,7 @@ def test_inform_live(tmp_path: Path) -> None:
     assert int(df.iloc[0]["validity_year"]) >= 2026
 
 
-@_inform_skip
+@_needs_inform
 def test_inform_api_live(tmp_path: Path) -> None:
     """The API channel still answers, from the workflow the catalog pins."""
     df = EarthLens(
@@ -109,7 +108,7 @@ def test_inform_api_live(tmp_path: Path) -> None:
     assert df.iloc[0]["source"] == "api"
 
 
-@_inform_skip
+@_needs_inform
 def test_inform_climate_risk_live(tmp_path: Path) -> None:
     """A live INFORM climate-change pull for Kenya returns the 2050 projection."""
     df = EarthLens(
@@ -126,7 +125,7 @@ def test_inform_climate_risk_live(tmp_path: Path) -> None:
     assert int(df.iloc[0]["workflow_id"]) == 451
 
 
-@_gfw_skip
+@_needs_gfw_key
 @pytest.mark.requires_host("data-api.globalforestwatch.org")
 def test_gfw_tree_cover_loss_live(tmp_path: Path) -> None:
     """A live GFW tree-cover-loss query for Kenya returns per-year loss rows."""
@@ -140,7 +139,7 @@ def test_gfw_tree_cover_loss_live(tmp_path: Path) -> None:
     assert "umd_tree_cover_loss__year" in df.columns
 
 
-@_gfw_skip
+@_needs_gfw_key
 @pytest.mark.requires_host("data-api.globalforestwatch.org")
 def test_gfw_admin_boundary_live(tmp_path: Path) -> None:
     """A live GFW geostore pull for Kenya returns an admin-boundary FeatureCollection."""

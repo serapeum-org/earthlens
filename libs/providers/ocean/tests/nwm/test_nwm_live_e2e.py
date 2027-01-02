@@ -20,7 +20,7 @@ import pytest
 from earthlens.cli.adapter import list_backends
 from earthlens.cli.refresh import audit_one, refresh_one
 from earthlens.cli.validate import validate_one
-from earthlens.testing import skip_on_upstream
+from earthlens.testing import raise_upstream
 
 pytestmark = [pytest.mark.e2e, pytest.mark.cli, pytest.mark.nwm]
 
@@ -40,7 +40,7 @@ def _require_ok(outcome: Any) -> None:
     availability rule never sees it unless the test passes it on.
     """
     if outcome.status == "error":
-        skip_on_upstream(RuntimeError(outcome.detail))
+        raise_upstream(RuntimeError(outcome.detail))
     assert outcome.status == "ok", outcome.detail
 
 

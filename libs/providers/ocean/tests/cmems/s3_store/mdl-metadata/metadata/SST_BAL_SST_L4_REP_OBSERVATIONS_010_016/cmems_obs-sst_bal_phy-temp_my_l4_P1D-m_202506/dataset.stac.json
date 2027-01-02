@@ -246,7 +246,7 @@
     },
     "admp_in_preparation": false,
     "admp_released_date": "2025-06-25T13:00:00.000Z",
-    "admp_retired_date": "2026-11-24T13:00:00.000Z",
+    "admp_retired_date": null,
     "admp_title": "All data",
     "admp_updated": "2026-10-14T07:38:39.833323Z",
     "admp_sample_period": "day",

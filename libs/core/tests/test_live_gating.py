@@ -1,21 +1,17 @@
-"""Tests for the shared live-test gates: reachability, quarantine and re-raise."""
+"""Tests for the shared live-test gates: reachability and quarantine."""
 
 from __future__ import annotations
 
 import subprocess
 import sys
 import textwrap
+from functools import partial
 from pathlib import Path
 
 import pytest
 
-from earthlens.testing import (
-    _LIVE_SKIP_PREFIX,
-    _live,
-    require_reachable,
-    reset_reachability_cache,
-    skip_on_upstream,
-)
+from earthlens.base import UpstreamUnavailableError
+from earthlens.testing import _live, require_reachable, reset_reachability_cache
 
 
 @pytest.fixture(autouse=True)
@@ -32,13 +28,11 @@ def test_require_reachable_passes_a_reachable_target() -> None:
     require_reachable("example.org")
 
 
-def test_require_reachable_skips_with_the_guard_prefix() -> None:
-    """An unreachable target skips with the prefix both masked-lane guards read."""
+def test_require_reachable_names_the_outage() -> None:
+    """An unreachable target raises the shared outage error, never a skip."""
     reset_reachability_cache({"example.org": "example.org unreachable (OSError)"})
-    with pytest.raises(pytest.skip.Exception) as excinfo:
+    with pytest.raises(UpstreamUnavailableError, match="example.org unreachable"):
         require_reachable("example.org")
-    assert str(excinfo.value).startswith(_LIVE_SKIP_PREFIX), str(excinfo.value)
-    assert "example.org unreachable" in str(excinfo.value)
 
 
 def test_require_reachable_probes_each_target_once(
@@ -74,20 +68,27 @@ def test_probe_uses_a_tcp_connect_for_a_bare_host(
     assert seen == [("example.org", 443), ("example.org", 8080)], seen
 
 
-def test_probe_uses_head_for_a_url(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A URL target is probed with `HEAD`, following redirects."""
+def _answer_and_note(seen, answer, url, **kwargs):
+    """Stand in for `requests.get`: note the call and return the answer."""
+    seen.update({"url": url, **kwargs})
+    return answer
+
+
+def test_probe_does_not_read_the_body_of_a_healthy_url(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A URL is probed with a streamed `GET`, which is closed unread."""
     import requests
 
     seen: dict[str, object] = {}
 
-    def _fake_head(url, **kwargs):
-        seen.update({"url": url, **kwargs})
-        return object()
-
-    monkeypatch.setattr(requests, "head", _fake_head)
+    answer = requests.Response()
+    monkeypatch.setattr(answer, "close", lambda: seen.update(closed=True))
+    monkeypatch.setattr(requests, "get", partial(_answer_and_note, seen, answer))
     assert _live._probe("https://example.org/api", 3.0) is None
     assert seen["url"] == "https://example.org/api"
-    assert seen["allow_redirects"] is True
+    assert seen["stream"] is True
+    assert seen["closed"] is True
     assert seen["timeout"] == 3.0
 
 
@@ -113,23 +114,6 @@ def test_probe_reraises_a_blocked_socket(monkeypatch: pytest.MonkeyPatch) -> Non
     monkeypatch.setattr(_live.socket, "create_connection", _blocked)
     with pytest.raises(SocketConnectBlockedError):
         _live._probe("example.org", 1.0)
-
-
-def test_skip_on_upstream_skips_an_availability_failure() -> None:
-    """A 503 becomes a prefixed skip rather than a lane failure."""
-    import requests
-
-    dropped = requests.ConnectionError("boom")
-    with pytest.raises(pytest.skip.Exception) as excinfo:
-        skip_on_upstream(dropped)
-    assert str(excinfo.value).startswith(_LIVE_SKIP_PREFIX), str(excinfo.value)
-
-
-def test_skip_on_upstream_reraises_a_real_failure() -> None:
-    """A request-shaping error stays the failure it is."""
-    real_failure = ValueError("bad bbox")
-    with pytest.raises(ValueError, match="bad bbox"):
-        skip_on_upstream(real_failure)
 
 
 def _run_lane(
@@ -168,29 +152,6 @@ def _run_lane(
         capture_output=True,
         text=True,
     )
-
-
-@pytest.mark.slow
-def test_requires_host_marker_skips_at_run_time(tmp_path: Path) -> None:
-    """The marker gate probes when the test runs, and the skip carries the prefix."""
-    result = _run_lane(
-        tmp_path,
-        """
-        import pytest
-        from earthlens.testing import reset_reachability_cache
-
-        reset_reachability_cache({"down.invalid": "down.invalid unreachable"})
-
-        @pytest.mark.e2e
-        @pytest.mark.requires_host("down.invalid")
-        def test_gated():
-            raise AssertionError("must not run")
-        """,
-    )
-    # One availability skip and no pass is a wholly masked lane, which the
-    # session guard fails on purpose — that it fired proves the prefix landed.
-    assert "live e2e skipped" in result.stdout, result.stdout
-    assert "wholly masked" in result.stdout, result.stdout
 
 
 @pytest.mark.slow

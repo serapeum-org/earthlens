@@ -16,7 +16,11 @@ from typing import Any
 
 from loguru import logger
 
-from earthlens.base import UpstreamUnavailableError, http_status
+from earthlens.base import (
+    UpstreamBlockedError,
+    UpstreamUnavailableError,
+    http_status,
+)
 from earthlens.ecmwf.endpoints import endpoint_url
 
 
@@ -82,38 +86,57 @@ def endpoint_for(dataset: str) -> str:
 
 
 class CadsUnavailableError(UpstreamUnavailableError):
-    """A CADS store refused the retrieve after the backend's retries.
+    """A CADS store did not serve the retrieve after the backend's retries.
 
-    Raised when a store rejects a request for a reason that is the *service*,
-    not the request: the per-dataset queue limit every CADS instance enforces
-    per account. The store accepts the job and then rejects it with
-    `Number queued requests for this dataset is temporarily limited`, which is
-    transient — a different day, or a quieter account, and the identical request
-    succeeds. Carries the originating HTTP `status_code` when one is
-    discernible, so a caller — a live e2e test especially — can tell a throttled
-    store apart from a genuine request error and skip rather than fail.
+    Raised when a store fails for a reason that is the *service*, not the
+    request: a `5xx`, or a retrieve that reported success and wrote nothing. Its
+    subclass `CadsBlockedError` is the common case of a full queue, so
+    `except CadsUnavailableError` covers both. Carries the originating HTTP
+    `status_code` when one is discernible, so a caller can tell a store that
+    cannot serve apart from a genuine request error.
 
     Examples:
         - The typed error carries the status a caller branches on:
             ```python
             >>> from earthlens.ecmwf import CadsUnavailableError
-            >>> err = CadsUnavailableError("ECDS is throttling", status_code=400)
+            >>> err = CadsUnavailableError("ECDS answered 503", status_code=503)
             >>> err.status_code
-            400
+            503
             >>> str(err)
-            'ECDS is throttling'
+            'ECDS answered 503'
 
             ```
-        - A refusal with no discernible status carries `None`:
+        - A failure with no discernible status carries `None`:
             ```python
             >>> from earthlens.ecmwf import CadsUnavailableError
-            >>> CadsUnavailableError("queue limited").status_code is None
+            >>> CadsUnavailableError("wrote no file").status_code is None
             True
 
             ```
 
-    The `(message, status_code)` constructor is inherited from
-    `UpstreamUnavailableError`.
+    The `(message, status_code)` constructor is inherited from `UpstreamError`.
+    """
+
+
+class CadsBlockedError(UpstreamBlockedError, CadsUnavailableError):
+    """A CADS store limits this account and kept refusing the retrieve.
+
+    Every CADS instance enforces a queue limit per dataset and account. The store
+    accepts the job and then rejects it with `Number queued requests for this
+    dataset is temporarily limited`. That clears by itself: on a quieter account,
+    or a different day, the identical request succeeds.
+
+    Examples:
+        - It names the block, and the older class still catches it:
+            ```python
+            >>> from earthlens.ecmwf import CadsBlockedError, CadsUnavailableError
+            >>> try:
+            ...     raise CadsBlockedError("the queue is full", status_code=400)
+            ... except CadsUnavailableError as exc:
+            ...     print(exc.kind, "-", exc)
+            blocked - the queue is full
+
+            ```
     """
 
 
@@ -261,8 +284,8 @@ def _retrieve_with_retry(
     * **licence not accepted** - permanent until the user ticks the licence, so
       it is rewritten into a `PermissionError` naming the dataset page.
     * **queue limit** - transient, so it is retried with an exponential wait and,
-      if it outlives the attempts, raised as `CadsUnavailableError` so a
-      caller can skip rather than fail.
+      if it outlives the attempts, raised as `CadsBlockedError`. A `5xx` is
+      retried the same way and raised as `CadsUnavailableError`.
 
     Anything else propagates untouched: a malformed request must fail fast, not
     be retried into the same error three times.
@@ -279,7 +302,8 @@ def _retrieve_with_retry(
 
     Raises:
         PermissionError: The dataset's licence has not been accepted.
-        CadsUnavailableError: The store kept refusing the job on its queue limit.
+        CadsBlockedError: The store kept refusing the job on its queue limit.
+        CadsUnavailableError: The store kept failing with a `5xx`, or wrote no file.
     """
     # Retrieve into a sidecar and move it into place, per the repo's atomic
     # download contract: writing straight to `target` truncates a pre-existing
@@ -302,10 +326,18 @@ def _retrieve_with_retry(
             # bytes just downloaded.
             _commit_download(part, target, dataset, endpoint)
             return
-    raise CadsUnavailableError(
+    status = _status_of(last) if last is not None else None
+    if status is not None and status >= 500:
+        raise CadsUnavailableError(
+            f"{endpoint.upper()} failed to serve {dataset!r} in {CADS_MAX_ATTEMPTS} "
+            f"attempts. This is temporary - retry later rather than changing the "
+            f"request. Upstream said: {last}",
+            status_code=status,
+        )
+    raise CadsBlockedError(
         f"{endpoint.upper()} refused {dataset!r} after {CADS_MAX_ATTEMPTS} "
         f"attempts: the per-dataset queue limit is in force for this account. "
         f"This is temporary - retry later rather than changing the request. "
         f"Upstream said: {last}",
-        status_code=_status_of(last) if last is not None else None,
+        status_code=status,
     )

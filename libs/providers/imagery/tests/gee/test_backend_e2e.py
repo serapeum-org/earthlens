@@ -4,9 +4,8 @@ Gated behind `-m e2e` (the file lives under `tests/gee/`, so the
 package conftest also tags it `@pytest.mark.gee`). It needs real
 service-account credentials in the environment — `GEE_SERVICE_ACCOUNT`
 (the service-account email) and `GEE_SERVICE_KEY` (a path to the JSON
-key file, or the key's JSON content) — and skips cleanly when they are
-absent, so contributors without credentials (and fork PRs) are not
-affected. The request is deliberately tiny: a single `USGS/SRTMGL1_003`
+key file, or the key's JSON content) — and reports `NO CREDENTIALS`
+when they are absent. The request is deliberately tiny: a single `USGS/SRTMGL1_003`
 (SRTM elevation) tile over a ~0.05°×0.05° box at 90 m — a few KB, no
 queue.
 """
@@ -28,8 +27,8 @@ pytestmark = [pytest.mark.e2e]
 _SERVICE_ACCOUNT = os.environ.get("GEE_SERVICE_ACCOUNT")
 _SERVICE_KEY = os.environ.get("GEE_SERVICE_KEY")
 
-_skip_without_creds = pytest.mark.skipif(
-    not (_SERVICE_ACCOUNT and _SERVICE_KEY),
+_needs_gee_key = pytest.mark.requires_credentials(
+    bool(_SERVICE_ACCOUNT and _SERVICE_KEY),
     reason="GEE_SERVICE_ACCOUNT / GEE_SERVICE_KEY not set",
 )
 
@@ -43,7 +42,7 @@ _skip_without_dask = pytest.mark.skipif(
 )
 
 
-@_skip_without_creds
+@_needs_gee_key
 def test_live_srtm_download(tmp_path):
     """Download one tiny SRTM tile from Earth Engine via the facade."""
     el = EarthLens(
@@ -190,7 +189,7 @@ def _open_raster(path):
     return values, raster.epsg, raster.total_bounds
 
 
-@_skip_without_creds
+@_needs_gee_key
 @pytest.mark.skipif(
     not eedai_available(), reason="the [eedai] extra (pyramids-eo) is not installed"
 )
@@ -245,7 +244,7 @@ def test_live_srtm_eedai_matches_ee(tmp_path):
         )
 
 
-@_skip_without_creds
+@_needs_gee_key
 @pytest.mark.skipif(
     not eedai_available(), reason="the [eedai] extra (pyramids-eo) is not installed"
 )
@@ -300,7 +299,7 @@ def test_live_srtm_tiled_read_matches_single_pass(tmp_path, monkeypatch):
     ), "the tiled mosaic differs from the single-pass read"
 
 
-@_skip_without_creds
+@_needs_gee_key
 @pytest.mark.skipif(
     not eedai_available(), reason="the [eedai] extra (pyramids-eo) is not installed"
 )
@@ -371,7 +370,7 @@ def _download_pinned(tmp_path, label, lon_min, crs_transform, engine="pixels"):
     return paths[0]
 
 
-@_skip_without_creds
+@_needs_gee_key
 def test_live_srtm_pixels_matches_ee(tmp_path):
     """`computePixels` returns the same elevations as `getDownloadURL`.
 
@@ -408,7 +407,7 @@ def test_live_srtm_pixels_matches_ee(tmp_path):
         )
 
 
-@_skip_without_creds
+@_needs_gee_key
 def test_live_pixels_composites_server_side(tmp_path):
     """A reduced collection through `computePixels` matches Earth Engine's reduce.
 
@@ -442,7 +441,7 @@ def test_live_pixels_composites_server_side(tmp_path):
         )
 
 
-@_skip_without_creds
+@_needs_gee_key
 def test_live_high_volume_endpoint_serves_the_same_request(tmp_path):
     """The high-volume host is a host, not a different answer.
 
@@ -476,7 +475,7 @@ def test_live_high_volume_endpoint_serves_the_same_request(tmp_path):
     )
 
 
-@_skip_without_creds
+@_needs_gee_key
 @pytest.mark.parametrize("engine", ["pixels", "ee"])
 def test_live_pinned_grids_share_their_pixel_boundaries(tmp_path, engine):
     """Two different AOIs, one `crs_transform`, one grid.
@@ -541,7 +540,7 @@ def _download_wide_strip(tmp_path, engine: str, **overrides):
     return paths[0]
 
 
-@_skip_without_creds
+@_needs_gee_key
 def test_live_pixels_is_capped_per_axis_like_the_thumbnail_path(tmp_path):
     """Earth Engine caps a `computePixels` grid too, and this is the evidence.
 
@@ -554,7 +553,7 @@ def test_live_pixels_is_capped_per_axis_like_the_thumbnail_path(tmp_path):
         _download_wide_strip(tmp_path, "pixels")
 
 
-@_skip_without_creds
+@_needs_gee_key
 def test_live_pixels_serves_that_request_when_it_may_split_it(tmp_path):
     """And with `auto_split=True` the oversize composite does succeed.
 
@@ -576,7 +575,7 @@ def test_live_pixels_serves_that_request_when_it_may_split_it(tmp_path):
     assert np.isfinite(values).any(), "the mosaic has no valid pixels"
 
 
-@_skip_without_creds
+@_needs_gee_key
 def test_live_get_download_url_still_refuses_that_request(tmp_path):
     """The other half: the cap is real, and `auto_split=False` still reports it.
 
@@ -587,7 +586,7 @@ def test_live_get_download_url_still_refuses_that_request(tmp_path):
         _download_wide_strip(tmp_path, "ee")
 
 
-@_skip_without_creds
+@_needs_gee_key
 def test_live_a_materialised_download_stacks_into_a_datacube(tmp_path):
     """Task 1.8's `.collection()`, against real rasters.
 
@@ -615,7 +614,7 @@ def test_live_a_materialised_download_stacks_into_a_datacube(tmp_path):
         result.close()
 
 
-@_skip_without_creds
+@_needs_gee_key
 def test_live_nodata_reaches_the_pixels_and_the_declaration(tmp_path):
     """`nodata=` is honoured end to end, which it was not when it shipped.
 
@@ -680,7 +679,7 @@ def _download_chirps(tmp_path, engine: str):
     return paths[0]
 
 
-@_skip_without_creds
+@_needs_gee_key
 @pytest.mark.skipif(
     not eedai_available(), reason="the [eedai] extra (pyramids-eo) is not installed"
 )
@@ -724,7 +723,7 @@ def test_live_chirps_collection_eedai_matches_ee(tmp_path):
         )
 
 
-@_skip_without_creds
+@_needs_gee_key
 @pytest.mark.skipif(
     not eedai_available(), reason="the [eedai] extra (pyramids-eo) is not installed"
 )
@@ -763,7 +762,7 @@ def test_live_property_filter_narrows_the_selection_through_the_backend(
     )
 
 
-@_skip_without_creds
+@_needs_gee_key
 @pytest.mark.skipif(
     not eedai_available(), reason="the [eedai] extra (pyramids-eo) is not installed"
 )
@@ -828,7 +827,7 @@ def _rising_scene(value, date):
     )
 
 
-@_skip_without_creds
+@_needs_gee_key
 @pytest.mark.parametrize("reducer_name", ["trend", "sens_slope"])
 def test_live_trend_is_positive_over_a_rising_stack(reducer_name):
     """The EE trend path fits a real slope over time: a rising stack is positive."""

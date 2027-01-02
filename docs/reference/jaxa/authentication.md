@@ -96,7 +96,8 @@ secrets `GPORTAL_USERNAME` / `GPORTAL_PASSWORD` and, for P-Tree,
 `JAXA_PTREE_USERNAME` / `JAXA_PTREE_PASSWORD`) and export them into the
 job environment. The backend picks them up via the env-var path with no
 code change. The gated live e2e tests under
-`pytest -m "jaxa and e2e"` skip cleanly when either pair is absent.
+`pytest -m "jaxa and e2e"` report `NO CREDENTIALS` when either pair is
+absent.
 
 ## 4a. Register a free P-Tree account (Himawari)
 

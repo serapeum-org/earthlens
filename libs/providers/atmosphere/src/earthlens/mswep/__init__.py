@@ -84,6 +84,7 @@ from earthlens.mswep.catalog import (
 from earthlens.mswep.drive import (
     DownloadQuotaExceededError,
     DriveTransportError,
+    DriveUnavailableError,
     RateLimitedError,
 )
 
@@ -95,6 +96,7 @@ __all__ = [
     "DRIVE_SCOPE",
     "DownloadQuotaExceededError",
     "DriveTransportError",
+    "DriveUnavailableError",
     "GaugeMetadata",
     "GaugeMetadataFile",
     "MSWEP",

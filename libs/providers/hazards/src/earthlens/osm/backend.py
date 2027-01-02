@@ -63,6 +63,7 @@ from earthlens.base.http import DEFAULT_TIMEOUT, HttpClient
 from earthlens.config import cache_dir
 from earthlens.osm._helpers import (
     LicenseWarning,
+    OhsomeBlockedError,
     OhsomeResponseError,
     OhsomeUnavailableError,
     bbox_swne,
@@ -736,8 +737,8 @@ class OSM(AbstractDataSource):
             exc: The exception raised by the ohsome SDK call.
 
         Raises:
-            OhsomeUnavailableError: On a public-endpoint throttle/block (`403` /
-                `429`) or a transient server-side outage (`5xx`).
+            OhsomeBlockedError: On a public-endpoint throttle/block (`403` / `429`).
+            OhsomeUnavailableError: On a transient server-side outage (`5xx`).
             OhsomeResponseError: On any other non-JSON response body.
         """
         status = ohsome_http_status(exc)
@@ -770,7 +771,7 @@ class OSM(AbstractDataSource):
         )
 
         if status == 403:
-            raise OhsomeUnavailableError(
+            raise OhsomeBlockedError(
                 "ohsome refused the elements/geometry request with HTTP 403. "
                 "api.ohsome.org is a public, keyless endpoint, so this is its "
                 "front proxy blocking or throttling this client (an IP / "
@@ -782,7 +783,7 @@ class OSM(AbstractDataSource):
                 body_preview=body_preview,
             ) from exc
         if status == 429:
-            raise OhsomeUnavailableError(
+            raise OhsomeBlockedError(
                 "ohsome refused the elements/geometry request with HTTP 429 (Too "
                 "Many Requests) after automatic retries. api.ohsome.org is "
                 "rate-limiting this client; wait before retrying, or reduce the "

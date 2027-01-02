@@ -107,6 +107,8 @@ def _fetch(dataset, variable, start, end, resolution, tmp_path, runner, budget_s
 class TestEcdsE2E:
     """Live retrieves on the ECDS endpoint."""
 
+    # Its own 1800s budget below, plus the time to give up cleanly.
+    @pytest.mark.timeout(1900)
     def test_live_tigge_returns_2m_temperature(self, tmp_path, download_within_budget):
         """A one-day TIGGE control forecast returns the `t2m` field.
 

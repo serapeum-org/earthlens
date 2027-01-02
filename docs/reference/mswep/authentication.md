@@ -103,7 +103,7 @@ lens = EarthLens(
 print(lens.download())   # -> [PosixPath('out/MSWEP_V316_test/Past/Daily/2020116.nc')]
 ```
 
-Or run the gated live tests, which skip cleanly when nothing is configured:
+Or run the live tests, which report `NO CREDENTIALS` when nothing is configured:
 
 ```bash
 MSWEP_DRIVE_FOLDER=<folder-id> pytest -m "e2e and mswep"

@@ -25,7 +25,7 @@ import numpy as np
 import pytest
 
 from earthlens.earthlens import EarthLens
-from earthlens.testing import skip_live_unavailable
+from earthlens.testing import raise_unavailable
 
 pytestmark = [pytest.mark.e2e, pytest.mark.solar_wind_atlas]
 
@@ -60,9 +60,9 @@ class TestWindAtlasLiveFetch:
 
     @pytest.fixture(autouse=True)
     def _skip_when_offline(self) -> None:
-        """Skip cleanly when the figshare download host is unreachable."""
+        """Report the outage when the figshare download host is unreachable."""
         if not _reachable("https://ndownloader.figshare.com/files/17247017"):
-            skip_live_unavailable("figshare unreachable (offline)")
+            raise_unavailable("figshare unreachable (offline)")
 
     def test_wind_100m_windowed_subset(self, tmp_path: Path) -> None:
         """A small wind_100m window lands one GeoTIFF of plausible wind speeds."""
@@ -86,13 +86,13 @@ class TestSolarAtlasLiveFetch:
 
     @pytest.fixture(autouse=True)
     def _skip_when_offline(self) -> None:
-        """Skip cleanly when the Global Solar Atlas host is unreachable."""
+        """Report the outage when the Global Solar Atlas host is unreachable."""
         url = (
             "https://api.globalsolaratlas.info/download/World/"
             "World_GHI_GISdata_LTAy_AvgDailyTotals_GlobalSolarAtlas-v2_GEOTIFF.zip"
         )
         if not _reachable(url):
-            skip_live_unavailable("Global Solar Atlas host unreachable (offline)")
+            raise_unavailable("Global Solar Atlas host unreachable (offline)")
 
     def test_ghi_subset_after_full_download(self, tmp_path: Path) -> None:
         """A small GHI window lands one GeoTIFF of plausible irradiation."""

@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from earthlens.base import AbstractAuth
+from earthlens.base import AbstractAuth, UpstreamUnavailableError
 from earthlens.base import AuthenticationError as BaseAuthenticationError
 from earthlens.cmems import AuthenticationError, CmemsAuth, CmemsCredentials
 
@@ -173,6 +173,7 @@ class TestCmemsAuthErrorPaths:
         auth = CmemsAuth(CmemsCredentials(username="u", password="p"))
         with pytest.raises(AuthenticationError, match="reach") as exc_info:
             auth.configure()
+        assert isinstance(exc_info.value, UpstreamUnavailableError)
         assert isinstance(
             exc_info.value.__cause__, fake.CouldNotConnectToAuthenticationSystem
         )

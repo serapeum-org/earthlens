@@ -2,8 +2,8 @@
 
 Hits the real open buckets (no credentials — NOAA NODD via Herbie, DWD
 Open Data over HTTPS). Gated behind the `e2e` marker, so a default
-`pytest` run skips them; they also skip cleanly when the per-centre SDK
-is unavailable or the network/data is unreachable.
+`pytest` run does not select them; they skip only when the per-centre SDK is
+not installed.
 
 Run with:
 
@@ -22,7 +22,7 @@ from earthlens.earthlens import EarthLens
 from earthlens.nwp import NWP, Catalog
 from earthlens.nwp.centres.dwd import DWDCentre
 from earthlens.nwp.centres.noaa import NOAACentre
-from earthlens.testing import skip_on_upstream
+from earthlens.testing import raise_upstream
 
 pytestmark = [pytest.mark.nwp, pytest.mark.e2e]
 
@@ -66,8 +66,8 @@ class TestGFSLive:
                 steps=[0],
             )
             paths = lens.download(progress_bar=False, errors="raise")
-        except Exception as exc:  # noqa: BLE001 - upstream -> skip, else re-raise
-            skip_on_upstream(exc)
+        except Exception as exc:  # noqa: BLE001 - named when the server is at fault
+            raise_upstream(exc)
         assert paths, "expected at least one COG"
         assert all(p.exists() and p.stat().st_size > 0 for p in paths)
 
@@ -80,6 +80,8 @@ class TestIFSLive:
     on a regular 0.25° grid end to end.
     """
 
+    # ECMWF throttles this feed: 10 minutes is normal, one run in ten needs 30.
+    @pytest.mark.timeout(1800)
     def test_ifs_subset_to_cog(self, tmp_path):
         """A one-variable IFS f000 request writes a bbox-cropped COG."""
         # A day fully in the past so every cycle of that day is published.
@@ -97,8 +99,8 @@ class TestIFSLive:
                 mirror="aws",
             )
             paths = lens.download(progress_bar=False, errors="raise")
-        except Exception as exc:  # noqa: BLE001 - upstream -> skip, else re-raise
-            skip_on_upstream(exc)
+        except Exception as exc:  # noqa: BLE001 - named when the server is at fault
+            raise_upstream(exc)
         assert paths, "expected at least one COG"
         assert all(p.exists() and p.stat().st_size > 0 for p in paths)
 
@@ -118,8 +120,8 @@ class TestICONLive:
             out = DWDCentre(tmp_path).fetch_one(
                 Catalog().get_model(key), cycle, 0, ["temperature_2m"], "auto"
             )
-        except Exception as exc:  # noqa: BLE001 - upstream -> skip, else re-raise
-            skip_on_upstream(exc)
+        except Exception as exc:  # noqa: BLE001 - named when the server is at fault
+            raise_upstream(exc)
         assert out.read_bytes()[:4] == b"GRIB"
 
     @pytest.mark.parametrize("key", ["icon-global", "icon-eu", "icon-d2"])
@@ -145,8 +147,8 @@ class TestICONLive:
         ]
         try:
             (path,) = nwp.download(progress_bar=False, errors="raise")
-        except Exception as exc:  # noqa: BLE001 - upstream -> skip, else re-raise
-            skip_on_upstream(exc)
+        except Exception as exc:  # noqa: BLE001 - named when the server is at fault
+            raise_upstream(exc)
         raster = Dataset.read_file(path)
         west, dx, _, north, _, dy = raster.geotransform
         row, col = int((52.5 - north) / dy), int((13.4 - west) / dx)
@@ -183,8 +185,8 @@ class TestModeLive:
             whole = NOAACentre(whole_dir).fetch_one(
                 model, cycle, 0, ["temperature_2m"], "auto", whole=True
             )
-        except Exception as exc:  # noqa: BLE001 - upstream -> skip, else re-raise
-            skip_on_upstream(exc)
+        except Exception as exc:  # noqa: BLE001 - named when the server is at fault
+            raise_upstream(exc)
         assert subset.exists() and subset.stat().st_size > 0
         assert whole.exists() and whole.stat().st_size > 0
         # The whole GFS field carries every variable/level; the subset is one

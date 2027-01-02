@@ -1,7 +1,7 @@
 """Live end-to-end test for the Protected Planet (WDPA) backend.
 
 Hits the real Protected Planet v4 API, which requires a personal token, so
-it is gated behind the `e2e` marker and a skip on a missing `WDPA_TOKEN`. A
+it is gated behind the `e2e` marker and needs a `WDPA_TOKEN`. A
 default `pytest` run skips it. Request a token at
 `https://api.protectedplanet.net/request`.
 
@@ -26,7 +26,9 @@ _HAVE_TOKEN = bool(os.environ.get("WDPA_TOKEN"))
 
 @pytest.mark.e2e
 @pytest.mark.wdpa
-@pytest.mark.skipif(not _HAVE_TOKEN, reason="set WDPA_TOKEN to run live WDPA e2e")
+@pytest.mark.requires_credentials(
+    _HAVE_TOKEN, reason="set WDPA_TOKEN to run live WDPA e2e"
+)
 class TestWdpaLiveQuery:
     """Live Protected Planet v4 queries (require a WDPA_TOKEN)."""
 

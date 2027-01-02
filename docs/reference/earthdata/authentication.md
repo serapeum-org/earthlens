@@ -114,8 +114,8 @@ backend uses them automatically when streaming in-region — see
 
 The live e2e suite (`-m "e2e and earthdata"`, run by the `e2e-earthdata`
 job under Python ≥ 3.12) reads either an `EARTHDATA_TOKEN` **or** an
-`EARTHDATA_USERNAME` / `EARTHDATA_PASSWORD` repository secret, and skips
-cleanly when none are set. Configure with the GitHub CLI — a single
+`EARTHDATA_USERNAME` / `EARTHDATA_PASSWORD` repository secret, and
+reports `NO CREDENTIALS` when none are set. Configure with the GitHub CLI — a single
 token is the simplest:
 
 ```bash

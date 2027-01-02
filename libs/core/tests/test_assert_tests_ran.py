@@ -8,7 +8,10 @@ masked by missing configuration.
 
 from __future__ import annotations
 
+import datetime as dt
 import importlib.util
+import io
+import json
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -99,25 +102,29 @@ def _backend_report(path: Path, *cases: tuple[str, str, str | None]) -> Path:
     return path
 
 
-def _avail_report(path: Path, *cases: tuple[str, str, str | None]) -> Path:
-    """Write a backend report of `(backend, name, skip_message)` cases.
+def _live_report(path: Path, *cases: tuple[str, str, str | None, str]) -> Path:
+    """Write a report of `(backend, name, live kind, reason)` cases.
 
-    `skip_message` is `None` for a test that ran, else the reason stamped on the
-    `<skipped>` element — used to exercise the availability-prefix classifier.
+    The kind is `None` for a test that simply passed and `failed` for a plain
+    failure; otherwise the case carries the two properties `earthlens.testing`
+    writes. Every case carries its path.
     """
     body = ""
-    for backend, name, message in cases:
-        classname = (
-            f"tests.{backend}.test_mod.TestX" if backend else "tests.test_mod.TestX"
+    for backend, name, kind, reason in cases:
+        props = f'<property name="live_test" value="{backend}::{name}"/>'
+        if kind not in (None, "failed"):
+            props += (
+                f'<property name="live_kind" value="{kind}"/>'
+                f'<property name="live_reason" value="{reason}"/>'
+            )
+        problem = f'<failure message="{reason}"/>' if kind is not None else ""
+        body += (
+            f'<testcase classname="tests.{backend}.test_mod.TestX" name="{name}">'
+            f"<properties>{props}</properties>{problem}</testcase>"
         )
-        body += f'<testcase classname="{classname}" name="{name}">'
-        if message is not None:
-            body += f'<skipped type="pytest.skip" message="{message}"/>'
-        body += "</testcase>"
-    skipped = sum(1 for _, _, message in cases if message is not None)
     path.write_text(
-        f'<testsuites><testsuite name="s" tests="{len(cases)}" '
-        f'skipped="{skipped}">{body}</testsuite></testsuites>',
+        f'<testsuites><testsuite name="s" tests="{len(cases)}" skipped="0">'
+        f"{body}</testsuite></testsuites>",
         encoding="utf-8",
     )
     return path
@@ -254,17 +261,9 @@ class TestMain:
         )
         assert "8 of 10" in capsys.readouterr().out, "the ratio was not still reported"
 
-    def test_a_truncated_second_parse_does_not_fail_a_skipped_lane(
-        self, guard, tmp_path, monkeypatch
-    ):
-        """The exemption lookup's parse is guarded too, so a dead lane is not blamed."""
-        monkeypatch.setattr(guard, "_per_backend", _raise_parse_error)
-        report = _report(tmp_path / "r.xml", (3, 3))
-        assert guard.main([str(report), "lane"]) == 0, (
-            "a re-parse failure was reported as a dead lane"
-        )
-
-    @pytest.mark.parametrize("argv", [[], ["only-one"], ["a", "b", "c"]])
+    @pytest.mark.parametrize(
+        "argv", [[], ["only-one"], ["a", "b", "c"], ["a", "b", "-", "d"]]
+    )
     def test_wrong_argument_count_is_a_usage_error(self, guard, argv, capsys):
         """Anything but `<report> <lane>` exits 2 and prints usage to stderr."""
         assert guard.main(argv) == 2, f"expected usage exit 2 for {argv!r}"
@@ -403,41 +402,6 @@ class TestDeadBackendDetection:
         )
         assert guard.main([str(report), "lane"]) == 0, "a healthy lane was failed"
 
-    def test_a_declared_empty_backend_is_exempt(self, guard, tmp_path):
-        """A backend listed in `_EXPECTED_EMPTY` does not fail its lane."""
-        assert "wdpa" in guard._EXPECTED_EMPTY, "wdpa should be a declared exemption"
-        report = _backend_report(
-            tmp_path / "r.xml", ("wdpa", "a", "pytest.skip"), ("iucn", "b", None)
-        )
-        assert guard.main([str(report), "lane"]) == 0, "a declared exemption failed"
-
-    @pytest.mark.parametrize("backend", ["wdpa", "mswep", "airnow"])
-    def test_a_dedicated_lane_of_an_exempt_backend_passes(
-        self, guard, tmp_path, capsys, backend
-    ):
-        """A lane holding only a declared-empty backend is exempt too."""
-        report = _backend_report(
-            tmp_path / "r.xml",
-            (backend, "a", "pytest.skip"),
-            (backend, "b", "pytest.skip"),
-        )
-        assert guard.main([str(report), f"e2e-{backend}"]) == 0, (
-            f"the {backend} lane was failed despite its exemption"
-        )
-        assert "declared exemption" in capsys.readouterr().out
-
-    def test_an_exempt_backend_does_not_carry_a_dead_neighbour(
-        self, guard, tmp_path, capsys
-    ):
-        """A wholly-skipped lane mixing an exemption with a live backend still fails."""
-        report = _backend_report(
-            tmp_path / "r.xml",
-            ("wdpa", "a", "pytest.skip"),
-            ("cmems", "b", "pytest.skip"),
-        )
-        assert guard.main([str(report), "lane"]) == 1, "a mixed dead lane must fail"
-        assert "::error::" in capsys.readouterr().out, "no annotation for a dead lane"
-
     def test_a_wholly_skipped_lane_of_backendless_tests_fails(
         self, guard, tmp_path, capsys
     ):
@@ -458,12 +422,6 @@ class TestDeadBackendDetection:
             ("cmems", "b", "pytest.skip"),
         )
         assert guard.main([str(report), "e2e-cmems"]) == 1, "an unexempt lane must fail"
-
-    @pytest.mark.parametrize("backend", ["mswep", "airnow", "argo"])
-    def test_the_structurally_empty_backends_are_declared(self, guard, backend):
-        """mswep and airnow cannot hold credentials in CI, so they are exempt."""
-        assert backend in guard._EXPECTED_EMPTY, f"{backend} should be declared empty"
-        assert guard._EXPECTED_EMPTY[backend], f"{backend} needs a stated reason"
 
     def test_tests_without_a_backend_do_not_form_a_group(self, guard, tmp_path):
         """A module directly under `tests/` is judged at lane level only."""
@@ -500,72 +458,129 @@ class TestDeadBackendDetection:
         assert out.count("::error::") == 1, f"expected a single annotation: {out}"
         assert "all 2 collected test(s) skipped" in out, f"wrong verdict: {out}"
 
-    def test_two_exempt_backends_both_leave_the_lane_green(self, guard, tmp_path):
-        """An exemption is per backend, so a second exempt backend is exempt too."""
-        for backend in ("mswep", "wdpa"):
-            assert backend in guard._EXPECTED_EMPTY, (
-                f"{backend} should be a declared exemption"
-            )
-        report = _backend_report(
+
+class TestLiveResults:
+    """Server problems warn; a missing key fails unless it is declared."""
+
+    @pytest.mark.parametrize("kind", ["unavailable", "blocked"])
+    def test_a_server_problem_warns_and_stays_green(
+        self, guard, tmp_path, capsys, kind
+    ):
+        """A lane where every test met a server problem is green, and says so."""
+        report = _live_report(
             tmp_path / "r.xml",
-            ("mswep", "a", "pytest.skip"),
-            ("wdpa", "b", "pytest.skip"),
-            ("erddap", "c", None),
+            ("jrc", "test_a", kind, "JRC is down until 4 January"),
+            ("jrc", "test_b", kind, "JRC is down until 4 January"),
         )
-        assert guard.main([str(report), "lane"]) == 0, "declared exemptions failed"
+        assert guard.main([str(report), "e2e (jrc)"]) == 0
+        out = capsys.readouterr().out
+        assert f"::warning title={kind.upper()} (jrc)::2 test(s)" in out, out
+        assert "JRC is down until 4 January" in out
+        assert "::error" not in out
 
-
-class TestAvailabilitySkips:
-    """Tests for sparing a backend whose skips are all upstream-availability skips."""
-
-    def test_an_availability_only_backend_is_spared(self, guard, tmp_path, capsys):
-        """A backend whose every skip carries the prefix does not redden the lane."""
-        down = f"{guard._LIVE_SKIP_PREFIX}geoBoundaries unreachable"
-        report = _avail_report(
-            tmp_path / "r.xml", ("admin", "a", down), ("gdacs", "b", None)
-        )
-        code = guard.main([str(report), "e2e (rest-of-hazards)"])
-        assert code == 0, (
-            f"an availability-only backend must not fail the lane, got {code}"
-        )
-        assert "admin" not in capsys.readouterr().out, (
-            "a reachable-but-down backend was blamed"
-        )
-
-    def test_a_bare_offline_skip_still_fails(self, guard, tmp_path):
-        """Without the prefix a skip is indistinguishable from unconfigured — still fails."""
-        report = _avail_report(
+    def test_an_undeclared_missing_key_is_red(self, guard, tmp_path, capsys):
+        """Only we can supply a key, so its absence fails the lane."""
+        report = _live_report(
             tmp_path / "r.xml",
-            ("admin", "a", "geoBoundaries unreachable (offline)"),
-            ("gdacs", "b", None),
+            ("cmems", "test_a", "no credentials", "set COPERNICUSMARINE_..."),
+            ("erddap", "test_b", None, ""),
         )
-        assert guard.main([str(report), "lane"]) == 1, (
-            "a bare offline skip must still fail"
-        )
+        assert guard.main([str(report), "lane"]) == 1
+        assert "::error title=NO CREDENTIALS (cmems)" in capsys.readouterr().out
 
-    def test_a_mix_of_availability_and_plain_skips_still_fails(self, guard, tmp_path):
-        """One non-availability skip means the backend is not purely reachable-but-down."""
-        down = f"{guard._LIVE_SKIP_PREFIX}host unreachable"
-        report = _avail_report(
-            tmp_path / "r.xml",
-            ("admin", "a", down),
-            ("admin", "b", "missing credential"),
-            ("gdacs", "c", None),
+    @pytest.mark.parametrize("backend", ["wdpa", "mswep", "airnow", "s3"])
+    def test_a_declared_missing_key_warns(self, guard, tmp_path, capsys, backend):
+        """A declared backend stays visible without failing its lane."""
+        assert guard._NO_CREDENTIALS_EXPECTED[backend], f"{backend} needs a reason"
+        report = _live_report(
+            tmp_path / "r.xml", (backend, "test_a", "no credentials", "KEY is not set")
         )
-        assert guard.main([str(report), "lane"]) == 1, (
-            "a mixed-skip backend must still fail"
-        )
+        assert guard.main([str(report), "lane"]) == 0
+        assert f"::warning title=NO CREDENTIALS ({backend})" in capsys.readouterr().out
 
-    def test_classifier_returns_only_all_availability_backends(self, guard, tmp_path):
-        """`_availability_only_backends` names a backend only when every skip is availability."""
-        down = f"{guard._LIVE_SKIP_PREFIX}down"
-        report = _avail_report(
+    def test_the_two_kinds_of_one_backend_are_kept_apart(self, guard, tmp_path, capsys):
+        """Down and blocked need different action, so each gets its own line."""
+        report = _live_report(
             tmp_path / "r.xml",
-            ("admin", "a", down),
-            ("jrc", "b", down),
-            ("jrc", "c", "plain skip"),
-            ("gdacs", "d", None),
+            ("osm", "test_a", "unavailable", "Overpass refused"),
+            ("osm", "test_b", "blocked", "ohsome answered 403"),
         )
-        assert guard._availability_only_backends(report) == {"admin"}, (
-            "classifier misgrouped"
+        assert guard.main([str(report), "lane"]) == 0
+        assert capsys.readouterr().out.count("::warning title=") == 2
+
+    def test_a_reason_cannot_break_the_annotation(self, guard, tmp_path, capsys):
+        """A line break in a reason would end the workflow command early."""
+        report = _live_report(
+            tmp_path / "r.xml", ("jrc", "test_a", "unavailable", "50%&#10;::error::x")
         )
+        guard.main([str(report), "lane"])
+        lines = capsys.readouterr().out.splitlines()
+        assert "50%25%0A::error::x" in lines[0], lines
+        assert not any(line.startswith("::error") for line in lines), lines
+
+    def test_every_result_lands_in_the_run_summary(self, guard, tmp_path, monkeypatch):
+        """The summary lists each test, not only the first of its group."""
+        summary = tmp_path / "summary.md"
+        monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summary))
+        report = _live_report(
+            tmp_path / "r.xml",
+            ("jrc", "test_a", "unavailable", "down | maintenance"),
+            ("jrc", "test_b", "unavailable", "down"),
+            ("nsi", "test_c", None, ""),
+        )
+        guard.main([str(report), "e2e (rest)"])
+        text = summary.read_text(encoding="utf-8")
+        assert "| UNAVAILABLE | jrc | `test_a` |  | down / maintenance |" in text, text
+        assert "`test_b`" in text, text
+        assert "test_c" not in text, text
+
+    def test_a_plain_failure_is_red(self, guard, tmp_path, capsys):
+        """Without a check the result alone decides, and a failure is ours."""
+        report = _live_report(tmp_path / "r.xml", ("nsi", "test_a", "failed", "404"))
+        assert guard.main([str(report), "lane"]) == 1
+        assert "::error title=FAILED (nsi)" in capsys.readouterr().out
+
+    @pytest.mark.parametrize(
+        "kind, verdict, code, says",
+        [
+            (
+                "failed",
+                "server",
+                0,
+                "::warning title=UNAVAILABLE (nsi)::1 test(s), day 7",
+            ),
+            ("failed", "recovered", 0, "passed on the second try"),
+            ("failed", "ours", 1, "::error title=FAILED (nsi)"),
+            ("unavailable", "server", 0, "abcdef12 does not pass it either"),
+            ("unavailable", "ours", 1, "abcdef12 still passes it"),
+            ("blocked", "server", 0, "::warning title=BLOCKED (nsi)"),
+        ],
+    )
+    def test_the_last_good_commit_decides(
+        self, guard, tmp_path, capsys, monkeypatch, kind, verdict, code, says
+    ):
+        """It clears our code of a failure, and charges it for a false outage."""
+        week_ago = dt.datetime.now(dt.timezone.utc).date() - dt.timedelta(days=6)
+        report = _live_report(tmp_path / "r.xml", ("nsi", "test_a", kind, "HTTP 500"))
+        found = {"verdict": verdict, "good": "abcdef1234", "since": str(week_ago)}
+        checked = io.StringIO(json.dumps({"nsi::test_a": found}))
+        monkeypatch.setattr(guard.sys, "stdin", checked)
+        assert guard.main([str(report), "lane", "-"]) == code
+        out = capsys.readouterr().out
+        assert says in out, out
+        assert "day 7" in out, out
+
+    @pytest.mark.parametrize("content", ["", "{}", "not json", "[]"])
+    def test_an_unusable_check_changes_nothing(
+        self, guard, tmp_path, monkeypatch, content
+    ):
+        """The check is an extra, so a lane without one is judged as before."""
+        report = _live_report(tmp_path / "r.xml", ("jrc", "test_a", "unavailable", "x"))
+        monkeypatch.setattr(guard.sys, "stdin", io.StringIO(content))
+        assert guard.main([str(report), "lane", "-"]) == 0
+
+    def test_the_kind_matches_the_one_pytest_writes(self, guard):
+        """The script reads a literal, so it must stay in step with the hooks."""
+        from earthlens.testing import _live
+
+        assert guard._NO_CREDENTIALS == _live._NO_CREDENTIALS

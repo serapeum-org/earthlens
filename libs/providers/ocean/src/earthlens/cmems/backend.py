@@ -50,6 +50,7 @@ from earthlens.cmems.auth import (
     AuthenticationError,
     CmemsAuth,
     CmemsCredentials,
+    CmemsLoginUnavailableError,
 )
 
 if TYPE_CHECKING:
@@ -649,6 +650,8 @@ class CMEMS(AbstractDataSource):
         Raises:
             AuthenticationError: When credentials are rejected
                 mid-call (a non-eager rotation).
+            CmemsLoginUnavailableError: When the login server goes away
+                mid-call.
             FileNotFoundError: When the toolbox returns a success
                 response without a writable `file_path` — surfaced
                 so callers can distinguish "subset returned
@@ -696,6 +699,11 @@ class CMEMS(AbstractDataSource):
                 "Copernicus Marine rejected the credentials mid-request. "
                 "Re-authenticate with `copernicusmarine login` or pass "
                 "fresh service_username= / service_password= to CMEMS()."
+            ) from exc
+        except cm.CouldNotConnectToAuthenticationSystem as exc:
+            raise CmemsLoginUnavailableError(
+                "Could not reach the Copernicus Marine authentication service "
+                "during the request. Try again later."
             ) from exc
 
         file_path = getattr(response, "file_path", None)

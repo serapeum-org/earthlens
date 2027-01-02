@@ -26,6 +26,7 @@ import pytest
 
 asf_search = pytest.importorskip("asf_search")
 from earthlens.asf import ASF  # noqa: E402
+from earthlens.testing import raise_unavailable
 
 _HAVE_CREDS = bool(
     os.environ.get("EARTHDATA_TOKEN")
@@ -33,10 +34,10 @@ _HAVE_CREDS = bool(
 )
 
 
-# A known-good Sentinel-1 SLC granule with abundant interferometric
-# pairs (Iceland, central rift zone, ascending). Used as the stack
-# reference and as the search-window check.
-_REFERENCE_SLC = "S1A_IW_SLC__1SDV_20240601T072115_20240601T072143_054132_06960B_6FE8"
+# A Sentinel-1 SLC granule over Iceland with abundant interferometric pairs,
+# used as the stack reference. ASF does reprocess and rename granules: when it
+# does, the stack test must fail, so that this name gets replaced.
+_REFERENCE_SLC = "S1A_IW_SLC__1SDV_20240601T075837_20240601T075905_054127_0694FA_9A43"
 
 
 @pytest.mark.e2e
@@ -46,7 +47,7 @@ class TestSearchAnonymous:
 
     def test_geo_search_returns_some_results(self, tmp_path: Path) -> None:
         """A small bbox × ~10-day window returns at least one S1 SLC."""
-        end = dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=14)
+        end = dt.datetime.now(dt.UTC) - dt.timedelta(days=14)
         start = end - dt.timedelta(days=10)
         backend = ASF(
             start=start.strftime("%Y-%m-%d"),
@@ -60,14 +61,9 @@ class TestSearchAnonymous:
         )
         products = backend._search()
         # ASF data availability is upstream-controlled — a quiet window
-        # in the rift zone is a legitimate weekly-cron outcome and not a
-        # backend regression, so skip rather than fail when the catalogue
-        # returns nothing.
+        # in the rift zone is not a backend regression.
         if not products:
-            pytest.skip(
-                "ASF returned zero products for the probe window; "
-                "this is upstream availability, not a backend issue"
-            )
+            raise_unavailable("ASF returned no products for the probe window")
         for remote in products:
             assert remote.metadata["fileName"].endswith(".zip")
 
@@ -77,6 +73,7 @@ class TestSearchAnonymous:
 class TestStackAnonymous:
     """Anonymous baseline stack from a known reference — no creds required."""
 
+    @pytest.mark.own_test_data
     def test_stack_from_known_reference_returns_baseline_bearing_products(
         self, tmp_path: Path
     ) -> None:
@@ -90,12 +87,7 @@ class TestStackAnonymous:
             temporal_baseline=(0, 60),
             path=tmp_path,
         )
-        try:
-            products = backend._search()
-        except ValueError as exc:
-            # ASF occasionally retires named granules; skip rather than
-            # turn a missing fixture into a weekly cron failure.
-            pytest.skip(f"reference granule no longer available: {exc}")
+        products = backend._search()
         # The reference itself is in the stack (perp/temp = 0/0).
         assert products
         for remote in products:
@@ -109,8 +101,8 @@ class TestStackAnonymous:
 
 @pytest.mark.e2e
 @pytest.mark.asf
-@pytest.mark.skipif(
-    not _HAVE_CREDS,
+@pytest.mark.requires_credentials(
+    _HAVE_CREDS,
     reason="set EARTHDATA_TOKEN or EARTHDATA_USERNAME / EARTHDATA_PASSWORD "
     "to run authed ASF download",
 )
@@ -124,7 +116,7 @@ class TestDownloadAuthed:
         via the e2e marker and the EDL creds gate, but a tighter target
         keeps the runtime sane.
         """
-        end = dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=21)
+        end = dt.datetime.now(dt.UTC) - dt.timedelta(days=21)
         start = end - dt.timedelta(days=3)
         backend = ASF(
             start=start.strftime("%Y-%m-%d"),

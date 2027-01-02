@@ -137,6 +137,20 @@ class TestResponseStatus:
         """A non-int `.response.status_code` yields None."""
         assert response_status(_WithResponse("boom", "503")) is None
 
+    @pytest.mark.parametrize("name", ["status_code", "http_status_code"])
+    def test_reads_a_status_on_the_error_itself(self, name):
+        """pystac-client and openEO attach it directly."""
+        exc = Exception("server error")
+        setattr(exc, name, 503)
+        assert response_status(exc) == 503
+
+    @pytest.mark.parametrize("value", [0, 7, 1000, True, "503", None])
+    def test_a_direct_attribute_must_be_a_real_status(self, value):
+        """An unrelated `status_code` of another library is not one."""
+        exc = Exception("grpc")
+        exc.status_code = value
+        assert response_status(exc) is None
+
     def test_no_structure_yields_none(self):
         """An exception with neither shape yields None."""
         assert response_status(ValueError("no status here")) is None

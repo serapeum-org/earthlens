@@ -14,7 +14,13 @@ import pytest
 from pyramids.dataset import Dataset, DatasetCollection, GeoReference
 
 from earthlens.aggregate import AggregationConfig
-from earthlens.base import RemoteProduct, SpatialExtent, TemporalExtent, safe_filename
+from earthlens.base import (
+    RemoteProduct,
+    SpatialExtent,
+    TemporalExtent,
+    UpstreamUnavailableError,
+    safe_filename,
+)
 from earthlens.cmems import CMEMS, AuthenticationError, CmemsAuth
 from earthlens.cmems.backend import _unique_output_names
 
@@ -408,6 +414,16 @@ class TestCMEMSFetch:
         fake_cmems.subset_raises = fake_cmems.InvalidUsernameOrPassword("expired")
         with pytest.raises(AuthenticationError, match="mid-request"):
             cmems_instance._subset_one(cmems_instance._search()[0], progress_bar=False)
+
+    def test_login_server_gone_midcall(
+        self, fake_cmems: _FakeCmems, cmems_instance: CMEMS
+    ):
+        """A login server that goes away mid-subset is an outage, not a bad key."""
+        gone = fake_cmems.CouldNotConnectToAuthenticationSystem("offline")
+        fake_cmems.subset_raises = gone
+        product = cmems_instance._search()[0]
+        with pytest.raises(UpstreamUnavailableError, match="reach"):
+            cmems_instance._subset_one(product, progress_bar=False)
 
 
 @pytest.mark.cmems

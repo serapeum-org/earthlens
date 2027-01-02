@@ -13,6 +13,7 @@ from earthlens.mswep.backend import MSWEP
 from earthlens.mswep.drive import (
     BACKOFF_BASE,
     DownloadQuotaExceededError,
+    DriveUnavailableError,
     RateLimitedError,
     classify_http_error,
     download_media,
@@ -65,10 +66,10 @@ class TestClassifyHttpError:
         )
 
     @pytest.mark.parametrize("status", [500, 502, 503, 504])
-    def test_server_errors_are_rate_limited(self, status):
-        """Transient 5xx responses are retried like throttling."""
+    def test_server_errors_mean_drive_is_unavailable(self, status):
+        """Transient 5xx responses are retried like throttling, under their own name."""
         exc = FakeHttpError(status, "backend error")
-        assert isinstance(classify_http_error(exc), RateLimitedError)
+        assert isinstance(classify_http_error(exc), DriveUnavailableError)
 
     def test_404_passes_through_unchanged(self):
         """An unrelated failure classifies to None so the caller re-raises it."""
@@ -83,13 +84,13 @@ class TestClassifyHttpError:
     def test_connection_error_is_retryable(self):
         """A bare connection drop (no HTTP status) is treated as transient."""
         assert isinstance(
-            classify_http_error(ConnectionError("reset")), RateLimitedError
+            classify_http_error(ConnectionError("reset")), DriveUnavailableError
         )
 
     def test_incomplete_read_is_retryable(self):
         """A truncated streaming response is transient and worth a retry."""
         assert isinstance(
-            classify_http_error(http.client.IncompleteRead(b"")), RateLimitedError
+            classify_http_error(http.client.IncompleteRead(b"")), DriveUnavailableError
         )
 
     def test_disk_full_oserror_passes_through(self):
@@ -106,6 +107,27 @@ class TestClassifyHttpError:
         """The message routes bulk users to rclone."""
         exc = FakeHttpError(403, "downloadQuotaExceeded")
         assert "rclone" in str(classify_http_error(exc))
+
+
+class TestWhoseProblemItIs:
+    """Each Drive failure says whether Drive is down or limits us."""
+
+    @pytest.mark.parametrize(
+        "exc, kind, status",
+        [
+            (FakeHttpError(429, "rateLimitExceeded"), "blocked", 429),
+            (FakeHttpError(403, "userRateLimitExceeded"), "blocked", 403),
+            (FakeHttpError(403, "downloadQuotaExceeded"), "blocked", 403),
+            (FakeHttpError(503, "backendError"), "unavailable", 503),
+            (FakeHttpError(500, "internalError"), "unavailable", 500),
+            (ConnectionResetError("reset"), "unavailable", None),
+            (TimeoutError("timed out"), "unavailable", None),
+        ],
+    )
+    def test_the_kind_and_the_status_are_kept(self, exc, kind, status):
+        """A dead connection is not a limit, and the caller can read the status."""
+        found = classify_http_error(exc)
+        assert (found.kind, found.status_code) == (kind, status)
 
 
 class TestDownloadRetries:
@@ -137,7 +159,7 @@ class TestDownloadRetries:
         file_id = drive.add_file("g.nc", "F")
         drive.media_errors[file_id] = FakeHttpError(503, "unavailable")
         slept = []
-        with pytest.raises(RateLimitedError):
+        with pytest.raises(DriveUnavailableError):
             download_media(
                 drive, file_id, tmp_path / "g.nc", max_retries=4, sleep=slept.append
             )
@@ -155,7 +177,7 @@ class TestDownloadRetries:
         """A statusless connection drop now retries to the budget, not attempt one."""
         file_id = drive.add_file("g.nc", "F")
         drive.media_errors[file_id] = ConnectionError("connection reset by peer")
-        with pytest.raises(RateLimitedError):
+        with pytest.raises(DriveUnavailableError):
             download_media(
                 drive, file_id, tmp_path / "g.nc", max_retries=3, sleep=lambda _: None
             )

@@ -233,6 +233,8 @@ routed per-domain file under `catalog/` (and adds the id to
 
 - `AuthenticationError` — no credentials available, or the toolbox
   rejected them. See [Authentication](authentication.md).
+- `CmemsLoginUnavailableError` — the login server cannot be reached. Your
+  credentials are fine; try again later. It is an `AuthenticationError` too.
 - `copernicusmarine.DatasetNotFound` — the dataset id does not
   resolve (typo, renamed). Run
   `tools/cmems/audit_cmems_datasets.py --strict` to spot

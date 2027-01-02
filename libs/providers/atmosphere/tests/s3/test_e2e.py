@@ -3,7 +3,7 @@
 Each test performs a real unsigned download of one small granule from a
 public bucket, cropped to a tiny AOI, and asserts the output is non-empty
 and clipped to the request. No credentials are required (the buckets are
-public); the tests skip cleanly when S3 is unreachable.
+public); an unreachable S3 is reported as such.
 """
 
 from __future__ import annotations
@@ -12,14 +12,14 @@ from pathlib import Path
 
 import pytest
 
-from earthlens.testing import skip_live_unavailable
+from earthlens.testing import raise_unavailable
 
 pytestmark = [pytest.mark.s3, pytest.mark.e2e]
 
 
 @pytest.fixture(scope="module", autouse=True)
 def _require_network():
-    """Skip the module when the public S3 endpoint is unreachable."""
+    """Report the outage when the public S3 endpoint is unreachable."""
     import boto3
     import botocore
     from botocore.config import Config
@@ -37,7 +37,7 @@ def _require_network():
             Bucket="esa-worldcover", Prefix="v200/2021/map/", MaxKeys=1
         )
     except Exception as exc:  # noqa: BLE001
-        skip_live_unavailable(f"S3 unreachable: {exc}")
+        raise_unavailable(f"S3 unreachable: {exc}")
 
 
 def _assert_cropped(path, max_px=2000):
@@ -130,8 +130,8 @@ def _have_aws_credentials() -> bool:
     return boto3.Session().get_credentials() is not None
 
 
-requester_pays = pytest.mark.skipif(
-    not _have_aws_credentials(),
+requester_pays = pytest.mark.requires_credentials(
+    _have_aws_credentials(),
     reason="requester-pays datasets need valid AWS credentials (caller is billed)",
 )
 
@@ -140,7 +140,7 @@ requester_pays = pytest.mark.skipif(
 def test_usgs_landsat_requester_pays(tmp_path):
     """One Landsat Collection-2 band downloads (requester-pays) and crops to WGS84.
 
-    Requires valid AWS credentials; skipped otherwise. The caller's account is
+    Requires valid AWS credentials. The caller's account is
     billed for the request/egress.
     """
     from earthlens.s3 import S3
@@ -163,7 +163,7 @@ def test_usgs_landsat_requester_pays(tmp_path):
 def test_naip_requester_pays(tmp_path):
     """One NAIP quad downloads (requester-pays) and crops to WGS84.
 
-    Requires valid AWS credentials; skipped otherwise.
+    Requires valid AWS credentials.
     """
     from earthlens.s3 import S3
 
