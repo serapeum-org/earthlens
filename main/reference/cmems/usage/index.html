@@ -100,7 +100,7 @@
   
 
   <meta name="panzoom-theme" content="material">
-<meta name="panzoom-data" content='{"selectors": [".d2", ".mermaid"], "initial_zoom_level": 1.0}'> </head>
+<meta name="panzoom-data" content='{"selectors": [".mermaid", ".d2"], "initial_zoom_level": 1.0}'> </head>
   
   
     
@@ -24224,6 +24224,8 @@ routed per-domain file under <code>catalog/</code> (and adds the id to
 <ul>
 <li><code>AuthenticationError</code> — no credentials available, or the toolbox
   rejected them. See <a href="../authentication/">Authentication</a>.</li>
+<li><code>CmemsLoginUnavailableError</code> — the login server cannot be reached. Your
+  credentials are fine; try again later. It is an <code>AuthenticationError</code> too.</li>
 <li><code>copernicusmarine.DatasetNotFound</code> — the dataset id does not
   resolve (typo, renamed). Run
   <code>tools/cmems/audit_cmems_datasets.py --strict</code> to spot

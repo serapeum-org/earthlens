@@ -100,7 +100,7 @@
   
 
   <meta name="panzoom-theme" content="material">
-<meta name="panzoom-data" content='{"selectors": [".d2", ".mermaid"], "initial_zoom_level": 1.0}'> </head>
+<meta name="panzoom-data" content='{"selectors": [".mermaid", ".d2"], "initial_zoom_level": 1.0}'> </head>
   
   
     
@@ -23955,8 +23955,8 @@ blocks on an interactive prompt.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nt">env</span><span class="p">:</span>
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span><span class="nt">FIRMS_MAP_KEY</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">${{ secrets.FIRMS_MAP_KEY }}</span>
 </code></pre></div>
-<p>The live e2e test (<code>tests/firms/test_firms_e2e.py</code>) skips cleanly when
-<code>FIRMS_MAP_KEY</code> is unset, so CI without the secret stays green.</p>
+<p>The live e2e test (<code>tests/firms/test_firms_e2e.py</code>) reports <code>NO CREDENTIALS</code>
+when <code>FIRMS_MAP_KEY</code> is unset, which fails the CI lane.</p>
 <h2 id="4-the-transaction-quota"><a class="toclink" href="#4-the-transaction-quota">4. The transaction quota</a><a class="headerlink" href="#4-the-transaction-quota" title="Permanent link">#</a></h2>
 <p>A <code>MAP_KEY</code> allows roughly <strong>5000 transactions per rolling 10-minute
 window</strong>; each area request is one transaction. The backend chunks long

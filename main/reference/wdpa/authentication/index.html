@@ -100,7 +100,7 @@
   
 
   <meta name="panzoom-theme" content="material">
-<meta name="panzoom-data" content='{"selectors": [".d2", ".mermaid"], "initial_zoom_level": 1.0}'> </head>
+<meta name="panzoom-data" content='{"selectors": [".mermaid", ".d2"], "initial_zoom_level": 1.0}'> </head>
   
   
     
@@ -23948,8 +23948,8 @@ token is held as a <code>pydantic.SecretStr</code>, so it is never echoed in a
 <p>Store the token as a CI secret (e.g. a GitHub Actions repository secret
 <code>WDPA_TOKEN</code>) and export it into the job environment; the backend picks
 it up via the env-var path with no code change. The gated live e2e test
-(<code>tests/wdpa/test_wdpa_e2e.py</code>) skips cleanly when the variable is
-absent.</p>
+(<code>tests/wdpa/test_wdpa_e2e.py</code>) reports <code>NO CREDENTIALS</code> when the
+variable is absent.</p>
 <h2 id="4-licensing-read-before-redistributing"><a class="toclink" href="#4-licensing-read-before-redistributing">4. Licensing — read before redistributing</a><a class="headerlink" href="#4-licensing-read-before-redistributing" title="Permanent link">#</a></h2>
 <p>A token authenticates you, but WDPA data carries a <strong>custom UNEP-WCMC
 license</strong> (not Creative Commons): commercial use needs prior written

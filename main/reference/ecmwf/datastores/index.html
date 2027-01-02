@@ -100,7 +100,7 @@
   
 
   <meta name="panzoom-theme" content="material">
-<meta name="panzoom-data" content='{"selectors": [".d2", ".mermaid"], "initial_zoom_level": 1.0}'> </head>
+<meta name="panzoom-data" content='{"selectors": [".mermaid", ".d2"], "initial_zoom_level": 1.0}'> </head>
   
   
     
@@ -24129,11 +24129,11 @@ The backend retries such a refusal three times with an exponential wait (2 s, th
 <code>429</code> or any <code>5xx</code> is treated the same way; a <code>400</code> naming a bad value is not retried, because retrying a
 malformed request only produces the same error three times:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">earthlens.core</span><span class="w"> </span><span class="kn">import</span> <span class="n">EarthLens</span>
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">earthlens.ecmwf</span><span class="w"> </span><span class="kn">import</span> <span class="n">CadsUnavailableError</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">earthlens.ecmwf</span><span class="w"> </span><span class="kn">import</span> <span class="n">CadsBlockedError</span>
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>
 <a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="k">try</span><span class="p">:</span>
 <a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>    <span class="n">paths</span> <span class="o">=</span> <span class="n">EarthLens</span><span class="p">(</span><span class="n">data_source</span><span class="o">=</span><span class="s2">&quot;ecmwf&quot;</span><span class="p">,</span> <span class="o">...</span><span class="p">)</span><span class="o">.</span><span class="n">download</span><span class="p">()</span>
-<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="k">except</span> <span class="n">CadsUnavailableError</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="k">except</span> <span class="n">CadsBlockedError</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
 <a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>    <span class="nb">print</span><span class="p">(</span><span class="n">exc</span><span class="o">.</span><span class="n">status_code</span><span class="p">)</span>   <span class="c1"># 400, when the status is discernible</span>
 <a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>    <span class="c1"># wait and retry — do not change the request</span>
 </code></pre></div>
@@ -24141,7 +24141,8 @@ malformed request only produces the same error three times:</p>
 <p class="admonition-title">This raises even under <code>errors="ignore"</code></p>
 <p>The <code>errors=</code> policy absorbs a <em>per-variable</em> failure — that variable has no data for your window. A throttled
 store refused to serve <strong>anything</strong>, so honouring the policy would hand back an empty list and report an outage
-as every variable being empty. <code>CadsUnavailableError</code> therefore propagates whatever <code>errors=</code> is set to.</p>
+as every variable being empty. <code>CadsBlockedError</code>, and its parent <code>CadsUnavailableError</code> for a store that
+fails with a <code>5xx</code>, therefore propagate whatever <code>errors=</code> is set to.</p>
 <p>On the <a href="#download-anything--the-raw-request-passthrough">raw-request passthrough</a> the policy never applies at
 all: that path is a single retrieve, so every error propagates and <code>errors=</code> is not consulted.</p>
 </div>

@@ -100,7 +100,7 @@
   
 
   <meta name="panzoom-theme" content="material">
-<meta name="panzoom-data" content='{"selectors": [".d2", ".mermaid"], "initial_zoom_level": 1.0}'> </head>
+<meta name="panzoom-data" content='{"selectors": [".mermaid", ".d2"], "initial_zoom_level": 1.0}'> </head>
   
   
     
@@ -23875,8 +23875,8 @@ depends on someone remembering.</p>
 <tbody>
 <tr>
 <td><code>R1</code></td>
-<td>A live test's unavailability skip <strong>must</strong> carry the guard prefix — via <code>@pytest.mark.requires_host(...)</code>, <code>require_reachable</code> or <code>skip_on_upstream</code>, never a bare <code>pytest.skip</code> or a reachability <code>skipif</code></td>
-<td><code>TestAvailabilitySkipsCarryTheGuardPrefix</code></td>
+<td>A live test <strong>never skips</strong> for an outage or a missing key. A server problem goes through <code>@pytest.mark.requires_host(...)</code>, <code>raise_upstream</code> or <code>raise_unavailable</code>; a key goes through <code>@pytest.mark.requires_credentials(...)</code></td>
+<td><code>TestLiveProblemsAreNamedNotSkipped</code></td>
 </tr>
 <tr>
 <td><code>R2</code></td>
@@ -23915,7 +23915,7 @@ depends on someone remembering.</p>
 </tr>
 <tr>
 <td><code>R9</code></td>
-<td>Every e2e CI lane carries <code>--junitxml</code> + <code>assert_tests_ran.py</code>, <code>-rs</code>, a <code>timeout-minutes</code> and a path scope. An exemption is declared in the lane table</td>
+<td>Every e2e CI lane carries <code>--junitxml</code> + <code>assert_tests_ran.py</code>, <code>-rs</code>, a <code>--timeout</code> per test, a <code>timeout-minutes</code> and a path scope. An exemption is declared in the lane table</td>
 <td>the lane table in <code>tests-e2e-reusable.yml</code></td>
 </tr>
 <tr>
@@ -23926,10 +23926,84 @@ depends on someone remembering.</p>
 </tbody>
 </table>
 <h2 id="why-each-one"><a class="toclink" href="#why-each-one">Why each one</a><a class="headerlink" href="#why-each-one" title="Permanent link">#</a></h2>
-<p><strong><code>R1</code> — the prefix is the whole design.</strong> A skip whose reason starts with <code>live e2e skipped —</code> means <em>upstream
-was down</em>; any other skip means <em>this backend was never configured</em>. Both masked-lane guards read that
-distinction, so a skip without the prefix makes an outage look like a missing credential — and, beside passing
-neighbours, reddens the whole lane with advice to supply a credential that does not exist.</p>
+<p><strong><code>R1</code> — <code>SKIPPED</code> hides the reason.</strong> A server that is down, a server that blocks us and a key nobody configured
+need three different reactions, and a skip shows none of them. So a live test gets the result that names its
+problem:</p>
+<table>
+<thead>
+<tr>
+<th>Result</th>
+<th>Raised as</th>
+<th>Effect on the lane</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>UNAVAILABLE</code></td>
+<td><code>UpstreamUnavailableError</code></td>
+<td>a warning</td>
+</tr>
+<tr>
+<td><code>BLOCKED</code></td>
+<td><code>UpstreamBlockedError</code></td>
+<td>a warning</td>
+</tr>
+<tr>
+<td><code>NO CREDENTIALS</code></td>
+<td><code>MissingCredentialsError</code></td>
+<td>red, unless the backend is declared in <code>assert_tests_ran.py</code> with a reason</td>
+</tr>
+<tr>
+<td><code>FAILED</code></td>
+<td>anything else</td>
+<td>red</td>
+</tr>
+</tbody>
+</table>
+<p><code>UpstreamError</code> is the parent of the first two. Errors of other libraries cannot inherit from it, so
+<code>classify_upstream</code> decides which of the two they amount to. A <code>403</code> counts as a block only for a service that takes
+no key (<code>raise_public_endpoint</code>); with a key it can be a permission problem of ours, so it fails.</p>
+<p>A result alone does not say whose fault it is: a <code>404</code> can be an outage, and a <code>500</code> can be our own wrong request. So
+CI runs a test that did not pass again on the last commit of <code>main</code> where it passed (<code>live_recheck.py</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Current commit</th>
+<th>Last good commit</th>
+<th>Cause</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>does not pass</td>
+<td>does not pass</td>
+<td>the server</td>
+<td>a warning, with the number of days it has lasted</td>
+</tr>
+<tr>
+<td>does not pass twice</td>
+<td>passes</td>
+<td>our change</td>
+<td>red, also when the first result was <code>UNAVAILABLE</code></td>
+</tr>
+<tr>
+<td>passes the second time</td>
+<td>passes</td>
+<td>a short problem of the server</td>
+<td>a warning</td>
+</tr>
+<tr>
+<td>fails</td>
+<td>none known</td>
+<td>not comparable</td>
+<td>red</td>
+</tr>
+</tbody>
+</table>
+<p>A failure that only we can repair is not compared, because the old commit fails on it too: a rejected key, a licence
+nobody accepted, or a scene of the provider that a test names and that is gone (<code>@pytest.mark.own_test_data</code>). It stays
+red.</p>
 <p><strong><code>R2</code> — <code>-m</code> deselects after collection.</strong> Collection imports every module, so a probe at module scope runs in
 the unit lane too. Decorator expressions count: <code>@pytest.mark.skipif(not _probe(), ...)</code> is evaluated at
 import.</p>
@@ -23987,7 +24061,7 @@ to record against.</p>
 <tr>
 <td>3. live</td>
 <td>the real provider, credentials and all</td>
-<td><code>@pytest.mark.e2e</code> plus <code>@pytest.mark.requires_host(...)</code></td>
+<td><code>@pytest.mark.e2e</code> plus <code>@pytest.mark.requires_host(...)</code> / <code>requires_credentials(...)</code></td>
 </tr>
 </tbody>
 </table>

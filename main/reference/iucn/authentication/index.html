@@ -100,7 +100,7 @@
   
 
   <meta name="panzoom-theme" content="material">
-<meta name="panzoom-data" content='{"selectors": [".d2", ".mermaid"], "initial_zoom_level": 1.0}'> </head>
+<meta name="panzoom-data" content='{"selectors": [".mermaid", ".d2"], "initial_zoom_level": 1.0}'> </head>
   
   
     
@@ -23950,8 +23950,8 @@ token is held as a <code>pydantic.SecretStr</code>, so it is never echoed in a
 <p>Store the token as a CI secret (e.g. a GitHub Actions repository secret
 <code>IUCN_TOKEN</code>) and export it into the job environment; the backend picks
 it up via the env-var path with no code change. The gated live e2e test
-(<code>tests/iucn/test_iucn_e2e.py</code>) skips cleanly when the variable is
-absent.</p>
+(<code>tests/iucn/test_iucn_e2e.py</code>) reports <code>NO CREDENTIALS</code> when the
+variable is absent.</p>
 <h2 id="4-rate-limits-and-licensing"><a class="toclink" href="#4-rate-limits-and-licensing">4. Rate limits and licensing</a><a class="headerlink" href="#4-rate-limits-and-licensing" title="Permanent link">#</a></h2>
 <p>IUCN advises a <strong>~2-second delay between calls</strong> (the backend honours
 this and retries <code>429</code> / <code>Retry-After</code>); heavy use should contact the Red

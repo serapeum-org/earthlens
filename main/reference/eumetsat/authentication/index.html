@@ -100,7 +100,7 @@
   
 
   <meta name="panzoom-theme" content="material">
-<meta name="panzoom-data" content='{"selectors": [".d2", ".mermaid"], "initial_zoom_level": 1.0}'> </head>
+<meta name="panzoom-data" content='{"selectors": [".mermaid", ".d2"], "initial_zoom_level": 1.0}'> </head>
   
   
     
@@ -24078,7 +24078,7 @@ an explicit file with the <code>credentials_file=</code> keyword:</p>
 <h2 id="ci-secrets"><a class="toclink" href="#ci-secrets">CI secrets</a><a class="headerlink" href="#ci-secrets" title="Permanent link">#</a></h2>
 <p>The live end-to-end test and the <code>e2e-eumetsat</code> GitHub Actions lane read
 the <code>EUMETSAT_CONSUMER_KEY</code> / <code>EUMETSAT_CONSUMER_SECRET</code> repository
-secrets and skip cleanly when they are unset.</p>
+secrets and report <code>NO CREDENTIALS</code> when they are unset, which fails the lane.</p>
 
 
 

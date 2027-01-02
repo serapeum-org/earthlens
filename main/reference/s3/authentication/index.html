@@ -100,7 +100,7 @@
   
 
   <meta name="panzoom-theme" content="material">
-<meta name="panzoom-data" content='{"selectors": [".d2", ".mermaid"], "initial_zoom_level": 1.0}'> </head>
+<meta name="panzoom-data" content='{"selectors": [".mermaid", ".d2"], "initial_zoom_level": 1.0}'> </head>
   
   
     
@@ -24055,8 +24055,8 @@ You do <strong>not</strong> need to set a region — the backend pins <code>us-w
 profile other than the default chain).</p>
 <blockquote>
 <p><strong>Cost &amp; safety:</strong> you are billed for requester-pays downloads; never commit
-credentials; the gated e2e tests (<code>tests/s3/test_e2e.py</code>) skip automatically
-when no credential chain is found, so CI never runs them.</p>
+credentials; the requester-pays e2e tests (<code>tests/s3/test_e2e.py</code>) report
+<code>NO CREDENTIALS</code> when no credential chain is found, so CI never pays for them.</p>
 </blockquote>
 <h2 id="the-auth-class"><a class="toclink" href="#the-auth-class">The auth class</a><a class="headerlink" href="#the-auth-class" title="Permanent link">#</a></h2>
 <p>Authentication is encapsulated in <code>earthlens.s3.S3Auth</code>, an

@@ -100,7 +100,7 @@
   
 
   <meta name="panzoom-theme" content="material">
-<meta name="panzoom-data" content='{"selectors": [".d2", ".mermaid"], "initial_zoom_level": 1.0}'> </head>
+<meta name="panzoom-data" content='{"selectors": [".mermaid", ".d2"], "initial_zoom_level": 1.0}'> </head>
   
   
     
@@ -23923,7 +23923,7 @@ key is held as a <code>pydantic.SecretStr</code>, so it is never echoed in a
 <code>AIRNOW_API_KEY</code>) and export it into the job environment; the backend
 picks it up via the env-var path with no code change. The gated live
 e2e test (<code>tests/airnow/test_airnow_e2e.py</code>) is marked <code>airnow</code> and
-skips cleanly when the variable is absent.</p>
+reports <code>NO CREDENTIALS</code> when the variable is absent.</p>
 
 
 

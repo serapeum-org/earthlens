@@ -100,7 +100,7 @@
   
 
   <meta name="panzoom-theme" content="material">
-<meta name="panzoom-data" content='{"selectors": [".d2", ".mermaid"], "initial_zoom_level": 1.0}'> </head>
+<meta name="panzoom-data" content='{"selectors": [".mermaid", ".d2"], "initial_zoom_level": 1.0}'> </head>
   
   
     
@@ -24104,7 +24104,8 @@ secrets <code>GPORTAL_USERNAME</code> / <code>GPORTAL_PASSWORD</code> and, for P
 <code>JAXA_PTREE_USERNAME</code> / <code>JAXA_PTREE_PASSWORD</code>) and export them into the
 job environment. The backend picks them up via the env-var path with no
 code change. The gated live e2e tests under
-<code>pytest -m "jaxa and e2e"</code> skip cleanly when either pair is absent.</p>
+<code>pytest -m "jaxa and e2e"</code> report <code>NO CREDENTIALS</code> when either pair is
+absent.</p>
 <h2 id="4a-register-a-free-p-tree-account-himawari"><a class="toclink" href="#4a-register-a-free-p-tree-account-himawari">4a. Register a free P-Tree account (Himawari)</a><a class="headerlink" href="#4a-register-a-free-p-tree-account-himawari" title="Permanent link">#</a></h2>
 <ul>
 <li>Sign up at <a href="https://www.eorc.jaxa.jp/ptree/registration_top.html">https://www.eorc.jaxa.jp/ptree/registration_top.html</a>.

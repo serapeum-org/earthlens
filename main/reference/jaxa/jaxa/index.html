@@ -100,7 +100,7 @@
   
 
   <meta name="panzoom-theme" content="material">
-<meta name="panzoom-data" content='{"selectors": [".d2", ".mermaid"], "initial_zoom_level": 1.0}'> </head>
+<meta name="panzoom-data" content='{"selectors": [".mermaid", ".d2"], "initial_zoom_level": 1.0}'> </head>
   
   
     
@@ -27590,7 +27590,7 @@ Carries the probe's redirect / not-found status as <code>status_code</code>. See
 
     <div class="doc doc-contents ">
             <p class="doc doc-class-bases">
-              Bases: <code><span title="earthlens.base.UpstreamUnavailableError">UpstreamUnavailableError</span></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code&gt;earthlens.base.UpstreamUnavailableError&lt;/code&gt;" href="../../base/contracts/#earthlens.base.UpstreamUnavailableError">UpstreamUnavailableError</a></code></p>
 
 
 
@@ -27608,7 +27608,7 @@ is not (a credential rejection is a login problem, not an outage), and
 neither is a local filesystem error while writing the download (disk full /
 permission denied) — both propagate raw. Raised in its place so a caller — a
 live <code>e2e</code> test especially — can tell a transient JAXA outage from a genuine
-request error and skip rather than fail. Carries the originating HTTP
+request error. Carries the originating HTTP
 <code>status_code</code> when one is discernible from the chained exception (the SFTP
 path has none, so it is <code>None</code> there).</p>
 
@@ -27693,7 +27693,7 @@ path has none, so it is <code>None</code> there).</p>
 <a id="__codelineno-0-99" name="__codelineno-0-99"></a><span class="sd">    neither is a local filesystem error while writing the download (disk full /</span>
 <a id="__codelineno-0-100" name="__codelineno-0-100"></a><span class="sd">    permission denied) — both propagate raw. Raised in its place so a caller — a</span>
 <a id="__codelineno-0-101" name="__codelineno-0-101"></a><span class="sd">    live `e2e` test especially — can tell a transient JAXA outage from a genuine</span>
-<a id="__codelineno-0-102" name="__codelineno-0-102"></a><span class="sd">    request error and skip rather than fail. Carries the originating HTTP</span>
+<a id="__codelineno-0-102" name="__codelineno-0-102"></a><span class="sd">    request error. Carries the originating HTTP</span>
 <a id="__codelineno-0-103" name="__codelineno-0-103"></a><span class="sd">    `status_code` when one is discernible from the chained exception (the SFTP</span>
 <a id="__codelineno-0-104" name="__codelineno-0-104"></a><span class="sd">    path has none, so it is `None` there).</span>
 <a id="__codelineno-0-105" name="__codelineno-0-105"></a>

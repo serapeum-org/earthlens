@@ -100,7 +100,7 @@
   
 
   <meta name="panzoom-theme" content="material">
-<meta name="panzoom-data" content='{"selectors": [".d2", ".mermaid"], "initial_zoom_level": 1.0}'> </head>
+<meta name="panzoom-data" content='{"selectors": [".mermaid", ".d2"], "initial_zoom_level": 1.0}'> </head>
   
   
     
@@ -26194,7 +26194,7 @@ temporal axis).</p>
 <a id="__codelineno-0-285" name="__codelineno-0-285"></a>            <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span>
 <a id="__codelineno-0-286" name="__codelineno-0-286"></a>                <span class="sa">f</span><span class="s2">&quot;soilgrids: all </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">failed</span><span class="p">)</span><span class="si">}</span><span class="s2"> requested coverage(s) failed to &quot;</span>
 <a id="__codelineno-0-287" name="__codelineno-0-287"></a>                <span class="sa">f</span><span class="s2">&quot;fetch: </span><span class="si">{</span><span class="n">failed</span><span class="si">}</span><span class="s2">.&quot;</span>
-<a id="__codelineno-0-288" name="__codelineno-0-288"></a>            <span class="p">)</span>
+<a id="__codelineno-0-288" name="__codelineno-0-288"></a>            <span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">failures</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="mi">1</span><span class="p">]</span>
 <a id="__codelineno-0-289" name="__codelineno-0-289"></a>        <span class="k">if</span> <span class="n">failed</span><span class="p">:</span>
 <a id="__codelineno-0-290" name="__codelineno-0-290"></a>            <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
 <a id="__codelineno-0-291" name="__codelineno-0-291"></a>                <span class="sa">f</span><span class="s2">&quot;soilgrids: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">failed</span><span class="p">)</span><span class="si">}</span><span class="s2"> of </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">products</span><span class="p">)</span><span class="si">}</span><span class="s2"> coverage(s) failed &quot;</span>
@@ -28376,7 +28376,7 @@ temporal axis).</p>
 <a id="__codelineno-0-285" name="__codelineno-0-285"></a>            <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span>
 <a id="__codelineno-0-286" name="__codelineno-0-286"></a>                <span class="sa">f</span><span class="s2">&quot;soilgrids: all </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">failed</span><span class="p">)</span><span class="si">}</span><span class="s2"> requested coverage(s) failed to &quot;</span>
 <a id="__codelineno-0-287" name="__codelineno-0-287"></a>                <span class="sa">f</span><span class="s2">&quot;fetch: </span><span class="si">{</span><span class="n">failed</span><span class="si">}</span><span class="s2">.&quot;</span>
-<a id="__codelineno-0-288" name="__codelineno-0-288"></a>            <span class="p">)</span>
+<a id="__codelineno-0-288" name="__codelineno-0-288"></a>            <span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">failures</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="mi">1</span><span class="p">]</span>
 <a id="__codelineno-0-289" name="__codelineno-0-289"></a>        <span class="k">if</span> <span class="n">failed</span><span class="p">:</span>
 <a id="__codelineno-0-290" name="__codelineno-0-290"></a>            <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
 <a id="__codelineno-0-291" name="__codelineno-0-291"></a>                <span class="sa">f</span><span class="s2">&quot;soilgrids: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">failed</span><span class="p">)</span><span class="si">}</span><span class="s2"> of </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">products</span><span class="p">)</span><span class="si">}</span><span class="s2"> coverage(s) failed &quot;</span>

@@ -100,7 +100,7 @@
   
 
   <meta name="panzoom-theme" content="material">
-<meta name="panzoom-data" content='{"selectors": [".d2", ".mermaid"], "initial_zoom_level": 1.0}'> </head>
+<meta name="panzoom-data" content='{"selectors": [".mermaid", ".d2"], "initial_zoom_level": 1.0}'> </head>
   
   
     
@@ -24096,12 +24096,13 @@ granules with no server-side crop. Clip after download with pyramids:</p>
 <a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="n">NetCDF</span><span class="o">.</span><span class="n">read_file</span><span class="p">(</span><span class="n">paths</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span><span class="o">.</span><span class="n">selection</span><span class="o">.</span><span class="n">subset</span><span class="p">(</span><span class="s2">&quot;precipitation&quot;</span><span class="p">,</span> <span class="n">bbox</span><span class="o">=</span><span class="p">(</span><span class="o">-</span><span class="mi">20</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">55</span><span class="p">,</span> <span class="mi">40</span><span class="p">))</span>
 </code></pre></div>
 <h2 id="errors-worth-catching"><a class="toclink" href="#errors-worth-catching">Errors worth catching</a><a class="headerlink" href="#errors-worth-catching" title="Permanent link">#</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">earthlens.mswep</span><span class="w"> </span><span class="kn">import</span> <span class="n">DownloadQuotaExceededError</span><span class="p">,</span> <span class="n">RateLimitedError</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">earthlens.mswep</span><span class="w"> </span><span class="kn">import</span> <span class="n">DownloadQuotaExceededError</span><span class="p">,</span> <span class="n">DriveUnavailableError</span><span class="p">,</span> <span class="n">RateLimitedError</span>
 </code></pre></div>
 <ul>
 <li><code>DownloadQuotaExceededError</code> — Drive's <strong>per-file</strong> cap, counted across everyone holding the share. Not
   cleared by retrying; wait ~24 h or use <code>rclone</code>.</li>
-<li><code>RateLimitedError</code> — throttling or a transient 5xx, already retried with back-off before it surfaces.</li>
+<li><code>RateLimitedError</code> — Drive throttles you; already retried with back-off before it surfaces.</li>
+<li><code>DriveUnavailableError</code> — a dropped connection or a <code>5xx</code>, retried in the same way.</li>
 <li><code>ProvisionalValueError</code> — the request resolved onto a catalog value that has not been verified.</li>
 </ul>
 

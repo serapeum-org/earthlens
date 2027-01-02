@@ -100,7 +100,7 @@
   
 
   <meta name="panzoom-theme" content="material">
-<meta name="panzoom-data" content='{"selectors": [".d2", ".mermaid"], "initial_zoom_level": 1.0}'> </head>
+<meta name="panzoom-data" content='{"selectors": [".mermaid", ".d2"], "initial_zoom_level": 1.0}'> </head>
   
   
     
@@ -24126,7 +24126,7 @@ v2.8 and v3.16), so pass the id for the version you want.</p>
 <a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="p">)</span>
 <a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="nb">print</span><span class="p">(</span><span class="n">lens</span><span class="o">.</span><span class="n">download</span><span class="p">())</span>   <span class="c1"># -&gt; [PosixPath(&#39;out/MSWEP_V316_test/Past/Daily/2020116.nc&#39;)]</span>
 </code></pre></div>
-<p>Or run the gated live tests, which skip cleanly when nothing is configured:</p>
+<p>Or run the live tests, which report <code>NO CREDENTIALS</code> when nothing is configured:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nv">MSWEP_DRIVE_FOLDER</span><span class="o">=</span>&lt;folder-id&gt;<span class="w"> </span>pytest<span class="w"> </span>-m<span class="w"> </span><span class="s2">&quot;e2e and mswep&quot;</span>
 </code></pre></div>
 <h2 id="configuration-reference"><a class="toclink" href="#configuration-reference">Configuration reference</a><a class="headerlink" href="#configuration-reference" title="Permanent link">#</a></h2>

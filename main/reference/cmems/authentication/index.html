@@ -100,7 +100,7 @@
   
 
   <meta name="panzoom-theme" content="material">
-<meta name="panzoom-data" content='{"selectors": [".d2", ".mermaid"], "initial_zoom_level": 1.0}'> </head>
+<meta name="panzoom-data" content='{"selectors": [".mermaid", ".d2"], "initial_zoom_level": 1.0}'> </head>
   
   
     
@@ -24139,8 +24139,9 @@ substantial:</p>
 <p>A <code>True</code> return means the auth server accepted the credentials.
 <code>InvalidUsernameOrPassword</code> means the portal rejected them;
 <code>CouldNotConnectToAuthenticationSystem</code> is a network / firewall
-problem. earthlens wraps both into
-<code>earthlens.cmems.AuthenticationError</code> with a pointer at the fix.</p>
+problem or an outage. earthlens raises
+<code>earthlens.cmems.AuthenticationError</code> for the first and its subclass
+<code>CmemsLoginUnavailableError</code> for the second, with a pointer at the fix.</p>
 <h2 id="7-rotating-credentials"><a class="toclink" href="#7-rotating-credentials">7. Rotating credentials</a><a class="headerlink" href="#7-rotating-credentials" title="Permanent link">#</a></h2>
 <p>If you regenerate the password on the portal, the saved
 configuration file goes stale. Either delete

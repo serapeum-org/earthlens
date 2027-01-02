@@ -100,7 +100,7 @@
   
 
   <meta name="panzoom-theme" content="material">
-<meta name="panzoom-data" content='{"selectors": [".d2", ".mermaid"], "initial_zoom_level": 1.0}'> </head>
+<meta name="panzoom-data" content='{"selectors": [".mermaid", ".d2"], "initial_zoom_level": 1.0}'> </head>
   
   
     
@@ -24029,8 +24029,8 @@ backend uses them automatically when streaming in-region — see
 <h2 id="ci-secrets"><a class="toclink" href="#ci-secrets">CI secrets</a><a class="headerlink" href="#ci-secrets" title="Permanent link">#</a></h2>
 <p>The live e2e suite (<code>-m "e2e and earthdata"</code>, run by the <code>e2e-earthdata</code>
 job under Python ≥ 3.12) reads either an <code>EARTHDATA_TOKEN</code> <strong>or</strong> an
-<code>EARTHDATA_USERNAME</code> / <code>EARTHDATA_PASSWORD</code> repository secret, and skips
-cleanly when none are set. Configure with the GitHub CLI — a single
+<code>EARTHDATA_USERNAME</code> / <code>EARTHDATA_PASSWORD</code> repository secret, and
+reports <code>NO CREDENTIALS</code> when none are set. Configure with the GitHub CLI — a single
 token is the simplest:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>gh<span class="w"> </span>secret<span class="w"> </span><span class="nb">set</span><span class="w"> </span>EARTHDATA_TOKEN<span class="w"> </span>--repo<span class="w"> </span>&lt;owner&gt;/&lt;repo&gt;<span class="w">      </span><span class="c1"># paste your EDL bearer token</span>
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="c1"># …and/or the username/password pair (required for the ASF / OPERA test):</span>

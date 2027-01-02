@@ -100,7 +100,7 @@
   
 
   <meta name="panzoom-theme" content="material">
-<meta name="panzoom-data" content='{"selectors": [".d2", ".mermaid"], "initial_zoom_level": 1.0}'> </head>
+<meta name="panzoom-data" content='{"selectors": [".mermaid", ".d2"], "initial_zoom_level": 1.0}'> </head>
   
   
     
@@ -23947,8 +23947,8 @@ key is held as a <code>pydantic.SecretStr</code>, so it is never echoed in a
 <p>Store the key as a CI secret (e.g. a GitHub Actions repository secret
 <code>OPENAQ_API_KEY</code>) and export it into the job environment; the backend
 picks it up via the env-var path with no code change. The gated live
-e2e test (<code>tests/openaq/test_openaq_e2e.py</code>) skips cleanly when the
-variable is absent.</p>
+e2e test (<code>tests/openaq/test_openaq_e2e.py</code>) reports <code>NO CREDENTIALS</code>
+when the variable is absent.</p>
 <h2 id="4-rate-limits-size-your-requests"><a class="toclink" href="#4-rate-limits-size-your-requests">4. Rate limits — size your requests</a><a class="headerlink" href="#4-rate-limits-size-your-requests" title="Permanent link">#</a></h2>
 <p>A key authenticates you, but the free tier still rate-limits (the
 service returns <code>429 Too Many Requests</code> with a <code>Retry-After</code> header
