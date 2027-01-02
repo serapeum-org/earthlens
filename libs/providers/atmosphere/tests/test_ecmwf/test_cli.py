@@ -26,10 +26,11 @@ import earthlens.ecmwf._seed as seed_mod
 import earthlens.ecmwf.cli as ecmwf_cli
 import earthlens.ecmwf.endpoints as ecmwf_endpoints
 import earthlens.ecmwf.endpoints as endpoints
+from earthlens.cli import refresh as refresh_mod
 from earthlens.cli.adapter import list_backends, load_catalog
 from earthlens.cli.app import app
 from earthlens.cli.curate import probe_dataset
-from earthlens.cli.refresh import coverage_one, refresh_one
+from earthlens.cli.refresh import audit_one, coverage_one, refresh_one
 from earthlens.cli.stanza import StanzaResult, emit_stanza, write_stanza
 from earthlens.cli.validate import validate_one
 
@@ -1626,3 +1627,27 @@ class TestProbeRetriesThrottling:
                 "cams-global-emission-inventories", {"variable": ["x"]}
             )
         assert len(calls) == _helpers.CADS_MAX_ATTEMPTS, "retried, not single-shot"
+
+
+class TestCuratedIds:
+    """`audit` looks for the dataset a row requests, not for the row's key."""
+
+    _ALIAS = "cems-glofas-historical-intermediate"
+
+    def test_an_alias_is_replaced_by_its_target(self):
+        """The alias row is listed as the store dataset it requests."""
+        catalog = load_catalog(_info())
+        ids = ecmwf_cli.curated_ids(catalog)
+        assert "cems-glofas-historical" in ids
+        assert self._ALIAS not in ids
+        assert set(catalog.datasets) - set(ids) == {self._ALIAS}
+
+    def test_audit_does_not_report_the_alias_as_broken(self, monkeypatch):
+        """A store that serves every real dataset leaves nothing broken."""
+        live = [key for key in load_catalog(_info()).datasets if key != self._ALIAS]
+        monkeypatch.setitem(
+            refresh_mod._REFRESHERS, "ecmwf", lambda catalog: {"stores": live}
+        )
+        outcome = audit_one(_info())
+        assert outcome.status == "ok", outcome.detail
+        assert outcome.broken == []

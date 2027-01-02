@@ -98,6 +98,26 @@ def refresher(_catalog: Any) -> dict[str, list[str]]:
     return grouped
 
 
+def curated_ids(catalog: Any) -> list[str]:
+    """Return the store dataset ids that the curated rows request.
+
+    A row's key is usually the store id, but an alias row names the real dataset
+    in its variables' `cds_dataset`. `audit` has to look for the dataset that is
+    requested, or it reports a working alias as gone.
+
+    Args:
+        catalog: The loaded ECMWF `Catalog`.
+
+    Returns:
+        The sorted store ids, with each alias replaced by its target.
+    """
+    ids: set[str] = set()
+    for key, dataset in catalog.datasets.items():
+        targets = {variable.cds_dataset for variable in dataset.variables.values()}
+        ids |= {target for target in targets if target} or {key}
+    return sorted(ids)
+
+
 def serveability_auditor() -> list[tuple[str, str, dict[str, Any]]]:
     """Report curated rows whose request no constraints block can answer.
 

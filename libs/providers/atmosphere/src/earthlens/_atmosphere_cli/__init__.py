@@ -26,6 +26,7 @@ CLI_TOOLING: dict[str, dict[str, str]] = {
     "drought": {"validator": "earthlens.drought.cli:validator"},
     "ecmwf": {
         "refresher": "earthlens.ecmwf.cli:refresher",
+        "curated_ids": "earthlens.ecmwf.cli:curated_ids",
         "writer": "earthlens.ecmwf.cli:writer",
         "coverage": "earthlens.ecmwf.cli:coverage",
         "prober": "earthlens.ecmwf.cli:prober",
