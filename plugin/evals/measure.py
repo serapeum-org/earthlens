@@ -4,8 +4,8 @@ Run it after `claude plugin eval ... --keep-temp`, which keeps the record of eve
 
     python plugin/evals/measure.py plugin/evals/results/*/aggregate-result.json
 
-It prints one table row per request, the largest outputs that Claude had to read, and every
-request that is over its budget in `budgets.json`. It exits with 3 if there is one.
+It prints one table row per request, the largest outputs that Claude had to read, every command
+that Claude ran, and every request that is over its budget in `budgets.json`. It exits with 3 if there is one.
 """
 
 from __future__ import annotations
@@ -55,7 +55,8 @@ def measure_trace(lines: list[str]) -> dict[str, Any]:
     Returns:
         `commands` counts the shell commands. `output_kb` is everything that tools gave back
         to Claude. `tokens_k` leaves out what came from the cache, because that is almost
-        free. `large` names each output above `LARGE_OUTPUT`, with its size.
+        free. `large` names each output above `LARGE_OUTPUT`, with its size. `steps` has the
+        command, skill or file of each call.
     """
     calls: dict[str, str] = {}
     commands = output = tokens = 0
@@ -79,6 +80,7 @@ def measure_trace(lines: list[str]) -> dict[str, Any]:
         "output_kb": output / 1000,
         "tokens_k": tokens / 1000,
         "large": large,
+        "steps": list(calls.values()),
     }
 
 
@@ -92,7 +94,8 @@ def measure_case(case: dict[str, Any]) -> dict[str, Any]:
         measured = measure_trace(trace)
         runs.append({**measured, "turns": run["turns"], "usd": run["costUsd"]})
     averages = {name: mean(run[name] for run in runs) for name, _, _ in COLUMNS}
-    return {**averages, "large": [item for run in runs for item in run["large"]]}
+    large = [item for run in runs for item in run["large"]]
+    return {**averages, "large": large, "steps": [run["steps"] for run in runs]}
 
 
 def over_budget(measured: dict[str, Any], budget: dict[str, float]) -> list[str]:
@@ -119,6 +122,11 @@ def table(cases: dict[str, dict[str, Any]]) -> str:
     return "\n".join(f"| {' | '.join(row)} |" for row in rows)
 
 
+def one_line(text: str) -> str:
+    """Return the start of a command on one line, without the marks that Markdown gives a meaning."""
+    return " ".join(text.split()).replace("`", "'")[:200]
+
+
 def print_report(cases: dict[str, dict[str, Any]]) -> bool:
     """Print the table, the large outputs and what is over budget. Return whether all is within."""
     budgets = json.loads(BUDGETS.read_text(encoding="utf-8"))
@@ -128,7 +136,13 @@ def print_report(cases: dict[str, dict[str, Any]]) -> bool:
     ]
     print(f"\nOutputs above {LARGE_OUTPUT} characters: {len(large)}")
     for size, name, text in sorted(large, reverse=True)[:20]:
-        print(f"- {size} characters in `{name}`: {' '.join(text.split())[:150]}")
+        print(f"- {size} characters in `{name}`: {one_line(text)}")
+    print("\n<details><summary>What Claude did</summary>\n")
+    for name, measured in sorted(cases.items()):
+        for number, steps in enumerate(measured["steps"], 1):
+            print(f"\n`{name}`, run {number}:\n")
+            print("\n".join(f"- `{one_line(step)}`" for step in steps))
+    print("\n</details>\n")
     within = True
     for name, measured in sorted(cases.items()):
         for problem in over_budget(measured, budgets.get(name, {})):

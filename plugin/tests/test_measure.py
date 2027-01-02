@@ -82,6 +82,8 @@ def test_a_request_within_its_budget_passes(report, monkeypatch, tmp_path, capsy
     assert "| `rain` | 4 | 2.0 | 7.0 | 2.0 | 0.15 |" in printed
     assert "did-not-run" not in printed
     assert "- 7000 characters in `rain`: earthlens datasets search rain" in printed
+    assert "`rain`, run 2:" in printed
+    assert "- `{'skill': 'earthlens:find-dataset'}`" in printed
 
 
 def test_a_request_over_its_budget_fails(report, monkeypatch, tmp_path, capsys):
