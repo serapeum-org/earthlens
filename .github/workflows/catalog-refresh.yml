@@ -1,0 +1,118 @@
+name: Catalog refresh (scheduled)
+
+# Providers publish new datasets all the time. This workflow refreshes the index
+# of every provider once a week and opens one pull request with what is new. It
+# never merges it, and it does not touch the curated rows.
+#
+# The two jobs are separate on purpose: `refresh` has the provider keys and may
+# not write to the repository, `pull-request` may write and gets no provider key.
+# Only a patch and a report without error texts go from one to the other.
+#
+# CI starts on the pull request only with the secret `CATALOG_PR_TOKEN`, a
+# fine-grained token for this repository with read and write access to contents
+# and pull requests. Without it, the text of the pull request says what to do.
+
+on:
+  schedule:
+    # Monday 07:00 UTC, after the drift check (05:00) and pip-audit (06:00).
+    - cron: '0 7 * * 1'
+  workflow_dispatch:
+    inputs:
+      providers:
+        description: "Provider(s) to refresh: a name, a comma-separated list, or 'all'."
+        required: false
+        default: 'all'
+
+permissions:
+  contents: read
+
+# Two runs at the same time would push to the same branch.
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: github.repository == 'serapeum-org/earthlens'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    outputs:
+      changed: ${{ steps.check.outputs.changed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: serapeum-org/github-actions/actions/python-setup/uv@38c111084f99d5ff5f4a1e63bedce48fe33a10c0 # uv/v1.2.1
+        with:
+          python-version: "3.12"
+          install-groups: "groups: dev, extras: all"
+          verify-lock: true
+          version: "0.11.29"
+
+      - name: Refresh the indexes
+        env:
+          CDSAPI_URL: ${{ secrets.CDSAPI_URL }}
+          CDSAPI_KEY: ${{ secrets.CDSAPI_KEY }}
+          GEE_SERVICE_ACCOUNT: ${{ secrets.GEE_SERVICE_ACCOUNT }}
+          GEE_SERVICE_KEY: ${{ secrets.GEE_SERVICE_KEY }}
+          EARTHDATA_USERNAME: ${{ secrets.EARTHDATA_USERNAME }}
+          EARTHDATA_PASSWORD: ${{ secrets.EARTHDATA_PASSWORD }}
+          EARTHDATA_TOKEN: ${{ secrets.EARTHDATA_TOKEN }}
+          EUMETSAT_CONSUMER_KEY: ${{ secrets.EUMETSAT_CONSUMER_KEY }}
+          EUMETSAT_CONSUMER_SECRET: ${{ secrets.EUMETSAT_CONSUMER_SECRET }}
+          CDSE_S3_ACCESS_KEY: ${{ secrets.CDSE_S3_ACCESS_KEY }}
+          CDSE_S3_SECRET_KEY: ${{ secrets.CDSE_S3_SECRET_KEY }}
+          SENTINELHUB_CLIENT_ID: ${{ secrets.SENTINELHUB_CLIENT_ID }}
+          SENTINELHUB_CLIENT_SECRET: ${{ secrets.SENTINELHUB_CLIENT_SECRET }}
+          IUCN_TOKEN: ${{ secrets.IUCN_TOKEN }}
+          WDPA_TOKEN: ${{ secrets.WDPA_TOKEN }}
+          COPERNICUSMARINE_SERVICE_USERNAME: ${{ secrets.COPERNICUSMARINE_SERVICE_USERNAME }}
+          COPERNICUSMARINE_SERVICE_PASSWORD: ${{ secrets.COPERNICUSMARINE_SERVICE_PASSWORD }}
+          OPENAQ_API_KEY: ${{ secrets.OPENAQ_API_KEY }}
+          FIRMS_MAP_KEY: ${{ secrets.FIRMS_MAP_KEY }}
+          GFW_API_KEY: ${{ secrets.GFW_API_KEY }}
+          PROVIDERS: ${{ inputs.providers || 'all' }}
+        # A provider that fails is a row in the report, not a failure of this step.
+        # For --no-sync and --no-build see catalog-drift.yml.
+        run: uv run --locked --no-sync --no-build earthlens datasets refresh "$PROVIDERS" --write --json > "$RUNNER_TEMP/refresh.json"
+
+      # Without the provider keys: the tests are offline.
+      - name: Keep only what passes its tests
+        id: check
+        run: uv run --locked --no-sync --no-build python .github/scripts/catalog_refresh.py check "$RUNNER_TEMP/refresh.json" "$RUNNER_TEMP/refresh"
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: steps.check.outputs.changed == 'true'
+        with:
+          name: catalog-refresh
+          path: ${{ runner.temp }}/refresh
+          if-no-files-found: error
+          retention-days: 7
+
+  pull-request:
+    needs: refresh
+    if: needs.refresh.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: # zizmor: ignore[artipacked] this job pushes the branch with this token
+          fetch-depth: 0
+          token: ${{ secrets.CATALOG_PR_TOKEN || github.token }}
+
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: catalog-refresh
+          path: ${{ runner.temp }}/refresh
+
+      - name: Open or update the pull request
+        env:
+          GH_TOKEN: ${{ secrets.CATALOG_PR_TOKEN || github.token }}
+          OWN_TOKEN: ${{ secrets.CATALOG_PR_TOKEN != '' }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: python3 .github/scripts/catalog_refresh.py publish "$RUNNER_TEMP/refresh"
