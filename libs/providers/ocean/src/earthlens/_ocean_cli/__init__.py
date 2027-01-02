@@ -19,6 +19,7 @@ CLI_TOOLING: dict[str, dict[str, str]] = {
     "argo": {"validator": "earthlens.argo.cli:validator"},
     "caravan": {
         "refresher": "earthlens.caravan.cli:refresher",
+        "curated_ids": "earthlens.caravan.cli:curated_ids",
         "validator": "earthlens.caravan.cli:validator",
     },
     "cmems": {
