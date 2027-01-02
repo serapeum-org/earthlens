@@ -10,8 +10,8 @@ earthlens, and checks the files.
 ## What you need
 
 - Claude Code
-- Python 3.11 or newer. If earthlens is missing or older than the plugin, Claude offers to install or upgrade it in your
-  project's environment
+- Python 3.11.5 or newer. If earthlens is missing or older than the plugin, Claude offers to install or upgrade it in
+  your project's environment
 - An account with the data provider, for the providers that need one. Many need none
 
 ## Install
@@ -56,8 +56,28 @@ You can be less exact. These also work:
 
 > Get me the earthquakes of magnitude 5 or more in the box 135,30,146,42 for January 2024.
 
-For the first one, Claude offers you a choice of datasets. You can also start the skill yourself with
-`/earthlens:download-data`.
+For the first one, Claude offers you a choice of datasets.
+
+## Other things you can ask
+
+You do not have to start with a download:
+
+> Which rainfall datasets are there for Kenya?
+
+> Set up my login for ERA5.
+
+> What is in data.nc, and are the values plausible?
+
+Claude picks the skill for your request. You can also start one yourself:
+
+| Skill | What it does |
+|---|---|
+| `/earthlens:download-data` | Downloads data, checks it, and saves a script |
+| `/earthlens:install-earthlens` | Finds, installs or upgrades earthlens |
+| `/earthlens:find-dataset` | Finds and compares datasets |
+| `/earthlens:set-up-login` | Checks a login, and explains how to set it up |
+| `/earthlens:check-files` | Says what is in a file, and whether it is complete and plausible |
+| `/earthlens:summarise-data` | Makes daily, monthly, seasonal or yearly values |
 
 ## Monthly and yearly values
 

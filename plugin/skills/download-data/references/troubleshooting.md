@@ -3,34 +3,19 @@
 Find the message, then do what its row says. Tell the user what happened in plain words. Do not switch to another
 dataset or provider without asking.
 
-## Install
+**Installing, or a missing extra:** use the `install-earthlens` skill. Its messages are `No module named earthlens`,
+`No such command 'download'`, `skipped provider`, `cannot read the '...' catalog`, `is unavailable` and `needs an SDK
+that is not installed`.
 
-| Message | Meaning | What to do |
-|---|---|---|
-| `No module named earthlens`, or the command is not found | Not installed in this environment | Install it in the project's environment, never system-wide |
-| `No such command 'download'` | earthlens is too old | Upgrade: `pip install --upgrade earthlens` |
-| `backend '...' is unavailable`, or `needs an SDK that is not installed` | The provider's extra is missing | Install the extra named in the message, e.g. `pip install "earthlens[ecmwf]"` |
-| `warning: skipped provider '...'`, or `cannot read the '...' catalog` | The provider's extra is missing, so its datasets were left out | Install the extra named in the warning and look again. Do not say that the dataset does not exist |
-| `cannot import name 'EarthLens' from 'earthlens'` | Wrong import | Use `from earthlens.core import EarthLens` |
-
-`earthlens providers list --json` gives the extra for each provider. An empty value means none is needed.
-
-## Login and licence
-
-| Message | Meaning | What to do |
-|---|---|---|
-| `AuthenticationError` | The login is missing, wrong or expired | See [credentials.md](credentials.md) |
-| `cdsapi could not authenticate` | `.cdsapirc` is missing or wrong | Send the user to the CDS setup page |
-| `PermissionError` from `ecmwf` | The dataset's licence is not accepted | Give the user the link in the message. Only they can accept it |
-| `is not registered to use Earth Engine` | The Google Cloud project is not registered | Send the user to the Earth Engine guide |
-| HTTP 403 from `eumetsat` | The product's licence is not accepted | The user accepts it in the EUMETSAT portal |
+**A login or a licence:** use the `set-up-login` skill. Its messages are `AuthenticationError`, `could not
+authenticate`, `PermissionError`, `is not registered` and HTTP 403.
 
 ## Area and dates
 
 | Message | Meaning | What to do |
 |---|---|---|
 | `aoi file not found` | Wrong path | Check the path with the user |
-| `temporal_resolution should be either 'daily' or 'monthly'` | `ecmwf` has no hourly option | See [ERA5 time steps](atmosphere.md#era5-time-steps) |
+| `temporal_resolution should be either 'daily' or 'monthly'` | `ecmwf` has no hourly option | See [ERA5 time steps](../../find-dataset/references/atmosphere.md#era5-time-steps) |
 | `Earth Engine requests cover whole days` | `gee` does not take a time of day | Remove the time from the dates |
 | `requires buffer=` | A single point has no area | Ask how large an area they need, or state the size you chose, then pass `--buffer` in degrees |
 | `denotes an antimeridian crossing` | The area crosses 180° longitude | Split it into two requests, as the message explains |

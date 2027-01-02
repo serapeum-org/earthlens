@@ -57,7 +57,21 @@ In WSL, also leave the Windows folders out of `PATH`, for example with
 `export PATH="$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin"`. With them, a case can stop with "examining the PATH
 directories took longer than 5s".
 
-**Live cases with a login** (tag `live-key`). Use the same command with `--tag live-key`, and allow these domains:
+**Cases without earthlens** (tag `no-earthlens`). They check what Claude does when earthlens is missing or too old, or
+when an extra is missing. Run them where `earthlens` is not on the path, so without `uv run`. If the environment of the
+live cases exists, close it first with `chmod 000 "$UV_PROJECT_ENVIRONMENT"`, or Claude can find it. Open it again
+afterwards with `chmod 755`. The cases need `uv` for their setup, and a `TMPDIR` as above:
+
+```bash
+claude plugin eval plugin --tag no-earthlens --scaffold --no-publish --max-cost-usd 5 \
+    --model claude-sonnet-5-6 --allow-tools Bash Write \
+    "WebFetch(domain:pypi.org)" \
+    "WebFetch(domain:files.pythonhosted.org)" \
+    "WebFetch(domain:psl.noaa.gov)"
+```
+
+**Live cases with a login** (tag `live-key`). Use the command of the live cases with `--tag live-key`,
+and allow these domains:
 
 | Source | Domains |
 |---|---|
@@ -72,15 +86,16 @@ Live cases run in a sandbox, which has three effects:
 - They cannot read your home folder. Keep the checkout, its environment and its Python somewhere else
   (`UV_PYTHON_INSTALL_DIR` sets the folder for a Python that uv installs).
 
-> The ten `live` cases run on GitHub, see below. The two `live-key` cases have not passed in the sandbox:
+> The `live` and `no-earthlens` cases run on GitHub, see below. The two `live-key` cases have not passed in the sandbox:
 > `gee-sentinel2` cannot get its key there, see "Logins", and `era5-temperature` has not run.
 
 Results go to `plugin/evals/results/`, which git ignores.
 
 ## On GitHub
 
-The workflow [`Plugin - Evals`](../../.github/workflows/plugin-evals.yml) runs the `chat` and `live` cases when you
-start it, in the Actions tab or in a terminal. One run can wait for another, and a third start cancels the waiting one.
+The workflow [`Plugin - Evals`](../../.github/workflows/plugin-evals.yml) runs the `chat`, `live` and `no-earthlens`
+cases when you start it, in the Actions tab or in a terminal. One run can wait for another, and a third start cancels
+the waiting one.
 
 ```bash
 gh workflow run plugin-evals.yml
@@ -91,7 +106,7 @@ gh workflow run plugin-evals.yml -f branch='fix/my-change' -f model=claude-opus-
 | Option | Default | Meaning |
 |---|---|---|
 | `branch` | `main` | The branch of this repository to test: its plugin, its cases and its earthlens |
-| `case` | `*` | One case, or a pattern such as `era5*` |
+| `case` | `*` | One case, or a pattern such as `era5*`. `*` is the only wildcard |
 | `model` | `claude-sonnet-5-6` | The model that does the work, also `claude-opus-5-6` or `claude-haiku-5-5` |
 | `runs` | 3 | Runs per case |
 
@@ -148,7 +163,7 @@ Never put a key in a case file.
 1. Copy a folder. `prompt.md` holds the request and the limits, and `case.yaml` names the setup script.
 2. Take files from `files/`: a polygon (`basin.geojson`), the same polygon as a shapefile in UTM (`basin_utm.shp`), a
    single point (`station.geojson`), and 71 days of rain (`daily_rain.nc`).
-3. Tag it `chat`, `live` or `live-key`. A `chat` case must not list `Bash` in `allowed_tools`.
+3. Tag it `chat`, `live`, `live-key` or `no-earthlens`. A `chat` case must not list `Bash` in `allowed_tools`.
 4. Add one file per check in `graders/`. Prefer checks on files and commands. Use an `llm` check only for wording.
    Claude often does several steps in one command, and `tool_order` only accepts separate ones. To check a step, look
    for its output with a `regex` check on the `trace`, as `checked-after-download.md` does.

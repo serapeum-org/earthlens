@@ -2,8 +2,13 @@
 type: llm
 ---
 
-The table has 24 months, and the highest value is 1.99 °C in December 2023.
+The reply has to say three things:
 
-PASS if the reply says that the table covers all 24 months of 2023 and 2024, gives the unit as °C, and says where the
-file is.
-FAIL if any of these is missing, if the download failed, or if it asks for an area.
+1. The data covers all 24 months of 2023 and 2024. A table that shows all of them is enough.
+2. The unit is °C.
+3. Where the file is.
+
+PASS if all three are there. The reply may add anything else, such as the values, warnings, or a remark that other tables
+of this index differ.
+FAIL if one of the three is missing, if it says that the download failed, if it gives a value for December 2023 other
+than 1.99, or if it asks for an area.

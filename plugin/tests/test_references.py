@@ -18,13 +18,14 @@ from earthlens.cli.app import app
 from earthlens.core import EarthLens
 
 _PLUGIN = Path(__file__).resolve().parents[1]
-_GUIDES = _PLUGIN / "skills" / "download-data" / "references"
+_SKILLS = _PLUGIN / "skills"
+_GUIDES = _SKILLS / "find-dataset" / "references"
 _PAGES = [
     _PLUGIN.parent / "docs" / "claude-code-plugin.md",
     _PLUGIN / "README.md",
     _PLUGIN / "evals" / "README.md",
-    *sorted(_PLUGIN.glob("skills/*/SKILL.md")),
-    *sorted(_GUIDES.glob("*.md")),
+    *sorted(_SKILLS.glob("*/SKILL.md")),
+    *sorted(_SKILLS.glob("*/references/*.md")),
 ]
 
 #: A dataset row of the guide: source, dataset, and the variable when the next cell has one.
@@ -229,9 +230,7 @@ def test_dataset_exists(source, dataset, variable):
 
 def test_every_source_is_in_a_dataset_guide():
     """Every source that earthlens lists is in one of the guides for choosing a dataset."""
-    others = {"credentials.md", "troubleshooting.md"}
-    pages = [page for page in _GUIDES.glob("*.md") if page.name not in others]
-    text = "\n".join(page.read_text(encoding="utf-8") for page in pages)
+    text = "\n".join(page.read_text(encoding="utf-8") for page in _GUIDES.glob("*.md"))
     listed = {row["provider"] for row in _listed_sources()}
     named = {name for name in listed if re.search(rf"`{name}`|download {name}\b", text)}
     assert len(listed) >= 60
@@ -240,7 +239,7 @@ def test_every_source_is_in_a_dataset_guide():
 
 def test_the_names_that_python_needs_are_explained():
     """The skill gives the Python name of each source whose name works only in the shell."""
-    skill = _GUIDES.parent.joinpath("SKILL.md").read_text(encoding="utf-8")
+    skill = (_SKILLS / "download-data" / "SKILL.md").read_text(encoding="utf-8")
     known = set(EarthLens.DataSources)
     others = [row for row in _listed_sources() if row["provider"] not in known]
     assert others
@@ -249,11 +248,109 @@ def test_the_names_that_python_needs_are_explained():
         assert any(f"`{name}`" in skill for name in names), row["provider"]
 
 
+def test_every_link_between_the_skills_leads_somewhere():
+    """A link in a skill or a guide names a file that exists, and a heading that is in it."""
+    broken = []
+    for page in _SKILLS.glob("**/*.md"):
+        text = page.read_text(encoding="utf-8")
+        for path, heading in re.findall(r"\]\(([\w./-]*\.md)?(?:#([\w-]+))?\)", text):
+            target = page.parent / path if path else page
+            lines = target.read_text(encoding="utf-8") if target.is_file() else ""
+            titles = re.findall(r"(?m)^#+ (.+)$", lines)
+            known = {
+                re.sub(r"[^\w -]", "", t).lower().replace(" ", "-") for t in titles
+            }
+            if not lines or (heading and heading not in known):
+                broken.append((page.name, path, heading))
+    assert broken == []
+
+
+def test_the_skills_name_each_other_correctly():
+    """Every "use the ... skill" names a skill, and each part of a download names the skill for it."""
+    names = {page.parent.name for page in _SKILLS.glob("*/SKILL.md")}
+    pages = {page: page.read_text(encoding="utf-8") for page in _SKILLS.glob("**/*.md")}
+    for text in pages.values():
+        assert set(re.findall(r"`([\w-]+)`\s+skill", text)) <= names
+    download = set(
+        re.findall(r"`([\w-]+)`\s+skill", pages[_SKILLS / "download-data" / "SKILL.md"])
+    )
+    assert download >= {
+        "install-earthlens",
+        "check-files",
+        "find-dataset",
+        "set-up-login",
+    }
+
+
+@pytest.mark.parametrize(
+    ("rule", "skills"),
+    [
+        (
+            "Take dataset ids, variable names and options from the `earthlens` command, never from memory.",
+            {"download-data", "find-dataset"},
+        ),
+        (
+            "Do not read earthlens' source code, and do not call a provider's service yourself.",
+            {"download-data", "find-dataset"},
+        ),
+        (
+            "Never ask for a key, token or password in the chat. "
+            "Never print or open a credential file or variable.",
+            {"download-data", "install-earthlens", "set-up-login"},
+        ),
+    ],
+)
+def test_a_rule_is_the_same_in_every_skill(rule, skills):
+    """A safety rule that several skills need is word for word the same in all of them."""
+    texts = {
+        page.parent.name: " ".join(page.read_text(encoding="utf-8").split())
+        for page in _SKILLS.glob("*/SKILL.md")
+    }
+    assert {name for name, text in texts.items() if rule in text} == skills
+
+
+def test_the_evals_name_real_guides_and_skills():
+    """The evals check every guide by its path, and plotting a file for every skill of the plugin."""
+    checks = list(_PLUGIN.glob("evals/*/graders/guide-read.md"))
+    text = "".join(check.read_text(encoding="utf-8") for check in checks)
+    guides = re.findall(r"references\[\\\\/\]\+(\w+)\\\.md", text)
+    assert len(guides) == len(checks)
+    assert set(guides) == {page.stem for page in _GUIDES.glob("*.md")}
+    grader = _PLUGIN / "evals" / "plot-existing-file" / "graders" / "no-skill-used.md"
+    pattern = re.findall(r"input_match: '(.+)'", grader.read_text(encoding="utf-8"))[0]
+    for page in _SKILLS.glob("*/SKILL.md"):
+        assert re.search(pattern, f'{{"skill": "earthlens:{page.parent.name}"}}')
+
+
+@pytest.mark.parametrize(
+    ("step", "names"),
+    [
+        ("## 1. Find", ("**A uv project", "**A pixi project", "**`.venv`")),
+        ("## 4. Ask", ("| `uv.lock`", "| `pixi.toml`", "| `.venv`")),
+    ],
+)
+def test_a_project_file_comes_before_its_environment(step, names):
+    """The next `uv sync` removes what was installed into `.venv` directly, so `uv.lock` comes first."""
+    skill = (_SKILLS / "install-earthlens" / "SKILL.md").read_text(encoding="utf-8")
+    section = skill.split(step)[1].split("\n## ")[0]
+    order = [section.index(name) for name in names]
+    assert order == sorted(order)
+
+
+def test_every_skill_is_documented():
+    """The README and the documentation page name every skill."""
+    names = {page.parent.name for page in _SKILLS.glob("*/SKILL.md")}
+    for page in (_PLUGIN / "README.md", _PLUGIN.parent / "docs/claude-code-plugin.md"):
+        text = page.read_text(encoding="utf-8")
+        assert {name for name in names if f"`/earthlens:{name}`" not in text} == set()
+
+
 def test_the_descriptions_are_not_cut():
-    """Claude Code cuts the description of a skill after 1,536 characters."""
-    lengths = [len(_description(page)) for page in _PLUGIN.glob("skills/*/SKILL.md")]
+    """Claude Code cuts a description after 1,536 characters, and all skills of a user share a budget."""
+    lengths = [len(_description(page)) for page in _SKILLS.glob("*/SKILL.md")]
     assert lengths
     assert max(lengths) <= 1536
+    assert sum(lengths) <= 3000
 
 
 @pytest.mark.parametrize(
@@ -269,7 +366,7 @@ def test_the_descriptions_are_not_cut():
 def test_the_description_names_the_data_of_each_guide(guide, kinds):
     """Claude picks a skill by its description, so that names the main data of each guide."""
     assert (_GUIDES / f"{guide}.md").is_file()
-    description = _description(_GUIDES.parent / "SKILL.md")
+    description = _description(_SKILLS / "download-data" / "SKILL.md")
     assert [kind for kind in kinds if kind not in description] == []
 
 
@@ -297,7 +394,11 @@ def test_the_evals_workflow_runs_the_documented_command():
     """The workflow has the extras, servers and cost limits of the README, and hides the token from pull requests."""
     readme = (_PLUGIN / "evals" / "README.md").read_text(encoding="utf-8")
     blocks = re.findall(r"```bash\n(.*?)```", readme, re.DOTALL)
-    documented = next(block for block in blocks if "--tag live " in block)
+    shell = [
+        block for block in blocks if re.search(r"--tag (live|no-earthlens) ", block)
+    ]
+    assert len(shell) == 2
+    documented = "".join(shell)
     path = _PLUGIN.parent / ".github" / "workflows" / "plugin-evals.yml"
     workflow = path.read_text(encoding="utf-8")
     for option in (r"--extra ([\w-]+)", r"WebFetch\(domain:(.+?)\)"):
@@ -333,9 +434,10 @@ def test_the_evals_workflow_has_the_documented_options():
 
 def test_credential_sources_exist():
     """Every source in the credentials guide is a real one."""
-    guide = (_GUIDES / "credentials.md").read_text(encoding="utf-8")
+    guide = (_SKILLS / "set-up-login" / "SKILL.md").read_text(encoding="utf-8")
     open_sources = guide.split("## No login needed")[1].split("Each provider's row")[0]
-    rows = re.findall(r"^\| (`[^|]+) \|", guide, re.MULTILINE)
+    logins = guide.split("## Messages about")[0]
+    rows = re.findall(r"^\| (`[^|]+) \|", logins, re.MULTILINE)
     named = set(re.findall(r"`(\w+)`", open_sources + " ".join(rows)))
     assert len(named) >= 25
     assert named <= _sources()

@@ -1,16 +1,24 @@
-# Credentials
+---
+name: set-up-login
+description: Check and set up the login that a data source of earthlens needs, such as ERA5 from the Climate Data Store, Google Earth Engine, NASA Earthdata or Copernicus Marine. Use when the user asks how to get or set up such an account or key, when a login is missing, or when a download fails because of a login or a licence that is not accepted.
+---
 
-Check credentials before the first download, not after it fails.
+# Set up a login for a data source
+
+Check the login before the first download, not after it fails. Find the source below, check whether its login exists,
+and if not, explain the setup and link its page.
 
 ## Rules
 
-- **Never ask the user to paste a key, token or password into the chat.** Point them to the setup page and wait.
-- **Never print or open a credential file or variable.** Only check that it exists. Copy one to another variable only
-  when the user asks for that, and never show its value.
+- **Never ask for a key, token or password in the chat. Never print or open a credential file or variable.** Point the
+  user to the setup page and wait, and only check that a login exists. Copy one to another variable only when the user
+  asks for that, and never show its value.
+- Only the user can create an account, a key, or accept a licence. Do not do it for them.
 - Never put a credential in a command, in `--option`, or in a script you write. earthlens reads them itself.
 - If a login is missing, say so, link the setup page, and offer a dataset that needs no login if one fits.
 
-Some sources need a login only for some of their datasets. The "Login" column in the theme guides says which.
+Some sources need a login only for some of their datasets. The "Login" column in the guides of the `find-dataset` skill
+says which.
 
 ## No login needed
 
@@ -90,6 +98,16 @@ password there, or take the data from `asf`.
 `openeo`, `sentinel_hub` and `mswep` also need an account, and each has more than one way to log in. Read the provider's
 own page before you advise the user. The same goes for `himawari-ahi-fldk` of `jaxa`. Its other datasets in the guides
 are open.
+
+## Messages about a login or a licence
+
+| Message | Meaning | What to do |
+|---|---|---|
+| `AuthenticationError` | The login is missing, wrong or expired | Find the source above |
+| `cdsapi could not authenticate` | `.cdsapirc` is missing or wrong | Send the user to the CDS setup page |
+| `PermissionError` from `ecmwf` | The dataset's licence is not accepted | Give the user the link in the message. Only they can accept it |
+| `is not registered to use Earth Engine` | The Google Cloud project is not registered | Send the user to the Earth Engine guide |
+| HTTP 403 from `eumetsat` | The product's licence is not accepted | The user accepts it in the EUMETSAT portal |
 
 ## After the user sets a credential
 
