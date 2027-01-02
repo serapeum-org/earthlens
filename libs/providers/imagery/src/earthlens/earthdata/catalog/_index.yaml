@@ -1250,7 +1250,6 @@ available_datasets:
 - CER_SYN1deg-3Hour_Terra-Aqua-MODIS
 - CER_SYN1deg-3Hour_Terra-MODIS
 - CER_SYN1deg-3Hour_Terra-NPP
-- CER_SYN1deg-Day_Terra-Aqua-MODIS
 - CER_SYN1deg-Day_Terra-Aqua-NOAA20
 - CER_SYN1deg-Day_Terra-MODIS
 - CER_SYN1deg-Day_Terra-NOAA20
@@ -4507,7 +4506,7 @@ available_datasets:
 - OISSS_L4_multimission_7day_v1
 - OISSS_L4_multimission_7day_v2
 - OISSS_L4_multimission_monthly_v1
-- OISSS_L4_multimission_monthly_v2
+- OISSS_L4_multimission_monthly_v3
 - OISST_HR_NRT-GOS-L4-BLK-v2.0
 - OISST_HR_NRT-GOS-L4-MED-v2.0
 - OISST_UHR_NRT-GOS-L4-BLK-v2.0
@@ -4794,7 +4793,6 @@ available_datasets:
 - PACE_OCI_L3M_BGC_NRT
 - PACE_OCI_L3M_CARBON
 - PACE_OCI_L3M_CARBON_NRT
-- PACE_OCI_L3M_CHL
 - PACE_OCI_L3M_CHL_NRT
 - PACE_OCI_L3M_CLOUD
 - PACE_OCI_L3M_CLOUD_MASK
@@ -5250,7 +5248,7 @@ available_datasets:
 - SDAT_1388
 - SEAGLIDER_GUAM_2019
 - SEASAT_L1_SAR
-- SEA_SURFACE_HEIGHT_ALT_GRIDS_L4_2SATS_5DAY_6THDEG_V_JPL2205
+- NASA_SSH_REF_SIMPLE_GRID_V11
 - SENTINEL-1A_DP_GRD_FULL
 - SENTINEL-1A_DP_GRD_HIGH
 - SENTINEL-1A_DP_GRD_MEDIUM

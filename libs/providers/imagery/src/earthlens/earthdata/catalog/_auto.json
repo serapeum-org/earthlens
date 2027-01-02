@@ -11170,15 +11170,6 @@
             "output_kind": "raster",
             "cloud_hosted": true
         },
-        "CER_SYN1deg-Day_Terra-Aqua-NOAA20": {
-            "short_name": "CER_SYN1deg-Day_Terra-Aqua-NOAA20",
-            "version": "Edition4B",
-            "daac": "ASDC",
-            "provider": "LARC_CLOUD",
-            "format": "hdf-eos2",
-            "output_kind": "raster",
-            "cloud_hosted": true
-        },
         "CER_SYN1deg-Day_Terra-MODIS": {
             "short_name": "CER_SYN1deg-Day_Terra-MODIS",
             "version": "Edition4A",
@@ -42745,15 +42736,6 @@
         "PACE_OCI_L3M_AVW_NRT": {
             "short_name": "PACE_OCI_L3M_AVW_NRT",
             "version": "3.1",
-            "daac": "OB.DAAC",
-            "provider": "OB_CLOUD",
-            "format": "netcdf4",
-            "output_kind": "raster",
-            "cloud_hosted": true
-        },
-        "PACE_OCI_L3M_BGC": {
-            "short_name": "PACE_OCI_L3M_BGC",
-            "version": "3.2",
             "daac": "OB.DAAC",
             "provider": "OB_CLOUD",
             "format": "netcdf4",
