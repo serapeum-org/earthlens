@@ -13,7 +13,7 @@ import pytest
 from typer.testing import CliRunner
 
 import earthlens.hdx.cli as hdx_cli
-from earthlens.cli.adapter import list_backends
+from earthlens.cli.adapter import list_backends, load_catalog
 from earthlens.cli.app import app
 from earthlens.cli.curate import probe_dataset
 from earthlens.cli.refresh import refresh_one
@@ -60,7 +60,7 @@ class TestWriter:
         assert datasets["new"] == {"org": "", "title": ""}, "new row bare"
 
     def test_drops_names_gone_upstream(self, tmp_path, monkeypatch):
-        """A name absent from the live fetch is dropped from the sidecar."""
+        """A name absent from the live fetch is dropped, unless we curate it."""
         monkeypatch.setattr(hdx_cli, "index_path", lambda info: tmp_path / "x.yaml")
         sidecar = tmp_path / "_available.json.gz"
         with gzip.open(sidecar, "wt", encoding="utf-8") as handle:
@@ -73,6 +73,7 @@ class TestWriter:
         assert rows["keep"] == {"org": "O", "title": "T"}, "metadata preserved"
         assert rows["newone"] == {"org": "", "title": ""}, "new id bare"
         assert "gone" not in rows, "id absent upstream dropped"
+        assert set(hdx_cli.curated_ids(load_catalog(_info()))) <= set(rows)
 
     def test_no_sidecar_starts_fresh(self, tmp_path, monkeypatch):
         """With no existing sidecar, every live name gets a fresh bare row."""

@@ -63,8 +63,25 @@ class TestWriter:
         )
         openeo_cli.writer(_info(), {"openeo": ["ONLY_ONE"]})
         after = yaml.safe_load((dst / "_index.yaml").read_text("utf-8"))
-        assert after["available_collections"] == ["ONLY_ONE"], "collections rewritten"
+        curated = openeo_cli.curated_ids(openeo_catalog.Catalog())
+        assert after["available_collections"] == sorted(["ONLY_ONE", *curated])
         assert after["available_processes"] == ["load_collection", "ndvi"], "procs too"
+
+    def test_a_new_process_is_written_without_a_new_collection(
+        self, tmp_path, monkeypatch
+    ):
+        """The ids of the collections do not say whether there is something to write."""
+        dst = tmp_path / "catalog"
+        shutil.copytree(openeo_catalog.CATALOG_PATH, dst)
+        monkeypatch.setattr(openeo_catalog, "CATALOG_PATH", dst)
+        same = [{"id": i} for i in openeo_catalog.Catalog().available_datasets]
+        monkeypatch.setattr(openeo_cli, "get_json", lambda url: {"collections": same})
+        monkeypatch.setattr(openeo_cli, "_process_ids", lambda: ["brand_new"])
+        outcome = refresh_one(_info(), write=True)
+        assert (outcome.new_ids, outcome.removed_ids) == ([], [])
+        assert outcome.written.endswith("_index.yaml")
+        after = yaml.safe_load((dst / "_index.yaml").read_text("utf-8"))
+        assert after["available_processes"] == ["brand_new"]
 
 
 class TestProber:
