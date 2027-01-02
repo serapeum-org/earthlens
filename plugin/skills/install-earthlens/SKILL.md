@@ -42,7 +42,7 @@ Add the source if the request needs one, such as `ecmwf`. Write `python` where `
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/check_request.py" ecmwf
 ```
 
-It changes nothing. It finds the environment that the project uses, and prints one JSON object:
+Run it, do not read it. It changes nothing. It finds the environment that the project uses, and prints one JSON object:
 
 - `fix`: earthlens or the extra is missing or too old. It has the command that fits this project.
 - `ask`: earthlens is older than this plugin. Ask the user whether to upgrade it.

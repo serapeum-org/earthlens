@@ -58,7 +58,7 @@ def describe_nodata(dataset: Any) -> float | str | None:
 
 
 def describe_values(dataset: Any) -> dict[str, Any]:
-    """Return how many cells of a dataset hold data, and their smallest and largest value.
+    """Return the unit of a dataset, how many cells hold data, and their smallest and largest value.
 
     A `nodata` of `None` with every cell filled means that the file does not mark its
     missing cells, so they are counted as data.
@@ -66,6 +66,7 @@ def describe_values(dataset: Any) -> dict[str, Any]:
     values = dataset.io.read_array(masked=True)
     valid = int(values.count())
     return {
+        "unit": next(iter(dataset.bands.band_units or []), None) or None,
         "cells": int(values.size),
         "cells_with_data": valid,
         "nodata": describe_nodata(dataset),

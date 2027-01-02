@@ -31,7 +31,8 @@ far too low and looks right. See [ERA5 time steps](../find-dataset/references/er
 ## 2. Look at the files
 
 Use the `check-files` skill on them. Note the dates, the variable names and the unit, and which Python has earthlens.
-Ask for the unit if you cannot tell.
+`unit` is `null` when the file does not name
+one: then ask, if you cannot tell.
 
 If the files are tables, such as river gauges, skip step 3: group them by station and period with pandas, and count the
 values in each group.

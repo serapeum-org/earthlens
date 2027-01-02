@@ -363,6 +363,26 @@ def test_every_setup_page_exists():
         assert (docs / f"{page}.md").is_file() or (docs / page).is_dir(), source
 
 
+def test_a_dataset_in_the_variable_is_looked_up():
+    """For a source that takes its dataset as the variable, the record is shown if there is one."""
+    report = _request("climate_indices", "-v", "oni")
+    assert report["fix"] == []
+    assert "Oceanic" in json.dumps(report["dataset"])
+    assert "dataset" not in _request("obis", "-v", "species:Mola mola")
+
+
+def test_an_error_of_earthlens_is_one_line(monkeypatch):
+    """When earthlens stops with an error of Python, the report has its message and no traceback."""
+    monkeypatch.setattr(check, "dataset_flag", lambda *_: [])
+    report = _request(
+        "climate_indices", "-d", "oni", "-v", "oni", "--start", "2023-01-01"
+    )
+    assert report["fix"][0].startswith(
+        "TypeError: ClimateIndices `variables` must be a list"
+    )
+    assert len(json.dumps(report)) < 2000
+
+
 def test_the_facts_name_real_sources():
     """Every source and every dataset pattern in the facts exists."""
     facts, sources = check.FACTS, set(check.load_sources())

@@ -233,7 +233,10 @@
     },
     "dataset_goes_in": {
         "variable": [
+            "airnow",
             "asf",
+            "climate_indices",
+            "eea_aq",
             "emdat",
             "fdsn",
             "firms",
@@ -241,18 +244,27 @@
             "gdacs",
             "glaciers",
             "iucn",
+            "obis",
+            "openaq",
             "osm",
+            "pvgis",
             "risk_indicators",
+            "sensor_community",
             "soilgrids",
+            "solar_wind_atlas",
+            "tropycal",
+            "usgs_water",
             "wdpa"
         ],
         "option": [
             "aqueduct",
             "catrare",
             "cmip6",
+            "fabdem",
             "flopros",
             "hanze",
             "jrc",
+            "nrel",
             "nsi"
         ]
     },

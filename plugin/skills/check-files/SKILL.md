@@ -27,8 +27,8 @@ Compare the result with what the user asked for, or with what the file claims to
 - **Dates:** is every time step there? Count the files or `steps`.
 - **Area:** does `bbox` cover the requested box? A difference of one cell is normal.
 - **Values:** is `cells_with_data` above zero, and are `min` and `max` believable for the unit? Cells without data are
-  normal over the sea, or outside a polygon. The script does not show the unit: take it from the dataset's guide, or
-  ask.
+  normal over the sea, or outside a polygon.
+- **Unit:** if `unit` is `null`, the file does not name one. Take it from the dataset's guide, or ask.
 - **`nodata` is `null`:** the file cannot tell missing cells from real values, so `cells_with_data` counts them all. For
   `gee` files, [earth-engine.md](../find-dataset/references/earth-engine.md) has the options that prevent it.
 - **Tables and points:** are `rows` or `features` above zero?

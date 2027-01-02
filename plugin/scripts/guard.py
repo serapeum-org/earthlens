@@ -207,15 +207,26 @@ def lists_too_much(command: str) -> str | None:
 
 
 def request_of(words: list[str]) -> dict[str, str]:
-    """Return the source, the dataset and the dates in the arguments of a download or a check."""
+    """Return what a download or a check is about: source, dataset, variables, area and dates."""
     flags = {
         "-d": "dataset",
         "--dataset": "dataset",
+        "--aoi": "aoi",
+        "--buffer": "buffer",
         "--start": "start",
         "--end": "end",
     }
-    source = words[0].replace("-", "_") if words else ""
-    return {"source": source, **values_of(words, flags)}
+    expanded = [piece for word in words for piece in split_flag(word)]
+    variables = [
+        expanded[index + 1]
+        for index, flag in enumerate(expanded[:-1])
+        if flag in ("-v", "--variable")
+    ]
+    return {
+        "source": words[0].replace("-", "_") if words else "",
+        "variables": " ".join(sorted(variables)),
+        **values_of(words, flags),
+    }
 
 
 def values_of(words: list[str], flags: dict[str, str]) -> dict[str, str]:
@@ -238,7 +249,11 @@ def covers(checked: dict[str, str], wanted: dict[str, str]) -> bool:
     """Return whether a checked request includes another one. A shell variable fits everything."""
     same = all(
         "$" in wanted.get(key, "") or checked.get(key) == wanted.get(key)
-        for key in ("source", "dataset")
+        for key in ("source", "dataset", "aoi", "buffer")
+    )
+    variables = set(wanted["variables"].split())
+    same = same and (
+        "$" in wanted["variables"] or variables <= set(checked["variables"].split())
     )
     dated = all(key in checked for key in ("start", "end") if key in wanted)
     start, end = wanted.get("start", ""), wanted.get("end", "")

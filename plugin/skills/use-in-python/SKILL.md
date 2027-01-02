@@ -1,6 +1,6 @@
 ---
 name: use-in-python
-description: Write Python code that uses earthlens, for a script, notebook or program. Use when the user wants the data in memory, averages while downloading, values at points or polygons or a cloud-free image from Google Earth Engine, other folders for the files, or asks how to do something with the earthlens package in Python.
+description: Write Python code that uses earthlens, for a script, notebook or program. Use when the user wants the data in memory, averages while downloading, values at points or polygons or a cloud-free image from Google Earth Engine, other folders for the files, or asks how to use the earthlens package. Not for plotting or analysing files that are already there.
 allowed-tools: Bash(earthlens datasets search *), Bash(earthlens datasets show *)
 hooks:
   PreToolUse:

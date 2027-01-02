@@ -18,8 +18,9 @@ assert _SPEC is not None and _SPEC.loader is not None
 guard = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(guard)
 
-_REQUEST = "chc -d global-daily -v precipitation --start 2022-06-01 --end 2022-06-30"
-_CHECK = f'python "/plugin/scripts/check_request.py" {_REQUEST} --aoi basin.geojson'
+_PERIOD = "--start 2022-06-01 --end 2022-06-30"
+_REQUEST = f"chc -d global-daily -v precipitation --aoi basin.geojson {_PERIOD}"
+_CHECK = f'python "/plugin/scripts/check_request.py" {_REQUEST}'
 
 
 @pytest.fixture(autouse=True)
@@ -197,8 +198,9 @@ def test_a_download_needs_a_check(send):
     "request_",
     [
         _REQUEST,
-        "chc --dataset=global-daily -v precipitation --start 2022-06-01 --end 2022-06-01",
-        "chc -d global-daily --start $first --end $last",
+        "chc --dataset=global-daily -v precipitation --aoi=basin.geojson "
+        "--start 2022-06-01 --end 2022-06-01",
+        "chc -d global-daily --aoi basin.geojson --start $first --end $last",
     ],
 )
 def test_a_checked_download_passes(send, request_):
@@ -212,14 +214,16 @@ def test_a_checked_download_passes(send, request_):
 @pytest.mark.parametrize(
     "request_",
     [
-        "chc -d global-daily --start 2020-01-01 --end 2022-06-30",
-        "chc -d global-daily --start 2022-06-01 --end 2022-12-31",
-        "chc -d global-monthly --start 2022-06-01 --end 2022-06-30",
-        "ecmwf -d global-daily --start 2022-06-01 --end 2022-06-30",
+        _REQUEST.replace("2022-06-01", "2020-01-01"),
+        _REQUEST.replace("2022-06-30", "2022-12-31"),
+        _REQUEST.replace("global-daily", "global-monthly"),
+        _REQUEST.replace("chc", "ecmwf"),
+        _REQUEST.replace("precipitation", "temperature"),
+        _REQUEST.replace("basin.geojson", "africa.geojson"),
     ],
 )
 def test_a_changed_request_needs_a_new_check(send, request_):
-    """A longer period, another dataset or another source is not covered by the old check."""
+    """Another period, dataset, source, variable or area is not covered by the old check."""
     send.check()
     decision, _ = send(f"earthlens download {request_}")
     assert decision == "deny"

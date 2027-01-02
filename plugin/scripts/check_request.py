@@ -302,6 +302,9 @@ def run_earthlens(*arguments: str) -> tuple[int, str, str]:
             app(list(arguments), standalone_mode=True)
         except SystemExit as stop:
             code = int(stop.code or 0)
+        except Exception as error:  # noqa: BLE001 - the report has room for one line, not a traceback
+            code = 1
+            print(f"{type(error).__name__}: {error}", file=sys.stderr)
     return code, output.getvalue(), errors.getvalue()
 
 
@@ -613,6 +616,15 @@ def check_request(request: argparse.Namespace, arguments: list[str]) -> dict[str
             dataset["ask"] = check_coverage(request, dataset, box)
             report["dataset"] = dataset
             ready = not dataset["fix"]
+        elif (
+            ready
+            and request.variable
+            and source in FACTS["dataset_goes_in"]["variable"]
+        ):
+            # It can also be something that the catalog does not list, such as a species.
+            found = check_dataset(source, request.variable[0], [])
+            if not found.pop("fix"):
+                report["dataset"] = found
         if ready and (request.start or request.aoi):
             plan = dry_run(source, arguments)
             area = report.setdefault("area", {"fix": [], "ask": []})

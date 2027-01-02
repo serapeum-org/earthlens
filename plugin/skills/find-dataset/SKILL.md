@@ -62,7 +62,8 @@ earthlens datasets search precipitation --provider gee --limit 10 --json
 - **The search takes one piece of text,** not separate words, and matches the provider, id and title. Search for one
   distinctive word: `ERA5 Land` finds nothing, but `era5-land` does. A dataset can hold a variable that its title does
   not mention.
-- **Before you say that earthlens does not have a dataset,** try other spellings, and search inside the likely source.
+- **Before you say that earthlens does not have a dataset,** try one or two other spellings, and search inside the
+  likely source. `--ids-only` in place of `--json` is enough for that, and ten times shorter.
 - **`warning: skipped provider` on stderr:** without its extra, `ecmwf` or `gee` is left out of every search. The
   dataset may well exist. Use the `install-earthlens` skill, then look again.
 - **Blank `cadence` or `resolution`** means that the catalog does not record it, not that the dataset has none.

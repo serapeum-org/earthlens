@@ -229,3 +229,10 @@ def test_the_warnings_are_in_the_output(tmp_path):
     """A raster without any data is reported as such by the script."""
     path = _write_raster(tmp_path / "empty.tif", np.full((3, 3), -9999.0))
     assert "no data at all" in inspect_file.describe(path)["warnings"][0]
+
+
+def test_the_unit_of_a_file_is_shown():
+    """The unit that a NetCDF file names is in the output, so nobody has to guess it."""
+    details = inspect_file.describe(_SAMPLES / "daily_rain.nc")
+    assert details["variables"]["precipitation"]["unit"] == "mm day-1"
+    assert details["warnings"] == []
