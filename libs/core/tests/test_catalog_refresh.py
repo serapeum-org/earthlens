@@ -214,7 +214,6 @@ class TestPublish:
         monkeypatch.setattr(
             script, "push", lambda patch, root, update: updates.append(update) or True
         )
-        monkeypatch.setenv("OWN_TOKEN", "false")
         monkeypatch.setenv("RUN_URL", _RUN)
         report = {"changed": {"good": {"new": ["n"], "gone": []}}, "skipped": {}}
         (tmp_path / "report.json").write_text(json.dumps(report), encoding="utf-8")
@@ -244,28 +243,23 @@ class TestBody:
     def test_names_what_is_new_and_who_failed(self, script):
         """Counts, a folded list, and the reason for each provider left out."""
         report = self._report("a", "b", skipped={"gee": "it returned an empty list"})
-        text = script.body(report, _RUN, own_token=True)
+        text = script.body(report, _RUN)
         assert "| `hdx` | 2 | 1 |" in text
         assert "<summary>hdx: 2 new</summary>\n\n```text\na\nb\n```" in text
         assert "- `gee`: it returned an empty list" in text
-        assert "CI does not start" not in text
-
-    def test_without_an_own_token_it_says_how_to_start_ci(self, script):
-        """GitHub starts nothing for a pull request of the default token."""
-        text = script.body(self._report("a"), _RUN, own_token=False)
-        assert "Close and reopen this pull request to start it." in text
+        assert "To run CI, close and reopen this pull request." in text
 
     def test_a_long_list_fits(self, script):
         """GitHub refuses more than 65,536 characters."""
         ids = {"new": [f"{'x' * 60}{i:05}" for i in range(3000)], "gone": []}
         report = {"changed": {f"p{n}": ids for n in range(17)}, "skipped": {}}
-        text = script.body(report, _RUN, own_token=True)
+        text = script.body(report, _RUN)
         assert len(text) < 65_536
         assert "p16: 3000 new" in text and "more\n```" in text
 
     def test_a_name_cannot_leave_its_block(self, script):
         """The names come from the providers, not from us."""
-        text = script.body(self._report("a\n```\n@all"), _RUN, own_token=True)
+        text = script.body(self._report("a\n```\n@all"), _RUN)
         assert "a?????@all" in text
 
 

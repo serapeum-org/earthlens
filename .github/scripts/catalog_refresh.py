@@ -11,8 +11,8 @@ discards changes in the working tree, so it is meant for a fresh checkout in CI.
 
 `publish` runs in a job that may write to the repository and gets no provider
 key. It commits the patch to the branch `chore/catalog-refresh`, and opens the
-pull request or updates the one that is open. It reads `RUN_URL` and `OWN_TOKEN`
-from the environment, and calls `git` and `gh`.
+pull request or updates the one that is open. It reads `RUN_URL` from the
+environment, and calls `git` and `gh` with the token of the workflow.
 
 The error text of a provider is never published, because it can hold whatever an
 SDK put into an exception.
@@ -160,7 +160,7 @@ def check(rows: list[dict[str, Any]], writable: set[str], root: Path) -> dict[st
     return {"changed": changed, "skipped": skipped}
 
 
-def _render(report: dict[str, Any], run_url: str, own_token: bool, limit: int) -> str:
+def _render(report: dict[str, Any], run_url: str, limit: int) -> str:
     """Write the text with at most `limit` new ids for each provider."""
     lines = [
         "Our providers have datasets that our indexes do not list yet. The weekly "
@@ -187,27 +187,22 @@ def _render(report: dict[str, Any], run_url: str, own_token: bool, limit: int) -
     if report["skipped"]:
         lines += ["", "### Not updated in this run", ""]
         lines += [f"- `{n}`: {why}" for n, why in sorted(report["skipped"].items())]
-    if not own_token:
-        lines += [
-            "",
-            "CI does not start by itself. Close and reopen this pull request to start it.",
-        ]
+    # GitHub runs no CI for a pull request that a workflow opened.
+    lines += ["", "To run CI, close and reopen this pull request."]
     return "\n".join(lines)
 
 
-def body(report: dict[str, Any], run_url: str, own_token: bool) -> str:
+def body(report: dict[str, Any], run_url: str) -> str:
     """Write the text of the pull request, shortened until GitHub accepts it.
 
     Args:
         report: The result of `check`.
         run_url: The address of the workflow run.
-        own_token: Whether the pull request is opened with a token of its own.
-            GitHub starts no CI for one that the default token opened.
 
     Returns:
         The text in Markdown.
     """
-    texts = [_render(report, run_url, own_token, limit) for limit in _ID_LIMITS]
+    texts = [_render(report, run_url, limit) for limit in _ID_LIMITS]
     return next((text for text in texts if len(text) <= _MAX_BODY), texts[-1])
 
 
@@ -280,8 +275,7 @@ def publish(folder: Path, root: Path) -> None:
     numbers = [str(pr["number"]) for pr in found if not pr["isCrossRepository"]]
     if push(folder / "changes.patch", root, update=bool(numbers)):
         report = json.loads((folder / "report.json").read_text(encoding="utf-8"))
-        own_token = os.environ["OWN_TOKEN"] == "true"
-        text = body(report, os.environ["RUN_URL"], own_token)
+        text = body(report, os.environ["RUN_URL"])
         if numbers:
             _gh("pr", "edit", numbers[0], "--body-file=-", text=text)
         else:
