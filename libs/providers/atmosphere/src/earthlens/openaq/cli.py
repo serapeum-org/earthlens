@@ -15,6 +15,7 @@ from earthlens.cli.toolkit import (
     BackendInfo,
     flatten,
     get_json,
+    read_sibling_index,
     write_sibling_index,
 )
 
@@ -44,6 +45,22 @@ def refresher(_catalog: Any) -> dict[str, list[str]]:
         {str(row["name"]) for row in body.get("results", []) if row.get("name")}
     )
     return {"openaq": names}
+
+
+def bundled_ids(catalog: Any) -> list[str]:
+    """Return the parameter names that a live list is compared with.
+
+    Args:
+        catalog: The loaded OpenAQ `Catalog`.
+
+    Returns:
+        The names of `available_parameters.yaml`, or the curated keys while that
+        file does not exist.
+    """
+    from earthlens.openaq.catalog import CATALOG_PATH
+
+    names = read_sibling_index(CATALOG_PATH, "available_parameters.yaml")
+    return list(names) if names else [str(key) for key in catalog.datasets]
 
 
 def writer(info: BackendInfo, grouped: dict[str, list[str]]) -> str:

@@ -13,6 +13,7 @@ import pytest
 import yaml
 
 import earthlens.worldpop.cli as worldpop_cli
+from earthlens.cli import refresh as refresh_mod
 from earthlens.cli.adapter import list_backends, load_catalog
 from earthlens.cli.curate import probe_dataset
 from earthlens.cli.refresh import refresh_one
@@ -75,6 +76,24 @@ class TestWriter:
             data = yaml.safe_load(handle)
         assert path.endswith("available_products.yaml"), "sibling written"
         assert data["available_products"]["pop"] == ["wpgp", "wpgp1km"], "crawl kept"
+
+
+class TestBundledIds:
+    """What a live list is compared with."""
+
+    def test_written_products_are_not_new_again(self, tmp_path, monkeypatch):
+        """The second refresh compares with the file that the first one wrote."""
+        src = worldpop_catalog.CATALOG_PATH
+        dst = tmp_path / src.name
+        (shutil.copytree if src.is_dir() else shutil.copy)(src, dst)
+        monkeypatch.setattr(worldpop_catalog, "CATALOG_PATH", dst)
+        monkeypatch.setitem(
+            refresh_mod._REFRESHERS, "worldpop", lambda catalog: {"pop": ["new-one"]}
+        )
+        first = refresh_one(_info(), write=True)
+        second = refresh_one(_info(), write=True)
+        assert first.new_ids == ["new-one"] and first.written
+        assert (second.new_ids, second.written) == ([], "")
 
 
 class TestProber:

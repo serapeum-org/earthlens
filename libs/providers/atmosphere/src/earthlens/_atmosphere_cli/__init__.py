@@ -51,6 +51,7 @@ CLI_TOOLING: dict[str, dict[str, str]] = {
     "openaq": {
         "refresher": "earthlens.openaq.cli:refresher",
         "writer": "earthlens.openaq.cli:writer",
+        "bundled_ids": "earthlens.openaq.cli:bundled_ids",
     },
     "radar": {
         "refresher": "earthlens.radar.cli:refresher",

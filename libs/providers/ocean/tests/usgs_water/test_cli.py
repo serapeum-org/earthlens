@@ -48,6 +48,24 @@ class TestRefresher:
         assert "00060" not in outcome.broken, "a live curated code is not broken"
 
 
+class TestBundledIds:
+    """A live list is compared with the whole side file, not with 12 rows."""
+
+    def test_only_a_code_that_the_file_lacks_is_new(self, monkeypatch):
+        """`refresh` and `audit` count in the same way."""
+        codes = usgs_cli.bundled_ids(usgs_catalog.Catalog())
+        assert len(codes) > 19_000, "the codes of available_parameters.yaml"
+        monkeypatch.setattr(usgs_cli, "_parameter_codes", lambda: [*codes, "new"])
+        assert refresh_one(_info()).new_ids == ["new"]
+        assert audit_one(_info()).untracked == ["new"]
+
+    def test_falls_back_to_the_curated_codes(self, tmp_path, monkeypatch):
+        """Without the file there are still the curated rows."""
+        catalog = usgs_catalog.Catalog()
+        monkeypatch.setattr(usgs_catalog, "CATALOG_PATH", tmp_path / "c.yaml")
+        assert usgs_cli.bundled_ids(catalog) == usgs_cli.curated_ids(catalog)
+
+
 class TestWriter:
     """Tests for the sibling parameter-table writer."""
 

@@ -55,6 +55,7 @@ CLI_TOOLING: dict[str, dict[str, str]] = {
         "refresher": "earthlens.usgs_water.cli:refresher",
         "writer": "earthlens.usgs_water.cli:writer",
         "curated_ids": "earthlens.usgs_water.cli:curated_ids",
+        "bundled_ids": "earthlens.usgs_water.cli:bundled_ids",
         "validator": "earthlens.usgs_water.cli:validator",
         "emitter": "earthlens.usgs_water.cli:emitter",
         "stanza_block": "parameters",
