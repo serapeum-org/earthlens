@@ -3682,9 +3682,9 @@ datasets:
         units: degrees_C Yr-1
         long_name: Tendency of sea water potential temperature difference
 
-  ibi_omi_seastate_extreme_var_swh_mean_and_anomaly:
-    product: IBI_OMI_SEASTATE_extreme_var_swh_mean_and_anomaly
-    title: Extremes variability in European Seas
+  omi_extreme_wave_ibi_extreme_var_swh_mean_and_anomaly:
+    product: OMI_EXTREME_WAVE_IBI_extreme_var_swh_mean_and_anomaly
+    title: Iberia Biscay Ireland Significant Wave Height extreme from Reanalysis
     cadence: irregular
     domain: ibi
     temporal:
@@ -3698,9 +3698,9 @@ datasets:
         units: m
         long_name: Sea surface wave significant height
 
-  ibi_omi_seastate_swi_anomaly:
-    product: IBI_OMI_SEASTATE_swi
-    title: IBI Strong Wave Incidence (SWI) index
+  omi_extreme_storm_ibi_swi_anomaly:
+    product: OMI_EXTREME_STORM_IBI_swi
+    title: Iberia Biscay Ireland Strong Wave Incidence index from Reanalysis
     cadence: irregular
     domain: ibi
     temporal:
@@ -3732,9 +3732,9 @@ datasets:
         units: percentage
         long_name: Wave significant height anomaly
 
-  ibi_omi_seastate_swi_mean_percentile:
-    product: IBI_OMI_SEASTATE_swi
-    title: IBI Strong Wave Incidence (SWI) index
+  omi_extreme_storm_ibi_swi_percentile:
+    product: OMI_EXTREME_STORM_IBI_swi
+    title: Iberia Biscay Ireland Strong Wave Incidence index from Reanalysis
     cadence: irregular
     domain: ibi
     temporal:

@@ -1056,7 +1056,7 @@ class Catalog(AbstractCatalog[Dataset]):
             ```python
             >>> from earthlens.ecmwf import Catalog
             >>> len(Catalog().available_datasets)
-            174
+            171
 
             ```
     """

@@ -19,9 +19,9 @@ datasets:
       Rrs:
         long_name: Remote sensing reflectance (hyperspectral)
         units: sr-1
-  PACE_OCI_L3M_CHL_31:
-    short_name: PACE_OCI_L3M_CHL
-    version: '3.1'
+  PACE_OCI_L3M_BGC_32:
+    short_name: PACE_OCI_L3M_BGC
+    version: '3.2'
     daac: OB.DAAC
     provider: OB_CLOUD
     cadence: daily
@@ -31,7 +31,7 @@ datasets:
     requires_harmony_for_subset: false
     supports_harmony: false
     temporal:
-      start: '2024-03-04'
+      start: '2024-03-05'
       end: null
     bands:
       chlor_a:

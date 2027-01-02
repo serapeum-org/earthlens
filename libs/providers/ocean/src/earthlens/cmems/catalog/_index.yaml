@@ -33,12 +33,6 @@ available_datasets:
   - IFREMER-GLOB-SST-L3-NRT-OBS_FULL_TIME_SERIE
   - METOFFICE-GLO-SST-L4-NRT-OBS-SST-V2
   - METOFFICE-GLO-SST-L4-REP-OBS-SST
-  - MetO-NWS-WAV-RAN
-  - OMI_CIRCULATION_VOLTRANS_IBI_section_integrated_anomalies_AC
-  - OMI_CIRCULATION_VOLTRANS_IBI_section_integrated_anomalies_ALC
-  - OMI_CIRCULATION_VOLTRANS_IBI_section_integrated_anomalies_CC
-  - OMI_CIRCULATION_VOLTRANS_IBI_section_integrated_anomalies_N48
-  - OMI_CIRCULATION_VOLTRANS_IBI_section_integrated_anomalies_RTE
   - OSISAF-GLO-SEAICE_CONC_CONT_TIMESERIES-NH-LA-OBS
   - OSISAF-GLO-SEAICE_CONC_CONT_TIMESERIES-SH-LA-OBS
   - OSISAF-GLO-SEAICE_CONC_TIMESERIES-NH-LA-OBS
@@ -55,29 +49,16 @@ available_datasets:
   - SST_MED_SST_L3S_NRT_OBSERVATIONS_010_012_b
   - SST_MED_SST_L4_NRT_OBSERVATIONS_010_004_a_V2
   - SST_MED_SST_L4_NRT_OBSERVATIONS_010_004_c_V2
-  - antarctic_omi_si_extent
-  - antarctic_omi_si_extent_obs
-  - arctic_omi_si_extent
-  - arctic_omi_si_extent_obs
-  - arctic_omi_tempsal_fwc
-  - blksea_omi_health_oxygen_trend_annual
   - blksea_omi_health_oxygen_trend_monthly
   - blksea_omi_seastate_extreme_var_swh_mean_and_anomaly
   - blksea_omi_tempsal_extreme_var_temp_mean_and_anomaly
-  - blksea_omi_tempsal_sst_area_averaged_anomalies
-  - blksea_omi_tempsal_sst_trend
   - c3s_obs-oc_glo_bgc-plankton_my_l3-multi-4km_P1D
   - c3s_obs-oc_glo_bgc-plankton_my_l4-multi-4km_P1M
   - c3s_obs-oc_glo_bgc-reflectance_my_l3-multi-4km_P1D
   - c3s_obs-si_glo_phy_my_nh-l3_P1M
   - c3s_obs-sl_glo_phy-ssh_my_twosat-l4-duacs-0.25deg_P1D
   - c3s_obs-sl_glo_phy-ssh_my_twosat-l4-duacs-0.25deg_P1M-m
-  - cci_obs-wave_glo_phy-swh_my_al-l3_PT1S
-  - cci_obs-wave_glo_phy-swh_my_c2-l3_PT1S
-  - cci_obs-wave_glo_phy-swh_my_en-l3_PT1S
-  - cci_obs-wave_glo_phy-swh_my_j1-l3_PT1S
-  - cci_obs-wave_glo_phy-swh_my_j2-l3_PT1S
-  - cci_obs-wave_glo_phy-swh_my_j3-l3_PT1S
+  - cci_obs-wave_glo_phy-swh_my_l3_PT1S-i
   - cmems-IFREMER-ATL-SST-L4-REP-OBS_FULL_TIME_SERIE
   - cmems-obs-wave_glo_phy_spc-fwk_nrt_cfo_l3_PT15S-i
   - cmems-obs-wave_glo_phy_spc-fwk_nrt_s1a_l3_PT15S-i
@@ -228,7 +209,7 @@ available_datasets:
   - cmems_mod_blk_wav-aflux_my_2.5km_PT1H-i
   - cmems_mod_blk_wav_anfc_2.5km_PT1H-i
   - cmems_mod_blk_wav_anfc_2.5km_static
-  - cmems_mod_blk_wav_my_2.5km-climatology_PT1M-m
+  - cmems_mod_blk_wav_my_2.5km-climatology_P1M-m
   - cmems_mod_blk_wav_my_2.5km_PT1H-i
   - cmems_mod_blk_wav_my_2.5km_static
   - cmems_mod_glo_bgc-bio_anfc_0.25deg_P1D-m
@@ -534,17 +515,14 @@ available_datasets:
   - cmems_mod_nws_phy_my_7km-3D_static
   - cmems_mod_nws_wav_anfc_1.5km_PT1H-i
   - cmems_mod_nws_wav_anfc_1.5km_static
-  - cmems_mod_nws_wav_my_1.5km-3D_static
+  - cmems_mod_nws_wav_my_1.5km_PT1H-i
+  - cmems_mod_nws_wav_my_1.5km_static
   - cmems_mod_wav_anfc_0.083deg_static
   - cmems_obs-ins_arc_phybgcwav_mynrt_na_irr
   - cmems_obs-ins_bal_phybgcwav_mynrt_na_irr
   - cmems_obs-ins_blk_phybgcwav_mynrt_na_irr
   - cmems_obs-ins_eur_phy-ssh_my_tide-surge_PT1H-m
-  - cmems_obs-ins_glo_bgc-car_my_glodap-gridded_irr
-  - cmems_obs-ins_glo_bgc-car_my_glodap-obs_irr
   - cmems_obs-ins_glo_bgc-car_my_na_irr
-  - cmems_obs-ins_glo_bgc-car_my_socat-gridded_irr
-  - cmems_obs-ins_glo_bgc-car_my_socat-obs_irr
   - cmems_obs-ins_glo_bgc-chl_my_na_irr
   - cmems_obs-ins_glo_bgc-nut_my_na_irr
   - cmems_obs-ins_glo_bgc-ox_my_na_irr
@@ -582,15 +560,15 @@ available_datasets:
   - cmems_obs-mob_glo_bgc_nrt_mr_modis_P1D-i
   - cmems_obs-mob_glo_bgc_nrt_mr_multi_P7D-m
   - cmems_obs-mob_glo_bgc_nrt_mr_olci_P1D-i
-  - cmems_obs-mob_glo_phy-cur_my_0.25deg_P1D-m
-  - cmems_obs-mob_glo_phy-cur_my_0.25deg_P1M-m
-  - cmems_obs-mob_glo_phy-cur_my_0.25deg_PT1H-i
+  - cmems_obs-mob_glo_phy-cur_my_0.125deg_P1D-m
+  - cmems_obs-mob_glo_phy-cur_my_0.125deg_P1M-m
+  - cmems_obs-mob_glo_phy-cur_my_0.125deg_PT1H-i
   - cmems_obs-mob_glo_phy-cur_nrt_0.25deg_P1D-m
   - cmems_obs-mob_glo_phy-cur_nrt_0.25deg_P1M-m
   - cmems_obs-mob_glo_phy-cur_nrt_0.25deg_PT1H-i
-  - cmems_obs-mob_glo_phy-sss_my_multi-oi_P1W
-  - cmems_obs-mob_glo_phy-sss_my_multi_P1D
-  - cmems_obs-mob_glo_phy-sss_my_multi_P1M
+  - cmems_obs-mob_glo_phy-sal_my_multi-oi_P7D-c
+  - cmems_obs-mob_glo_phy-sss_my_multi_P1D-m
+  - cmems_obs-mob_glo_phy-sss_my_multi_P1M-m
   - cmems_obs-mob_glo_phy-sss_mynrt_smos-asc_P1D
   - cmems_obs-mob_glo_phy-sss_mynrt_smos-des_P1D
   - cmems_obs-mob_glo_phy-sss_nrt_multi_P1D
@@ -937,7 +915,6 @@ available_datasets:
   - cmems_obs-sst_med_phy-sst_nrt_diurnal-oi-0.0625deg_PT1H-m
   - cmems_obs-sst_med_phy_my_l3s_P1D-m
   - cmems_obs-wave_glo_phy-spc-fwk_nrt_multi-l4-1deg_PT3H-i
-  - cmems_obs-wave_glo_phy-swh_my_cfo-l3_PT1S
   - cmems_obs-wave_glo_phy-swh_my_multi-l4-0.5deg_P1D-i
   - cmems_obs-wave_glo_phy-swh_my_multi-l4-2deg_P1D-m
   - cmems_obs-wave_glo_phy-swh_nrt_al-l3-1km_PT0.2S-i
@@ -952,7 +929,7 @@ available_datasets:
   - cmems_obs-wave_glo_phy-swh_nrt_h2c-l3_PT1S
   - cmems_obs-wave_glo_phy-swh_nrt_j3-l3-1km_PT0.2S-i
   - cmems_obs-wave_glo_phy-swh_nrt_j3-l3_PT1S
-  - cmems_obs-wave_glo_phy-swh_nrt_multi-l4-2deg_P1D-i
+  - cmems_obs-wave_glo_phy-swh_nrt_multi-l4-0.5deg_PT6H-i
   - cmems_obs-wave_glo_phy-swh_nrt_multi-l4-2deg_P1D-m
   - cmems_obs-wave_glo_phy-swh_nrt_s3a-l3-1km_PT0.2S-i
   - cmems_obs-wave_glo_phy-swh_nrt_s3a-l3_PT1S
@@ -1029,10 +1006,6 @@ available_datasets:
   - cmems_obs-wind_glo_phy_nrt_l3-hy2d-hscat-asc-0.5deg_P1D-i
   - cmems_obs-wind_glo_phy_nrt_l3-hy2d-hscat-des-0.25deg_P1D-i
   - cmems_obs-wind_glo_phy_nrt_l3-hy2d-hscat-des-0.5deg_P1D-i
-  - cmems_obs-wind_glo_phy_nrt_l3-metopa-ascat-asc-0.125deg_P1D-i
-  - cmems_obs-wind_glo_phy_nrt_l3-metopa-ascat-asc-0.25deg_P1D-i
-  - cmems_obs-wind_glo_phy_nrt_l3-metopa-ascat-des-0.125deg_P1D-i
-  - cmems_obs-wind_glo_phy_nrt_l3-metopa-ascat-des-0.25deg_P1D-i
   - cmems_obs-wind_glo_phy_nrt_l3-metopb-ascat-asc-0.125deg_P1D-i
   - cmems_obs-wind_glo_phy_nrt_l3-metopb-ascat-asc-0.25deg_P1D-i
   - cmems_obs-wind_glo_phy_nrt_l3-metopb-ascat-des-0.125deg_P1D-i
@@ -1137,48 +1110,43 @@ available_datasets:
   - dataset-wav-sar-l3-spc-rep-global-s1b
   - esa_obs-si_ant_phy-sit_nrt_l4-multi_P1D-m
   - esa_obs-si_arc_phy-sit_nrt_l4-multi_P1D-m
-  - global_omi_climate-variability_nino34_sst_anom
-  - global_omi_climate-variability_nino34_tzt_anom
-  - global_omi_health_carbon_co2_flux_integrated
-  - global_omi_health_carbon_ph_area_averaged
-  - global_omi_health_carbon_ph_trend
-  - global_omi_natlantic_amoc_26N_profile
-  - global_omi_natlantic_amoc_max26N_timeseries
-  - global_omi_tempsal_sst_area_averaged_anomalies
-  - global_omi_tempsal_sst_trend
-  - global_omi_wmhe_heattrp
-  - global_omi_wmhe_northward_mht
-  - global_omi_wmhe_voltrp
   - ibi_omi_currents_cui_index
   - ibi_omi_currents_cui_trend
-  - ibi_omi_seastate_extreme_var_swh_mean_and_anomaly
-  - ibi_omi_seastate_swi_anomaly
-  - ibi_omi_seastate_swi_mean_percentile
   - ibi_omi_wmhe_mow_anomalies_north
   - ibi_omi_wmhe_mow_anomalies_reservoir
   - ibi_omi_wmhe_mow_anomalies_south
   - ibi_omi_wmhe_mow_anomalies_west
   - medsea_omi_seastate_extreme_var_swh_mean_and_anomaly
   - medsea_omi_tempsal_extreme_var_temp_mean_and_anomaly
-  - medsea_omi_tempsal_sst_area_averaged_anomalies
-  - medsea_omi_tempsal_sst_trend
   - northwestshelf_omi_tempsal_extreme_var_temp_mean_and_anomaly
   - omi_circulation_boundary_atlantic_gulf_stream_destabilization_point
   - omi_circulation_boundary_blksea_rim_current_index
   - omi_circulation_boundary_pacific_kuroshio_phase_area_averaged
+  - omi_circulation_heattrp_global_northward_mht
+  - omi_circulation_moc_atlantic_amoc_26n_profile
+  - omi_circulation_moc_atlantic_amoc_26n_profile_timeseries
   - omi_circulation_moc_blksea_area_averaged_mean
   - omi_circulation_moc_medsea_area_averaged_mean
   - omi_circulation_voltrans_arctic_averaged
+  - omi_circulation_voltrans_ibi_section_integrated_anomalies_AC
+  - omi_circulation_voltrans_ibi_section_integrated_anomalies_ALC
+  - omi_circulation_voltrans_ibi_section_integrated_anomalies_CC
+  - omi_circulation_voltrans_ibi_section_integrated_anomalies_N48
+  - omi_circulation_voltrans_ibi_section_integrated_anomalies_RTE
   - omi_climate_ofc_baltic_area_averaged_anomalies
   - omi_climate_ohc_baltic_area_averaged_anomalies
   - omi_climate_ohc_blksea_area_averaged_anomalies
-  - omi_climate_ohc_global_area_averaged_anomalies_0_2000
-  - omi_climate_ohc_global_area_averaged_anomalies_0_300
-  - omi_climate_ohc_global_area_averaged_anomalies_0_700
+  - omi_climate_ohc_global_area_averaged_anomalies_2000
+  - omi_climate_ohc_global_area_averaged_anomalies_300
+  - omi_climate_ohc_global_area_averaged_anomalies_700
   - omi_climate_ohc_global_trend
   - omi_climate_ohc_ibi_area_averaged_anomalies
   - omi_climate_ohc_medsea_area_averaged_anomalies
   - omi_climate_osc_medsea_volume_mean
+  - omi_climate_si_antarctic_extent
+  - omi_climate_si_antarctic_extent_obs
+  - omi_climate_si_arctic_extent
+  - omi_climate_si_arctic_extent_obs
   - omi_climate_si_arctic_transport
   - omi_climate_si_baltic_extent
   - omi_climate_si_baltic_extent_yday
@@ -1192,21 +1160,29 @@ available_datasets:
   - omi_climate_sl_ibi_area_averaged_anomalies
   - omi_climate_sl_medsea_area_averaged_anomalies
   - omi_climate_sl_northwestshelf_area_averaged_anomalies
-  - omi_climate_sst_bal_area_averaged_anomalies
-  - omi_climate_sst_bal_trend
+  - omi_climate_sst_arctic_anomaly
+  - omi_climate_sst_arctic_area_averaged_anomalies
+  - omi_climate_sst_arctic_trend
+  - omi_climate_sst_baltic_area_averaged_anomalies
+  - omi_climate_sst_baltic_trend
+  - omi_climate_sst_blksea_area_averaged_anomalies
+  - omi_climate_sst_blksea_trend
+  - omi_climate_sst_global_area_averaged_anomalies
+  - omi_climate_sst_global_trend
   - omi_climate_sst_ibi_area_averaged_anomalies
   - omi_climate_sst_ibi_trend
-  - omi_climate_sst_ist_arctic_anomaly
-  - omi_climate_sst_ist_arctic_area_averaged_anomalies
-  - omi_climate_sst_ist_arctic_trend
+  - omi_climate_sst_medsea_area_averaged_anomalies
+  - omi_climate_sst_medsea_trend
   - omi_climate_sst_northwestshelf_area_averaged_anomalies
   - omi_climate_sst_northwestshelf_trend
   - omi_climate_tempsal_baltic_stz_trend
   - omi_climate_tempsal_baltic_ttz_trend
   - omi_climate_tempsal_ibi_extreme_var_mean_and_anomaly
-  - omi_climate_thsl_global_area_averaged_anomalies_0_2000
-  - omi_climate_thsl_global_area_averaged_anomalies_0_700
+  - omi_climate_thsl_global_area_averaged_anomalies_2000
+  - omi_climate_thsl_global_area_averaged_anomalies_700
   - omi_climate_thsl_global_trend
+  - omi_extreme_climvar_pacific_enso_Tzt_anomaly
+  - omi_extreme_climvar_pacific_enso_sst_area_averaged_anomalies
   - omi_extreme_climvar_pacific_npgo_sla_eof_mode_projection
   - omi_extreme_sl_baltic_slev_mean_and_anomaly_obs
   - omi_extreme_sl_ibi_slev_mean_and_anomaly_obs
@@ -1218,9 +1194,12 @@ available_datasets:
   - omi_extreme_sst_northwestshelf_sst_mean_and_anomaly_obs
   - omi_extreme_state_global_trend_area_averaged_mean_and_extreme
   - omi_extreme_state_global_trend_mean_and_extreme
+  - omi_extreme_storm_ibi_swi_anomaly
+  - omi_extreme_storm_ibi_swi_percentile
   - omi_extreme_wave_baltic_swh_mean_and_anomaly_obs
   - omi_extreme_wave_blksea_recent_changes
   - omi_extreme_wave_blksea_wave_power
+  - omi_extreme_wave_ibi_extreme_var_swh_mean_and_anomaly
   - omi_extreme_wave_ibi_swh_mean_and_anomaly_obs
   - omi_extreme_wave_medsea_swh_mean_and_anomaly_obs
   - omi_extreme_wave_northwestshelf_swh_mean_and_anomaly_obs
@@ -1229,17 +1208,21 @@ available_datasets:
   - omi_health_chl_arctic_oceancolour_area_averaged_mean
   - omi_health_chl_atlantic_oceancolour_area_averaged_mean
   - omi_health_chl_atlantic_oceancolour_euIndex
-  - omi_health_chl_baltic_oceancolour_area_averaged_mean
-  - omi_health_chl_baltic_oceancolour_trend
-  - omi_health_chl_blksea_oceancolour_area_averaged_mean
-  - omi_health_chl_blksea_oceancolour_trend
+  - omi_health_chl_baltic_area_averaged_mean
+  - omi_health_chl_baltic_trend
+  - omi_health_chl_blksea_area_averaged_mean
+  - omi_health_chl_blksea_trend
   - omi_health_chl_global_oceancolour_oligo_nag_area_mean
   - omi_health_chl_global_oceancolour_oligo_npg_area_mean
   - omi_health_chl_global_oceancolour_oligo_sag_area_mean
   - omi_health_chl_global_oceancolour_oligo_spg_area_mean
-  - omi_health_chl_global_oceancolour_trend
-  - omi_health_chl_medsea_oceancolour_area_averaged_mean
-  - omi_health_chl_medsea_oceancolour_trend
+  - omi_health_chl_global_trend
+  - omi_health_chl_medsea_area_averaged_mean
+  - omi_health_chl_medsea_trend
+  - omi_health_oxygen_blksea_trend_annual
+  - omi_health_ph_global_carbon_ph_trend
+  - omi_health_ph_global_ph_area_averaged_mean
+  - omi_health_spco2_global_carbon_co2_flux_integrated
   - omi_health_tempsaloxy_baltic_cod_volume
   - omi_health_tempsaloxy_baltic_mbi_bottom_salinity_arkona_bornholm
   - omi_health_tempsaloxy_baltic_mbi_sto2tz_gotland
