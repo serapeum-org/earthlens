@@ -74,3 +74,15 @@ class TestWriter:
         outcome = refresh_one(info, write=True)
         assert outcome.status == "ok", "openaq write ran"
         assert outcome.written.endswith("available_parameters.yaml"), "sibling path"
+
+    def test_a_written_name_is_not_new_again(self, tmp_path, monkeypatch):
+        """The second refresh compares with the file that the first one wrote."""
+        info, _module, _dst = _catalog_copy(tmp_path, monkeypatch)
+        monkeypatch.setattr(
+            openaq_cli, "get_json", lambda url, **kw: {"results": [{"name": "new"}]}
+        )
+        first = refresh_one(info, write=True)
+        second = refresh_one(info, write=True)
+        assert first.new_ids == ["new"]
+        assert first.written
+        assert (second.new_ids, second.written) == ([], "")

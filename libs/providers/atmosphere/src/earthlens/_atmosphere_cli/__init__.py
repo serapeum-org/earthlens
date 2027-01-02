@@ -26,6 +26,7 @@ CLI_TOOLING: dict[str, dict[str, str]] = {
     "drought": {"validator": "earthlens.drought.cli:validator"},
     "ecmwf": {
         "refresher": "earthlens.ecmwf.cli:refresher",
+        "curated_ids": "earthlens.ecmwf.cli:curated_ids",
         "writer": "earthlens.ecmwf.cli:writer",
         "coverage": "earthlens.ecmwf.cli:coverage",
         "prober": "earthlens.ecmwf.cli:prober",
@@ -50,6 +51,7 @@ CLI_TOOLING: dict[str, dict[str, str]] = {
     "openaq": {
         "refresher": "earthlens.openaq.cli:refresher",
         "writer": "earthlens.openaq.cli:writer",
+        "bundled_ids": "earthlens.openaq.cli:bundled_ids",
     },
     "radar": {
         "refresher": "earthlens.radar.cli:refresher",

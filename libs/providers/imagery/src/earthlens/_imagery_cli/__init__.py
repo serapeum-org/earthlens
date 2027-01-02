@@ -42,6 +42,7 @@ CLI_TOOLING: dict[str, dict[str, str]] = {
     },
     "jaxa": {
         "refresher": "earthlens.jaxa.cli:refresher",
+        "curated_ids": "earthlens.jaxa.cli:curated_ids",
         "writer": "earthlens.jaxa.cli:writer",
         "prober": "earthlens.jaxa.cli:prober",
         "emitter": "earthlens.jaxa.cli:emitter",

@@ -17,6 +17,7 @@ import earthlens.s3.cli as s3_cli
 from earthlens.cli.adapter import list_backends, load_catalog
 from earthlens.cli.curate import probe_dataset
 from earthlens.cli.refresh import refresh_one
+from earthlens.cli.toolkit import replace_index_block
 from earthlens.cli.validate import validate_one
 from earthlens.testing import seed_s3
 
@@ -70,6 +71,7 @@ class TestWriter:
         dst = tmp_path / module.CATALOG_PATH.name
         shutil.copy(module.CATALOG_PATH, dst)
         monkeypatch.setattr(module, "CATALOG_PATH", dst)
+        replace_index_block(dst, "available_datasets", ["era5"])
         module.clear_catalog_cache()
         before = sorted(load_catalog(info).datasets)
         outcome = refresh_one(info, write=True)

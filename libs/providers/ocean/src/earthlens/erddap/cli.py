@@ -19,7 +19,7 @@ from earthlens.cli.toolkit import (
 )
 
 #: Persists a live dataset-id fetch into the bundled `available_datasets:` block.
-writer = index_writer("available_datasets")
+writer = index_writer("available_datasets", keep_curated=True)
 
 #: A `.dds` variable declaration: `<Type> <name>` followed by `[` (a dimensioned
 #: grid/array) or `;` (a scalar/table column). Captures the name and skips the

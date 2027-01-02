@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from earthlens.cli.adapter import load_catalog
 from earthlens.cli.toolkit import (
     BackendInfo,
     bands_from_summaries,
@@ -51,7 +52,8 @@ def writer(info: BackendInfo, grouped: dict[str, list[str]]) -> str:
 
     The collection index comes from the live fetch (`grouped`); the process
     index is fetched separately — so `--write` keeps both informational blocks
-    of `_index.yaml` current.
+    of `_index.yaml` current. A collection that a curated row uses stays in the
+    index also when the store no longer lists it.
 
     Args:
         info: The openEO backend.
@@ -61,7 +63,8 @@ def writer(info: BackendInfo, grouped: dict[str, list[str]]) -> str:
         The path of the rewritten `_index.yaml`.
     """
     path = index_path(info)
-    replace_index_block(path, "available_collections", flatten(grouped))
+    collections = {*flatten(grouped), *curated_ids(load_catalog(info))}
+    replace_index_block(path, "available_collections", sorted(collections))
     replace_index_block(path, "available_processes", _process_ids())
     return str(path)
 

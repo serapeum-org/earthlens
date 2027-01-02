@@ -15,7 +15,7 @@ from typing import Any
 from earthlens.cli.toolkit import index_writer
 
 #: Persist a live fetch back into the bundled `available_datasets` index.
-writer = index_writer("available_datasets")
+writer = index_writer("available_datasets", keep_curated=True)
 
 
 def refresher(catalog: Any) -> dict[str, list[str]]:
@@ -68,6 +68,24 @@ def refresher(catalog: Any) -> dict[str, list[str]]:
         "gportal": sorted(set(gp_ids)),
         "ptree": ptree_ids,
     }
+
+
+def curated_ids(catalog: Any) -> list[str]:
+    """Return the JAXA ids of the curated rows.
+
+    The keys of the catalog are our own names, which `refresher` never lists.
+    The catalog makes sure that a row has either a `collection` or a
+    `short_name`.
+
+    Args:
+        catalog: The loaded JAXA `Catalog`.
+
+    Returns:
+        The sorted collection names and product identifiers.
+    """
+    return sorted(
+        {str(row.collection or row.short_name) for row in catalog.datasets.values()}
+    )
 
 
 def prober(catalog: Any, dataset: str) -> dict[str, dict[str, Any]]:
@@ -198,9 +216,9 @@ def validator(catalog: Any) -> tuple[int, list[str]]:
       backend's branch raises a hard error at fetch time, so catching
       it offline is friendlier;
     * any curated `short_name` / `collection` that doesn't appear in
-      the YAML's `available_datasets:` index is flagged — that index is
-      rewritten by `earthlens datasets refresh jaxa --write`, so drift
-      surfaces here without a network round-trip.
+      the YAML's `available_datasets:` index is flagged, for example a row
+      that was added by hand. It does not find a retired dataset, because a
+      refresh keeps the ids of curated rows: `datasets audit jaxa` does.
     """
     available = set(catalog.available_datasets or ())
     issues: list[str] = []
@@ -214,12 +232,12 @@ def validator(catalog: Any) -> tuple[int, list[str]]:
             if available and row.collection not in available:
                 issues.append(
                     f"{key}: collection {row.collection!r} not in the bundled "
-                    "`available_datasets:` index — refresh may have drifted"
+                    "`available_datasets:` index; run `refresh jaxa --write`"
                 )
         else:
             if available and row.short_name not in available:
                 issues.append(
                     f"{key}: short_name {row.short_name!r} not in the bundled "
-                    "`available_datasets:` index — refresh may have drifted"
+                    "`available_datasets:` index; run `refresh jaxa --write`"
                 )
     return len(catalog.datasets), issues

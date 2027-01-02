@@ -8,6 +8,7 @@ the sub-application object and the commands attached to it:
 
 from __future__ import annotations
 
+import contextlib
 import difflib
 import json
 import sys
@@ -454,7 +455,9 @@ def _refresh_tiles(selected: list[BackendInfo], *, json_output: bool) -> None:
             results.append({"provider": info.provider, "status": "unsupported"})
             continue
         try:
-            path, count = regen()
+            # Keep SDK stdout off the `--json` report (see `refresh`).
+            with contextlib.redirect_stdout(sys.stderr):
+                path, count = regen()
             results.append(
                 {
                     "provider": info.provider,
@@ -563,7 +566,11 @@ def refresh(
             f"[dim]{action} live upstream indexes for "
             f"{len(selected)} provider(s)...[/dim]"
         )
-    outcomes = [refresh_one(info, write=write) for info in selected]
+    # A provider's SDK can print to stdout while we list it live (jaxa-earth
+    # does); on stdout that would corrupt the `--json` report, so send anything
+    # the SDKs print to stderr and keep stdout for the JSON alone.
+    with contextlib.redirect_stdout(sys.stderr):
+        outcomes = [refresh_one(info, write=write) for info in selected]
 
     if json_output:
         typer.echo(json.dumps([o.to_dict() for o in outcomes], indent=2))
@@ -601,7 +608,9 @@ def probe(
     backends = _select_refresh_backends(provider)
     if len(backends) != 1:
         raise typer.BadParameter("probe takes exactly one provider")
-    result = probe_dataset(backends[0], dataset, deep=deep)
+    # Keep SDK stdout off the `--json` report (see `refresh`).
+    with contextlib.redirect_stdout(sys.stderr):
+        result = probe_dataset(backends[0], dataset, deep=deep)
 
     if json_output:
         typer.echo(json.dumps(result.to_dict(), indent=2))
@@ -728,22 +737,24 @@ def curate(
             "curate needs an upstream_id (unless gee --fill-empty)"
         )
 
-    result = emit_stanza(
-        info,
-        upstream_id,
-        key=key or None,
-        minimal=minimal,
-        hydrate=hydrate,
-        version=version,
-        cmr_provider=cmr_provider,
-        daac=daac,
-        cloud_hosted=cloud_hosted,
-        name=name,
-        units=units,
-        group=group,
-        services=service or None,
-        server=server or None,
-    )
+    # Keep SDK stdout off the stanza, which is meant to be piped or pasted.
+    with contextlib.redirect_stdout(sys.stderr):
+        result = emit_stanza(
+            info,
+            upstream_id,
+            key=key or None,
+            minimal=minimal,
+            hydrate=hydrate,
+            version=version,
+            cmr_provider=cmr_provider,
+            daac=daac,
+            cloud_hosted=cloud_hosted,
+            name=name,
+            units=units,
+            group=group,
+            services=service or None,
+            server=server or None,
+        )
     _report_stanza(
         info,
         result,
@@ -939,7 +950,9 @@ def _report_serveability(
     findings: list[tuple[str, str, str, dict[str, object]]] = []
     for name in usable:
         try:
-            rows = auditors[name]()
+            # Keep SDK stdout off the `--json` report (see `refresh`).
+            with contextlib.redirect_stdout(sys.stderr):
+                rows = auditors[name]()
         # Whatever a provider's auditor raises is reported as that provider's
         # result rather than propagated, so one unreachable store does not
         # look like a crash in the command.
@@ -1037,7 +1050,9 @@ def audit(
             f"[dim]Auditing {len(selected)} provider(s) against live...[/dim]"
         )
 
-    outcomes = [audit_one(info) for info in selected]
+    # Keep SDK stdout off the `--json` report (see `refresh`).
+    with contextlib.redirect_stdout(sys.stderr):
+        outcomes = [audit_one(info) for info in selected]
 
     if json_output:
         typer.echo(json.dumps([o.to_dict() for o in outcomes], indent=2))
@@ -1093,7 +1108,9 @@ def _audit_coverage(selected, *, json_output: bool) -> None:
             f"[dim]Classifying {len(selected)} provider(s) for curation "
             "coverage...[/dim]"
         )
-    outcomes = [coverage_one(info) for info in selected]
+    # Keep SDK stdout off the `--json` report (see `refresh`).
+    with contextlib.redirect_stdout(sys.stderr):
+        outcomes = [coverage_one(info) for info in selected]
     if json_output:
         typer.echo(json.dumps([o.to_dict() for o in outcomes], indent=2))
         return
@@ -1137,7 +1154,10 @@ def validate(
     `unsupported`. `--strict` exits non-zero if any entry fails (CI gating).
     """
     selected = _select_refresh_backends(providers)
-    results = [validate_one(info, live=live) for info in selected]
+    # Keep SDK stdout off the `--json` report (see `refresh`): `--live`
+    # validators hit the network and their SDKs may print.
+    with contextlib.redirect_stdout(sys.stderr):
+        results = [validate_one(info, live=live) for info in selected]
 
     if json_output:
         typer.echo(json.dumps([r.to_dict() for r in results], indent=2))

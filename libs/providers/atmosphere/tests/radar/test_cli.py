@@ -143,6 +143,27 @@ class TestWriter:
         assert catalog.datasets["KABR"].name == "Aberdeen", "row fields parsed"
         assert catalog.datasets["KABR"].latitude == 45.4558, "latitude parsed"
 
+    def test_the_same_stations_leave_the_file_alone(self, tmp_path, monkeypatch):
+        """Our file has other quotes than the writer, and 210 stations."""
+        info = _info()
+        module = importlib.import_module(f"{info.module}.catalog")
+        dst = tmp_path / module.CATALOG_PATH.name
+        shutil.copy(module.CATALOG_PATH, dst)
+        monkeypatch.setattr(module, "CATALOG_PATH", dst)
+        before = dst.read_bytes()
+        stations = yaml.safe_load(before)["stations"]
+        monkeypatch.setattr(radar_cli, "get_text", lambda url: "")
+        monkeypatch.setattr(radar_cli, "_radar_station_ids", lambda text: [*stations])
+        monkeypatch.setattr(radar_cli, "_radar_station_rows", lambda text: stations)
+        outcome = refresh_one(info, write=True)
+        assert (outcome.status, outcome.written) == ("ok", "")
+        assert dst.read_bytes() == before
+
+        moved = {**stations, "KABR": {**stations["KABR"], "latitude": 1.5}}
+        monkeypatch.setattr(radar_cli, "_radar_station_rows", lambda text: moved)
+        assert refresh_one(info, write=True).written == str(dst)
+        assert yaml.safe_load(dst.read_bytes())["stations"] == moved
+
 
 class TestValidator:
     """Tests for the radar structural + live validators."""

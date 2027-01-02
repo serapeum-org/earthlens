@@ -9,12 +9,14 @@ computed from the curated rows at load time, so there is no in-file block).
 
 from __future__ import annotations
 
+import html
 from typing import Any
 
 from earthlens.cli.toolkit import (
     BackendInfo,
     curated_attr_ids,
     lint,
+    read_sibling_index,
     write_sibling_index,
 )
 
@@ -43,6 +45,22 @@ def refresher(_catalog: Any) -> dict[str, list[str]]:
     return {"usgs_water": sorted(set(_parameter_codes()))}
 
 
+def bundled_ids(catalog: Any) -> list[str]:
+    """Return the codes that a live list is compared with.
+
+    Args:
+        catalog: The loaded USGS Water `Catalog`.
+
+    Returns:
+        The codes of `available_parameters.yaml`, or the curated codes when the
+        file does not exist.
+    """
+    from earthlens.usgs_water.catalog import CATALOG_PATH
+
+    rows = read_sibling_index(CATALOG_PATH, "available_parameters.yaml")
+    return sorted(rows) if rows else curated_ids(catalog)
+
+
 def _parameter_rows() -> dict[str, dict[str, str]]:
     """Return the live USGS parameter table keyed by code (name/group/unit)."""
     from dataretrieval import waterdata
@@ -56,11 +74,13 @@ def _parameter_rows() -> dict[str, dict[str, str]]:
         ).strip()
         if not code:
             continue
-        rows[code] = {
-            "name": str(row.get("parameter_name") or row.get("name") or ""),
-            "group": str(row.get("parameter_group_code") or row.get("group") or ""),
-            "unit": str(row.get("unit_of_measure") or row.get("unit") or ""),
+        fields = {
+            "name": row.get("parameter_name") or row.get("name"),
+            "group": row.get("parameter_group_code") or row.get("group"),
+            "unit": row.get("unit_of_measure") or row.get("unit"),
         }
+        # The service sends `<2mm` as `&lt;2mm`.
+        rows[code] = {key: html.unescape(str(v or "")) for key, v in fields.items()}
     return dict(sorted(rows.items()))
 
 

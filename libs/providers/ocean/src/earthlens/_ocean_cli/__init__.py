@@ -19,6 +19,7 @@ CLI_TOOLING: dict[str, dict[str, str]] = {
     "argo": {"validator": "earthlens.argo.cli:validator"},
     "caravan": {
         "refresher": "earthlens.caravan.cli:refresher",
+        "curated_ids": "earthlens.caravan.cli:curated_ids",
         "validator": "earthlens.caravan.cli:validator",
     },
     "cmems": {
@@ -54,6 +55,7 @@ CLI_TOOLING: dict[str, dict[str, str]] = {
         "refresher": "earthlens.usgs_water.cli:refresher",
         "writer": "earthlens.usgs_water.cli:writer",
         "curated_ids": "earthlens.usgs_water.cli:curated_ids",
+        "bundled_ids": "earthlens.usgs_water.cli:bundled_ids",
         "validator": "earthlens.usgs_water.cli:validator",
         "emitter": "earthlens.usgs_water.cli:emitter",
         "stanza_block": "parameters",
