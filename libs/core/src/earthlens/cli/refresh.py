@@ -29,7 +29,9 @@ machine-writable index at all (chc's curated slugs, fdsn / firms whose
 
 from __future__ import annotations
 
+import gzip
 import importlib
+import json
 import re
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
@@ -820,6 +822,92 @@ def coverage_one(info: BackendInfo) -> CoverageOutcome:
     )
 
 
+def _index_files(folder: Path) -> dict[Path, bytes]:
+    """Read the data files in the folder that a provider's writer writes to.
+
+    Args:
+        folder: The catalog directory, or the package of a single-file catalog.
+
+    Returns:
+        The content of each YAML, JSON and gzipped file by path.
+    """
+    return {
+        path: path.read_bytes()
+        for path in sorted(folder.iterdir())
+        if path.suffix in {".yaml", ".json", ".gz"}
+    }
+
+
+def _normal(value: Any) -> Any:
+    """Return parsed index data in a form that ignores the order of a list."""
+    if isinstance(value, dict):
+        value = {key: _normal(item) for key, item in value.items()}
+    elif isinstance(value, list):
+        value = sorted((_normal(item) for item in value), key=str)
+    return value
+
+
+def _index_content(path: Path, raw: bytes) -> Any:
+    """Parse the bytes of an index file.
+
+    Args:
+        path: The path of the file, which tells its format.
+        raw: Its content.
+
+    Returns:
+        The data, without the order of its lists.
+    """
+    text = gzip.decompress(raw) if path.suffix == ".gz" else raw
+    if path.suffix == ".yaml":
+        data = yaml.load(text, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))
+    else:
+        data = json.loads(text)
+    return _normal(data)
+
+
+def _run_writer(
+    info: BackendInfo,
+    writer: Callable[[BackendInfo, dict[str, list[str]]], str],
+    grouped: dict[str, list[str]],
+) -> str:
+    """Run a provider's writer, and keep a file whose content did not change.
+
+    A writer formats YAML in its own way and gives a gzipped file a new date, so
+    writing the same data again would still change hundreds of lines. Comparing
+    the ids is not enough, because some writers store more: `openeo` its
+    processes, and `radar` the coordinates of each station.
+
+    Args:
+        info: The backend to write.
+        writer: The writer of the provider.
+        grouped: The live ids per group.
+
+    Returns:
+        The path that the writer reports, or `""` when no content changed.
+
+    Raises:
+        Exception: Whatever the writer raises. The files are as before then.
+    """
+    folder = _index_path(info).parent
+    before = _index_files(folder)
+    try:
+        written = writer(info, grouped)
+    except Exception:
+        for path, raw in before.items():
+            path.write_bytes(raw)
+        raise
+    changed = False
+    for path, raw in _index_files(folder).items():
+        old = before.get(path)
+        if old is None or (
+            raw != old and _index_content(path, raw) != _index_content(path, old)
+        ):
+            changed = True
+        elif raw != old:
+            path.write_bytes(old)
+    return written if changed else ""
+
+
 def refresh_one(info: BackendInfo, write: bool = False) -> RefreshOutcome:
     """Refresh one provider's live index, diff it, and optionally persist it.
 
@@ -834,7 +922,7 @@ def refresh_one(info: BackendInfo, write: bool = False) -> RefreshOutcome:
             As a seatbelt against a transient outage blanking a populated
             index, a write whose live fetch returned **no ids** is refused
             (the skip is reported in `detail`, not treated as an error).
-            Nothing is written either when the live list equals the index.
+            A file whose content stays the same is left as it was.
 
     Returns:
         The `RefreshOutcome` for `info`.
@@ -870,13 +958,9 @@ def refresh_one(info: BackendInfo, write: bool = False) -> RefreshOutcome:
                 "live fetch returned 0 ids; refusing to overwrite the index "
                 "(re-run when the source is reachable, or edit by hand)"
             )
-        elif not new_ids and not removed_ids:
-            # The writer formats YAML in its own way, so writing an unchanged
-            # list would still change hundreds of lines in some files.
-            detail = "the index is up to date"
         else:
             try:
-                written = writer(info, grouped)
+                written = _run_writer(info, writer, grouped)
             except Exception as exc:  # noqa: BLE001 — write failures are reported
                 return RefreshOutcome(
                     provider=info.provider,
@@ -887,6 +971,7 @@ def refresh_one(info: BackendInfo, write: bool = False) -> RefreshOutcome:
                     new_ids=new_ids,
                     removed_ids=removed_ids,
                 )
+            detail = "" if written else "the index is up to date"
 
     return RefreshOutcome(
         provider=info.provider,

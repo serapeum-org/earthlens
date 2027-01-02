@@ -331,7 +331,7 @@ class TestIndexWriters:
         after = load_catalog(info).available_datasets
         assert outcome.status == "ok", outcome.detail
         assert outcome.removed_ids == [retired], "it is still reported as gone"
-        assert retired in after and "brand-new" in after
+        assert {retired, "brand-new"} <= set(after)
 
     @pytest.mark.parametrize("provider", ["radar", "s3", "sentinel_hub"])
     def test_an_unchanged_list_leaves_the_file_alone(
@@ -349,6 +349,59 @@ class TestIndexWriters:
         assert (outcome.status, outcome.written) == ("ok", "")
         assert outcome.detail == "the index is up to date"
         assert path.read_bytes() == before
+
+
+class TestRunWriter:
+    """Tests for _run_writer."""
+
+    def _info(self, tmp_path, monkeypatch):
+        """Point a provider at a folder with one YAML and one gzipped index."""
+        (tmp_path / "_index.yaml").write_text(
+            "ids: ['a', 'b']\nmore: {x: 1}\n", "utf-8"
+        )
+        (tmp_path / "side.json.gz").write_bytes(gzip.compress(b'{"a": 1}', mtime=1))
+        monkeypatch.setattr(
+            refresh_mod, "_index_path", lambda info: tmp_path / "_index.yaml"
+        )
+        return _info("stac")
+
+    def test_the_same_content_leaves_every_file_alone(self, tmp_path, monkeypatch):
+        """Other quotes, another order and another gzip date are no change."""
+        info = self._info(tmp_path, monkeypatch)
+        before = refresh_mod._index_files(tmp_path)
+
+        def writer(info, grouped):
+            (tmp_path / "_index.yaml").write_text("ids:\n- b\n- a\nmore:\n  x: 1\n")
+            (tmp_path / "side.json.gz").write_bytes(gzip.compress(b'{"a":1}', mtime=2))
+            return "path"
+
+        assert refresh_mod._run_writer(info, writer, {}) == ""
+        assert refresh_mod._index_files(tmp_path) == before
+
+    def test_a_change_beside_the_ids_is_kept(self, tmp_path, monkeypatch):
+        """`openeo` also stores its processes, and `radar` coordinates."""
+        info = self._info(tmp_path, monkeypatch)
+        text = "ids: [a, b]\nmore: {x: 2}\n"
+
+        def writer(info, grouped):
+            (tmp_path / "_index.yaml").write_text(text, "utf-8")
+            return "path"
+
+        assert refresh_mod._run_writer(info, writer, {}) == "path"
+        assert (tmp_path / "_index.yaml").read_text("utf-8") == text
+
+    def test_a_writer_that_fails_halfway_changes_nothing(self, tmp_path, monkeypatch):
+        """The first file was already written when the second one failed."""
+        info = self._info(tmp_path, monkeypatch)
+        before = refresh_mod._index_files(tmp_path)
+
+        def writer(info, grouped):
+            (tmp_path / "_index.yaml").write_text("ids: []\n", "utf-8")
+            raise OSError("no answer")
+
+        with pytest.raises(OSError, match="no answer"):
+            refresh_mod._run_writer(info, writer, {})
+        assert refresh_mod._index_files(tmp_path) == before
 
 
 class TestReadSiblingIndex:
