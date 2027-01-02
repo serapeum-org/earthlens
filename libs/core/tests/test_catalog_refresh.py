@@ -9,6 +9,8 @@ from __future__ import annotations
 import importlib.util
 import json
 import os
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -90,6 +92,43 @@ def _show(script, repo, name):
     return script._git(repo, "show", f"FETCH_HEAD:{_INDEX.format(name)}")
 
 
+class TestRefresh:
+    """Each provider is refreshed in a process of its own."""
+
+    @pytest.mark.parametrize(
+        "selector, expected",
+        [("all", ["cmems", "hdx"]), ("hdx, chc", ["hdx", "chc"])],
+    )
+    def test_all_means_what_can_be_written(
+        self, script, monkeypatch, selector, expected
+    ):
+        """Listing the other providers only takes time."""
+        monkeypatch.setattr(script, "_refresh_one", lambda name: name)
+        assert script.refresh(selector, {"hdx", "cmems"}) == expected
+
+    @pytest.mark.parametrize(
+        "code, expected",
+        [
+            ("print('[{\"provider\": \"x\", \"status\": \"ok\"}]')", "ok"),
+            ("import time; time.sleep(30)", "error"),
+            ("raise SystemExit('boom')", "error"),
+        ],
+        ids=["answers", "hangs", "breaks"],
+    )
+    def test_a_provider_that_hangs_or_breaks_is_an_error(
+        self, script, monkeypatch, code, expected
+    ):
+        """The others go on, and the pull request names this one."""
+        real = subprocess.run
+
+        def fake(command, **kwargs):
+            return real([sys.executable, "-c", code], **kwargs)
+
+        monkeypatch.setattr(script.subprocess, "run", fake)
+        monkeypatch.setattr(script, "_REFRESH_LIMIT", 3 if "sleep" in code else 30)
+        assert script._refresh_one("x") == {"provider": "x", "status": expected}
+
+
 class TestCheck:
     """Only what passes its tests goes into the patch."""
 
@@ -124,12 +163,15 @@ class TestCheck:
         assert sorted(report["skipped"]) == ["down", "empty"]
         assert "SECRET" not in json.dumps(report)
 
-    def test_the_tests_folder_can_have_a_prefix(self, script, tmp_path):
-        """`ecmwf` keeps its tests in `test_ecmwf`."""
-        written = tmp_path / _INDEX.format("ecmwf")
-        package, tests = script._places(written, tmp_path)
-        assert package == written.parent
-        assert tests == tmp_path / "libs/providers/ocean/tests/test_ecmwf"
+    @pytest.mark.parametrize("name", ["test_ecmwf", "ecmwf"])
+    def test_the_tests_folder_can_have_a_prefix(self, script, tmp_path, name):
+        """`ecmwf` keeps its tests in `test_ecmwf`, the others have no prefix."""
+        written = (tmp_path / _INDEX.format("ecmwf")).resolve()
+        tests = (tmp_path / "libs/providers/ocean/tests" / name).resolve()
+        written.parent.mkdir(parents=True)
+        tests.mkdir(parents=True)
+        (tests.parent / "cmems").mkdir()
+        assert script._places(str(written), tmp_path) == (written.parent, tests)
 
     @pytest.mark.parametrize("test, passes", [("pass", True), ("assert 0", False)])
     def test_the_tests_really_run(self, script, tmp_path, test, passes):
@@ -137,6 +179,28 @@ class TestCheck:
         path = tmp_path / "test_x.py"
         path.write_text(f"def test_x():\n    {test}\n", encoding="utf-8")
         assert script._tests_pass(tmp_path) is passes
+
+
+class TestCheckCommand:
+    """What the step tells the next job."""
+
+    @pytest.mark.parametrize("new, expected", [(["n"], "true"), ([], "false")])
+    def test_only_a_new_dataset_leads_to_a_pull_request(
+        self, script, repo, tmp_path, monkeypatch, new, expected
+    ):
+        """A change without a new id waits for the next one that has some."""
+        written = _write(repo, "good", "new\n")
+        rows = [_row("good", written, new_ids=new)]
+        (tmp_path / "refresh.json").write_text(json.dumps(rows), encoding="utf-8")
+        monkeypatch.chdir(repo)
+        monkeypatch.setenv("RUNNER_TEMP", str(tmp_path))
+        monkeypatch.setenv("GITHUB_OUTPUT", str(tmp_path / "output"))
+        monkeypatch.setattr(script, "_writable", lambda: {"good"})
+        monkeypatch.setattr(script, "_tests_pass", lambda folder: True)
+        assert script.main(["check"]) == 0
+        assert (tmp_path / "output").read_text("utf-8") == f"new={expected}\n"
+        patch = (tmp_path / "catalog-refresh/changes.patch").read_text("utf-8")
+        assert "+new" in patch
 
 
 class TestPush:
@@ -215,9 +279,12 @@ class TestPublish:
             script, "push", lambda patch, root, update: updates.append(update) or True
         )
         monkeypatch.setenv("RUN_URL", _RUN)
+        monkeypatch.setenv("RUNNER_TEMP", str(tmp_path))
+        folder = tmp_path / "catalog-refresh"
+        folder.mkdir()
         report = {"changed": {"good": {"new": ["n"], "gone": []}}, "skipped": {}}
-        (tmp_path / "report.json").write_text(json.dumps(report), encoding="utf-8")
-        assert script.main(["publish", str(tmp_path)]) == 0
+        (folder / "report.json").write_text(json.dumps(report), encoding="utf-8")
+        assert script.main(["publish"]) == 0
         args, text = calls[1]
         assert args[: len(expected)] == expected
         assert updates == [expected[1] == "edit"]
@@ -255,7 +322,8 @@ class TestBody:
         report = {"changed": {f"p{n}": ids for n in range(17)}, "skipped": {}}
         text = script.body(report, _RUN)
         assert len(text) < 65_536
-        assert "p16: 3000 new" in text and "more\n```" in text
+        assert "p16: 3000 new" in text
+        assert "more\n```" in text
 
     def test_a_name_cannot_leave_its_block(self, script):
         """The names come from the providers, not from us."""
@@ -263,8 +331,9 @@ class TestBody:
         assert "a?????@all" in text
 
 
-@pytest.mark.parametrize("argv", [[], ["check", "a"], ["publish"], ["other", "a"]])
-def test_a_bad_command_line_is_a_usage_error(script, argv, capsys):
-    """Anything but the two commands exits 2 with the usage."""
+@pytest.mark.parametrize("argv", [[], ["check", "a"], ["other"]])
+def test_a_bad_command_line_is_a_usage_error(script, argv, capsys, monkeypatch):
+    """Anything but the three commands exits 2 with the usage."""
+    monkeypatch.setenv("RUNNER_TEMP", "unused")
     assert script.main(argv) == 2
     assert "usage:" in capsys.readouterr().err

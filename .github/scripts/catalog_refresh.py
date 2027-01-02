@@ -1,12 +1,18 @@
 """Turn a refresh of the catalog indexes into one pull request.
 
 Usage, from the root of the repository:
-    python .github/scripts/catalog_refresh.py check <refresh.json> <folder>
-    python .github/scripts/catalog_refresh.py publish <folder>
+    python .github/scripts/catalog_refresh.py refresh
+    python .github/scripts/catalog_refresh.py check
+    python .github/scripts/catalog_refresh.py publish
 
-`check` runs after `earthlens datasets refresh --write --json`. It runs the tests
-of each provider whose files changed, takes back the files of a provider whose
-tests fail, and writes `changes.patch` and `report.json` to the folder. It
+The steps pass their files on in `$RUNNER_TEMP`.
+
+`refresh` runs `earthlens datasets refresh --write` for each provider in
+`$PROVIDERS`, each in a process of its own with a time limit, so that one slow
+provider cannot use up the time of the others.
+
+`check` runs the tests of each provider whose files changed, takes back the files
+of a provider whose tests fail, and makes `changes.patch` and `report.json`. It
 discards changes in the working tree, so it is meant for a fresh checkout in CI.
 
 `publish` runs in a job that may write to the repository and gets no provider
@@ -25,6 +31,7 @@ import os
 import re
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
@@ -37,6 +44,11 @@ _MAX_BODY = 65_000
 #: How many new ids to list for each provider. The next smaller number is used
 #: while the text is too long.
 _ID_LIMITS = (200, 50, 10)
+
+#: Seconds that the refresh of one provider may take, and how many run at the
+#: same time. They mostly wait for the network.
+_REFRESH_LIMIT = 600
+_WORKERS = 4
 
 #: Seconds that the tests of one provider may take.
 _TEST_LIMIT = 900
@@ -83,24 +95,74 @@ def _gh(*args: str, text: str | None = None) -> str:
     ).stdout
 
 
-def _places(written: Path, root: Path) -> tuple[Path, Path]:
+def _writable() -> set[str]:
+    """Return the providers that can write their index."""
+    from earthlens._cli_tooling import dispatch_table
+
+    return set(dispatch_table("writer"))
+
+
+def _refresh_one(provider: str) -> dict[str, Any]:
+    """Refresh one provider in a process of its own.
+
+    Args:
+        provider: The name of the provider.
+
+    Returns:
+        Its row of the report. A provider that takes too long or breaks gives a
+        row with the status `"error"`.
+    """
+    command = [sys.executable, "-m", "earthlens.cli", "datasets", "refresh"]
+    command += [provider, "--write", "--json"]
+    try:
+        done = subprocess.run(
+            command,
+            stdout=subprocess.PIPE,
+            encoding="utf-8",
+            timeout=_REFRESH_LIMIT,
+            check=False,
+        )
+        row: dict[str, Any] = json.loads(done.stdout)[0]
+    except (subprocess.TimeoutExpired, ValueError, IndexError):
+        row = {"provider": provider, "status": "error"}
+    return row
+
+
+def refresh(selector: str, writable: set[str]) -> list[dict[str, Any]]:
+    """Refresh the index of several providers.
+
+    Args:
+        selector: `"all"`, or names with commas between them.
+        writable: The providers that can write their index. `"all"` means these:
+            listing the others takes time and cannot change a file.
+
+    Returns:
+        One row for each provider.
+    """
+    names = [name.strip() for name in selector.split(",") if name.strip()]
+    if names == ["all"]:
+        names = sorted(writable)
+    with ThreadPoolExecutor(_WORKERS) as pool:
+        return list(pool.map(_refresh_one, names))
+
+
+def _places(written: str, root: Path) -> tuple[Path, Path]:
     """Find the package and the tests of the provider that owns a file.
 
     Args:
-        written: A file in `libs/providers/<theme>/src/earthlens/<package>/`.
+        written: The path of an index file, as the refresh reports it.
         root: The root of the repository.
 
     Returns:
-        The folder of the package and the folder of its tests, which is called
+        The folder of the package, and the folder of its tests, which is called
         `<package>` or `test_<package>`.
     """
-    parts = written.resolve().relative_to(root.resolve()).parts
-    member, package = root.joinpath(*parts[:3]), parts[5]
-    tests = member / "tests" / package
-    return (
-        member / "src" / "earthlens" / package,
-        tests if tests.is_dir() else member / "tests" / f"test_{package}",
-    )
+    packages = root.resolve().glob("libs/providers/*/src/earthlens/*")
+    package = next(path for path in packages if Path(written).is_relative_to(path))
+    tests = package.parents[2] / "tests"
+    names = {package.name, f"test_{package.name}"}
+    own = [path for path in tests.iterdir() if path.name in names]
+    return package, own[0] if own else tests
 
 
 def _tests_pass(folder: Path) -> bool:
@@ -146,7 +208,7 @@ def check(rows: list[dict[str, Any]], writable: set[str], root: Path) -> dict[st
         elif not row["live_count"]:
             skipped[name] = "it returned an empty list"
         elif row["written"]:
-            package, tests = _places(Path(row["written"]), root)
+            package, tests = _places(row["written"], root)
             if not _git(root, "status", "--porcelain", "--", str(package)):
                 continue
             if _tests_pass(tests):
@@ -166,9 +228,10 @@ def _render(report: dict[str, Any], run_url: str, limit: int) -> str:
         "Our providers have datasets that our indexes do not list yet. The weekly "
         f"`Catalog refresh (scheduled)` workflow found them in [this run]({run_url}).",
         "",
-        "Only the indexes change. To support a new dataset, somebody still runs "
-        "`earthlens datasets curate`. A dataset that is gone but that we support "
-        "stays in the index, and the issue with the label `catalog-drift` lists it.",
+        "This changes only the lists of what a provider offers; for `radar` that is "
+        "the list of stations itself. To support a new dataset, somebody still runs "
+        "`earthlens datasets curate`. The issue with the label `catalog-drift` lists "
+        "the datasets that we support and that are gone.",
         "",
         "| Provider | New | Gone |",
         "|---|---|---|",
@@ -179,7 +242,7 @@ def _render(report: dict[str, Any], run_url: str, limit: int) -> str:
     ]
     for name, ids in changed:
         # The names come from outside. Without these two they cannot leave the block.
-        new = [re.sub(r"[^\x20-\x7e]|`", "?", dataset) for dataset in ids["new"]]
+        new = [re.sub(r"[^\x20-\x5f\x61-\x7e]", "?", dataset) for dataset in ids["new"]]
         if new:
             more = [f"... and {len(new) - limit} more"] if len(new) > limit else []
             lines += ["", f"<details><summary>{name}: {len(new)} new</summary>", ""]
@@ -187,6 +250,7 @@ def _render(report: dict[str, Any], run_url: str, limit: int) -> str:
     if report["skipped"]:
         lines += ["", "### Not updated in this run", ""]
         lines += [f"- `{n}`: {why}" for n, why in sorted(report["skipped"].items())]
+        lines += ["", "What an earlier run changed for them is still part of this."]
     # GitHub runs no CI for a pull request that a workflow opened.
     lines += ["", "To run CI, close and reopen this pull request."]
     return "\n".join(lines)
@@ -284,7 +348,7 @@ def publish(folder: Path, root: Path) -> None:
 
 
 def main(argv: list[str]) -> int:
-    """Run `check` or `publish`.
+    """Run `refresh`, `check` or `publish`.
 
     Args:
         argv: The command-line arguments after the program name.
@@ -294,28 +358,29 @@ def main(argv: list[str]) -> int:
     """
     code = 0
     root = Path.cwd()
-    if len(argv) == 3 and argv[0] == "check":
-        from earthlens._cli_tooling import dispatch_table
-
-        rows = json.loads(Path(argv[1]).read_text(encoding="utf-8"))
-        report = check(rows, set(dispatch_table("writer")), root)
+    temp = Path(os.environ["RUNNER_TEMP"])
+    folder = temp / "catalog-refresh"
+    if argv == ["refresh"]:
+        rows = refresh(os.environ["PROVIDERS"], _writable())
+        (temp / "refresh.json").write_text(json.dumps(rows), encoding="utf-8")
+    elif argv == ["check"]:
+        rows = json.loads((temp / "refresh.json").read_text(encoding="utf-8"))
+        report = check(rows, _writable(), root)
         for name, why in report["skipped"].items():
             print(f"::warning::{name} is not updated: {why}")
-        folder = Path(argv[2])
-        folder.mkdir(parents=True, exist_ok=True)
+        folder.mkdir(exist_ok=True)
         (folder / "report.json").write_text(json.dumps(report), encoding="utf-8")
         patch = folder.resolve() / "changes.patch"
         _git(root, "diff", "--cached", "--binary", f"--output={patch}")
-        output = os.environ.get("GITHUB_OUTPUT")
-        if output:
-            with Path(output).open("a", encoding="utf-8") as handle:
-                handle.write(f"changed={str(bool(report['changed'])).lower()}\n")
-    elif len(argv) == 2 and argv[0] == "publish":
-        publish(Path(argv[1]), root)
+        # Without a new dataset there is nothing to open a pull request for.
+        new = any(ids["new"] for ids in report["changed"].values())
+        with Path(os.environ["GITHUB_OUTPUT"]).open("a", encoding="utf-8") as handle:
+            handle.write(f"new={str(new).lower()}\n")
+    elif argv == ["publish"]:
+        publish(folder, root)
     else:
         name = Path(__file__).name
-        print(f"usage: {name} check <refresh.json> <folder>", file=sys.stderr)
-        print(f"       {name} publish <folder>", file=sys.stderr)
+        print(f"usage: {name} refresh|check|publish", file=sys.stderr)
         code = 2
     return code
 

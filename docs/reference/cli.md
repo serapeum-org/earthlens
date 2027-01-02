@@ -222,8 +222,9 @@ report `unsupported`.
 
 **Safety**: a `--write` whose live fetch returns **zero ids** (a transient outage / unexpected body) is
 refused rather than blanking a populated index — the skip is reported in the outcome detail.
-Nothing is written when the live list equals the index. A dataset that the provider retired stays in the
-index while the catalog still has a curated row for it: it is reported as removed, and `audit` flags it.
+A file whose content stays the same is left as it was. Where a catalog needs every curated id in its index
+(`cmems`, `earthdata`, `erddap`, `eumetsat`, `gee`, `hdx`, `jaxa`, `openeo`, `s3`), a retired dataset stays there
+while the catalog still has a curated row for it: it is reported as removed, and `audit` flags it.
 
 The `Catalog refresh (scheduled)` workflow runs this for all providers every Monday and opens one pull request
 with what is new. The `Catalog drift (scheduled)` workflow runs `audit` and keeps one open issue, with the label
