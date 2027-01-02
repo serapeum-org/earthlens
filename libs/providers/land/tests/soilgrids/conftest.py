@@ -45,7 +45,9 @@ class FakeDataset:
             Path(output).write_bytes(b"MM\x00*stub-geotiff")
         return cls(coverage)
 
-    def crop(self, mask: Any = None, touch: bool = True) -> FakeDataset:
+    def crop(
+        self, mask: Any = None, touch: bool = True, *, all_touched: bool = False
+    ) -> FakeDataset:
         """Record the polygon mask and return a distinct masked fake dataset."""
         FakeDataset.masks.append(mask)
         return FakeDataset(self.coverage)

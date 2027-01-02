@@ -3,12 +3,18 @@
 A polygon `aoi=` trims the bbox-cropped NetCDF to the exact shape via
 `pyramids.NetCDF`; a bbox / point `aoi=` is a no-op; a genuine crop error
 propagates; and a temp-write failure removes the partial temp file. All
-paths use a fake `pyramids.netcdf.NetCDF`.
+paths use a fake `pyramids.netcdf.NetCDF`, except the one that counts the cells of
+a real file.
 """
 
 from __future__ import annotations
 
+import geopandas as gpd
+import numpy as np
+import pandas as pd
 import pytest
+import xarray as xr
+from shapely.geometry import Polygon
 
 pytestmark = [pytest.mark.unit]
 
@@ -27,7 +33,7 @@ class _FakeCube:
         self._crop_raises = crop_raises
         self._to_file_raises = to_file_raises
 
-    def crop(self, mask=None, touch=True):
+    def crop(self, mask=None, touch=True, *, all_touched=False):
         if self._crop_raises is not None:
             raise self._crop_raises
         return self
@@ -71,8 +77,39 @@ def _polygon_space(space):
     return space.model_copy(update={"geometry": gdf})
 
 
+def _write_era5(path):
+    """Write four time steps of temperature on the 0.25 degree grid of ERA5."""
+    times = pd.date_range("2022-06-01", periods=4, freq="6h")
+    lat, lon = np.arange(5.5, 3.4, -0.25), np.arange(-76.0, -73.9, 0.25)
+    values = np.full((len(times), len(lat), len(lon)), 295.0, "float32")
+    latitude = {"units": "degrees_north", "standard_name": "latitude"}
+    longitude = {"units": "degrees_east", "standard_name": "longitude"}
+    xr.Dataset(
+        {"t2m": (("valid_time", "latitude", "longitude"), values, {"units": "K"})},
+        coords={
+            "valid_time": times,
+            "latitude": ("latitude", lat, latitude),
+            "longitude": ("longitude", lon, longitude),
+        },
+    ).to_netcdf(path)
+
+
 class TestMaskNetcdfToGeometry:
     """The polygon mask over a written CDS NetCDF."""
+
+    def test_every_touched_cell_is_kept(self, ecmwf_stub, tmp_path):
+        """A real file keeps each touched cell in each time step, with its unit and dates."""
+        area = Polygon([(-75.45, 4.27), (-74.96, 4.41), (-75.21, 4.68)])
+        frame = gpd.GeoDataFrame(geometry=[area], crs="EPSG:4326")
+        ecmwf_stub.space = ecmwf_stub.space.model_copy(update={"geometry": frame})
+        target = tmp_path / "t2m.nc"
+        _write_era5(target)
+        ecmwf_stub._mask_netcdf_to_geometry(target)
+        with xr.open_dataset(target) as cut:
+            temperature = cut["t2m"].load()
+        assert np.isfinite(temperature.values).sum(axis=(1, 2)).tolist() == [7, 7, 7, 7]
+        assert temperature.attrs["units"] == "K"
+        assert str(temperature[temperature.dims[0]].values[-1])[:13] == "2022-06-01T18"
 
     def test_no_geometry_is_a_noop(self, ecmwf_stub, monkeypatch, tmp_path):
         """With no polygon mask the file is left exactly as written."""

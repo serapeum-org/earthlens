@@ -22,7 +22,8 @@ authenticate`, `PermissionError`, `is not registered` and HTTP 403.
 | `PolygonAoiWarning` | This provider cut the data to the polygon's bounding box | Tell the user that cells outside their polygon are included |
 
 These cut to the exact polygon: `bathymetry`, `chc`, `ecmwf`, `fabdem`, `gee`, `ghsl`, `jrc`, `nwp`, `s3`, `soilgrids`,
-`stac` and `worldpop`. The exception is the `jrc` coastal sea-level table, which is always global.
+`stac` and `worldpop`. The exception is the `jrc` coastal sea-level table, which is always global. They keep every cell
+that the polygon touches, so the cells at the edge reach a little beyond it. Only `gee` cuts on its own servers.
 
 ## No data, or not what was expected
 

@@ -76,6 +76,10 @@ Backends that do support it apply the mask through `crop_to_aoi` (crop and mask 
 `area` parameter). Masking a raster that declares no no-data value logs a warning, because the mask can then only
 trim to the polygon's bounding box.
 
+**Every cell that the polygon touches is kept**, also one whose centre is outside. So a field that is smaller than a
+cell still gets that cell, and the cells at the edge reach a little beyond the polygon. For an exact total or mean over
+a basin, weight those cells by the part that is inside.
+
 ## Inputs that are rejected rather than guessed
 
 | Input | Outcome |

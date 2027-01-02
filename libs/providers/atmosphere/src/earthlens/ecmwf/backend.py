@@ -1636,9 +1636,11 @@ class ECMWF(LazyClientMixin, AbstractDataSource):
         """Mask a written NetCDF cube to a polygon `aoi=`, if one was given.
 
         The CDS `area` field already crops server-side to the bbox; this
-        trims the bbox corners to the exact polygon when the request's
-        `aoi=` was a polygon (carried on `self.space.geometry`). Every
-        variable / time slice is masked via `pyramids.NetCDF.crop`, written
+        trims it to the polygon when the request's `aoi=` was one (carried
+        on `self.space.geometry`), and keeps every cell that the polygon
+        touches: on the 0.25 degree grid of ERA5, a small basin holds the
+        centres of few cells or of none. Every variable / time slice is
+        masked via `pyramids.NetCDF.crop`, written
         through a sibling temp file that atomically replaces the original
         so a partial write cannot corrupt the cube. A no-op for a bbox /
         point `aoi=`.
@@ -1662,7 +1664,7 @@ class ECMWF(LazyClientMixin, AbstractDataSource):
         tmp = target.with_name(target.stem + ".masked" + target.suffix)
         wrote_tmp = False
         try:
-            masked = cube.crop(mask=geometry, touch=True)
+            masked = cube.crop(mask=geometry, all_touched=True)
             masked.to_file(str(tmp))
             wrote_tmp = True
         finally:
