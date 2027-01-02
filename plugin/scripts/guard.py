@@ -49,19 +49,38 @@ LOGIN_VARIABLES = tuple(
     )
 )
 
-#: Programs that only look whether a file or a variable exists.
-HARMLESS = {
-    "test",
-    "[",
-    "[[",
-    "ls",
-    "stat",
-    "find",
-    "test-path",
-    "echo",
+#: Programs that only look whether a file exists, or print its name.
+HARMLESS = {"test", "[", "[[", "ls", "stat", "find", "test-path", "echo"}
+
+#: Programs that print what they are given.
+PRINTING = {"echo", "printf", "write-output", "write-host", "printenv", "cat"}
+
+#: Words that can stand before the program in a command.
+LEADING = {
     "if",
+    "then",
+    "else",
+    "do",
+    "while",
+    "!",
+    "sudo",
+    "time",
+    "command",
     "export",
 }
+
+#: Commands that print every variable, with its value.
+LISTINGS = {
+    "env",
+    "printenv",
+    "set",
+    "export",
+    "export -p",
+    "gci env:",
+    "ls env:",
+    "dir env:",
+}
+LISTINGS |= {"get-childitem env:"}
 
 #: The sources whose list of datasets is too long to read.
 LONG_LISTS = frozenset(FACTS["long_lists"])
@@ -87,32 +106,43 @@ def words_of(part: str) -> list[str]:
     return words
 
 
+def program_of(part: str) -> str:
+    """Return the name of the program in a command, without what can stand before it."""
+    words = [word for word in words_of(part) if not re.fullmatch(r"\w+=.*", word)]
+    while words and words[0].lower() in LEADING:
+        words = words[1:]
+    return words[0].rsplit("/", 1)[-1].lower() if words else ""
+
+
+def opens_login(part: str) -> bool:
+    """Return whether a command opens the file of a login, and does not only look for it."""
+    named = any(name in part.replace("\\", "/") for name in LOGIN_FILES)
+    runs_another = re.search(r"\$\(|`|\s-(exec|execdir|ok)\b", part) is not None
+    return named and (runs_another or program_of(part) not in HARMLESS)
+
+
+def lists_variables(part: str, command: str) -> bool:
+    """Return whether a command prints all variables, or looks for a login among them."""
+    filtered = re.search(r"\|\s*(grep|cut|awk|findstr|select-string)\b", command, re.I)
+    wanted = re.search(r"key|token|pass|secret|cred|login", command, re.I)
+    return part.lower() in LISTINGS and (filtered is None or wanted is not None)
+
+
 def shows_login(command: str) -> str | None:
     """Return why a command would show a login, or `None`."""
     reason = None
     # `${NAME:+set}` prints a word of its own when a variable is set, and not its value.
     command = re.sub(r"\$\{\w+:\+[^}$]*\}", "", command)
     for part in parts_of(command):
-        program = next(iter(words_of(part)), "").rsplit("/", 1)[-1].lower()
-        opens = any(name in part.replace("\\", "/") for name in LOGIN_FILES)
-        prints = program in {
-            "echo",
-            "printf",
-            "write-output",
-            "write-host",
-            "printenv",
-            "cat",
-        }
         named = [name for name in LOGIN_VARIABLES if re.search(rf"\b{name}\b", part)]
-        if opens and program not in HARMLESS:
+        printed = re.search(r"print.*(environ|getenv)", part) is not None
+        if opens_login(part):
             reason = "It opens the file of a login. Only check that the file exists: test -f FILE"
-        elif named and prints:
+        elif named and (printed or program_of(part) in PRINTING):
             reason = (
-                f"It shows a login. Only check that it is set: [ -n \"${named[0]}\" ]"
+                f'It shows a login. Only check that it is set: [ -n "${named[0]}" ]'
             )
-        elif (
-            part in {"env", "printenv", "export -p", "gci env:"} and "|" not in command
-        ):
+        elif lists_variables(part, command):
             reason = "It shows all variables, also logins. Ask for the one you need by its name"
     return reason
 
@@ -128,11 +158,17 @@ def installs_into_system(command: str) -> str | None:
 
 
 def earthlens_words(part: str) -> list[str]:
-    """Return the words after `earthlens` in a command, or nothing for another program."""
+    """Return the words of an `earthlens download` or `earthlens datasets` command, or nothing."""
     words = words_of(part)
     names = [word.replace("\\", "/").rsplit("/", 1)[-1].lower() for word in words]
+    commands = ("download", "datasets")
     start = next(
-        (i for i, n in enumerate(names) if n in ("earthlens", "earthlens.exe")), None
+        (
+            index
+            for index, name in enumerate(names[:-1])
+            if name in ("earthlens", "earthlens.exe") and words[index + 1] in commands
+        ),
+        None,
     )
     return [] if start is None else words[start + 1 :]
 
