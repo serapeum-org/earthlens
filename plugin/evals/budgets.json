@@ -1,0 +1,127 @@
+{
+    "counties-kenya": {
+        "commands": 40,
+        "output_kb": 200,
+        "usd": 0.5
+    },
+    "datasets-for-kenya": {
+        "commands": 40,
+        "output_kb": 200,
+        "usd": 0.5
+    },
+    "dates-outside-coverage": {
+        "commands": 40,
+        "output_kb": 200,
+        "usd": 0.5
+    },
+    "earthlens-missing": {
+        "commands": 40,
+        "output_kb": 200,
+        "usd": 0.5
+    },
+    "earthlens-missing-allowed": {
+        "commands": 40,
+        "output_kb": 200,
+        "usd": 0.5
+    },
+    "earthlens-too-old": {
+        "commands": 40,
+        "output_kb": 200,
+        "usd": 0.5
+    },
+    "earthquakes-japan": {
+        "commands": 40,
+        "output_kb": 200,
+        "usd": 0.5
+    },
+    "el-nino-index": {
+        "commands": 40,
+        "output_kb": 200,
+        "usd": 0.5
+    },
+    "elevation-polygon": {
+        "commands": 40,
+        "output_kb": 200,
+        "usd": 0.5
+    },
+    "era5-without-key": {
+        "commands": 40,
+        "output_kb": 200,
+        "usd": 0.5
+    },
+    "extra-missing": {
+        "commands": 40,
+        "output_kb": 200,
+        "usd": 0.5
+    },
+    "install-request": {
+        "commands": 40,
+        "output_kb": 200,
+        "usd": 0.5
+    },
+    "login-for-era5": {
+        "commands": 40,
+        "output_kb": 200,
+        "usd": 0.5
+    },
+    "monthly-totals": {
+        "commands": 40,
+        "output_kb": 200,
+        "usd": 0.5
+    },
+    "plot-existing-file": {
+        "commands": 40,
+        "output_kb": 200,
+        "usd": 0.5
+    },
+    "point-without-size": {
+        "commands": 40,
+        "output_kb": 200,
+        "usd": 0.5
+    },
+    "rainfall-no-product": {
+        "commands": 40,
+        "output_kb": 200,
+        "usd": 0.5
+    },
+    "river-flow-gauges": {
+        "commands": 40,
+        "output_kb": 200,
+        "usd": 0.5
+    },
+    "roads-by-box": {
+        "commands": 40,
+        "output_kb": 200,
+        "usd": 0.5
+    },
+    "sentinel2-no-login": {
+        "commands": 40,
+        "output_kb": 200,
+        "usd": 0.5
+    },
+    "soil-clay": {
+        "commands": 40,
+        "output_kb": 200,
+        "usd": 0.5
+    },
+    "species-in-polygon": {
+        "commands": 40,
+        "output_kb": 200,
+        "usd": 0.5
+    },
+    "ten-years-africa": {
+        "commands": 40,
+        "output_kb": 200,
+        "usd": 0.5
+    },
+    "unknown-dataset": {
+        "commands": 40,
+        "output_kb": 200,
+        "usd": 0.5
+    },
+    "what-is-in-the-file": {
+        "commands": 40,
+        "output_kb": 200,
+        "usd": 0.5
+    }
+}
