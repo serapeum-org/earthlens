@@ -123,8 +123,9 @@ class TestWriter:
         files = [auto, auto.with_name("_index.yaml")]
         before = [path.read_bytes() for path in files]
         monkeypatch.setattr(earthdata_cli, "_LIVE_ROWS", {})
+        info = _info()
         with pytest.raises(ValueError, match="no CMR record for 1 id.*'NOPE'"):
-            earthdata_cli.writer(_info(), {"POCLOUD": ["NOPE"]})
+            earthdata_cli.writer(info, {"POCLOUD": ["NOPE"]})
         assert [path.read_bytes() for path in files] == before
 
     @pytest.mark.parametrize(

@@ -74,7 +74,7 @@ def _version_key(version: str) -> list[tuple[int, int, str]]:
     Returns:
         One entry for each number and word, where a number sorts above a word.
     """
-    parts = re.findall(r"[0-9]+|[A-Za-z]+", version)
+    parts = re.findall(r"\d+|[A-Za-z]+", version)
     return [(1, int(p), "") if p.isdigit() else (0, 0, p.lower()) for p in parts]
 
 

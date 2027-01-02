@@ -92,7 +92,8 @@ class TestBundledIds:
         )
         first = refresh_one(_info(), write=True)
         second = refresh_one(_info(), write=True)
-        assert first.new_ids == ["new-one"] and first.written
+        assert first.new_ids == ["new-one"]
+        assert first.written
         assert (second.new_ids, second.written) == ([], "")
 
 

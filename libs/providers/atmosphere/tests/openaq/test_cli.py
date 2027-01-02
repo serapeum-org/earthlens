@@ -83,5 +83,6 @@ class TestWriter:
         )
         first = refresh_one(info, write=True)
         second = refresh_one(info, write=True)
-        assert first.new_ids == ["new"] and first.written
+        assert first.new_ids == ["new"]
+        assert first.written
         assert (second.new_ids, second.written) == ([], "")
